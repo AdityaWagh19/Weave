@@ -1,10 +1,10 @@
 # WEAVE — Reference Environment and Training Capability Profile
 
-Status: measured development environment plus a **proposed** training envelope.
-This document constrains *how* the SLM is adapted and served. It does **not**
-remove or reduce any R1 functional requirement. The deterministic compiler,
-validator, draft generator, simulator, visualization, persistence, API and export
-scope remain unchanged.
+Status: measured development environment plus the **confirmed local-only** training
+envelope (D-17, 2026-12-15). This document constrains *how* the SLM is adapted and
+served. It does **not** remove or reduce any R1 functional requirement. The
+deterministic compiler, validator, draft generator, simulator, visualization,
+persistence, API and export scope remain unchanged.
 
 ## 1. Measured development system
 
@@ -12,7 +12,7 @@ Checked on 2026-12-14 from the project working directory.
 
 | Component | Observed | Planning implication |
 |---|---|---|
-| OS | Windows 11 (build 10.0.26300) | Native development is supported; some ML tooling is easier under WSL2/cloud Linux. |
+| OS | Windows 11 (build 10.0.26300) | Native development is supported; some ML tooling is easier under WSL2 or a local Linux environment. Cloud training is not approved. |
 | CPU | Intel Core i5-11320H, 4 cores / 8 threads, 3.2 GHz | Adequate for the deterministic core, parser, tests and small-model inference. |
 | System RAM | 8 GB installed (7.79 GiB usable), one 8 GB DDR4-3200 module | The main constraint. Model loading, browsers and PostgreSQL compete for memory. |
 | GPU | NVIDIA GeForce GTX 1650, 4 GB VRAM (4096 MiB), compute capability 7.5 | Suitable for small-model inference and tightly bounded LoRA/QLoRA, not for large-model training. |
@@ -38,7 +38,7 @@ the P0 model spike before P6 commits to a configuration.
 |---|---|---|
 | Deterministic core (DSL, compiler, patterns, validation, draft, simulator) | **High** | CPU-only; no GPU or model required. This remains the product backbone. |
 | 2D matrix/draft UI | **High** | Canvas 2D at 256×256 is not GPU-bound. |
-| 3D simplified loom at 30 FPS | **Medium** | Achievable with a simplified mechanism and textured fabric, not per-yarn tube meshes. Define the reference scene in P7. |
+| 3D simplified loom at 60 FPS target | **Medium** | Achievable with a simplified mechanism and textured fabric, not per-yarn tube meshes. 30 FPS is the degraded floor. |
 | Local inference, ≤0.5B, 4-bit | **High** | Small weights and KV cache fit comfortably in 4 GB. |
 | Local inference, 1.5B, 4-bit | **Medium** | Roughly 1 GB of weights plus KV/context overhead; must be measured with the actual runtime. |
 | Local inference, 7B, 4-bit | **Not feasible** | Weights alone approach or exceed 4 GB; context and runtime overhead do not fit. |
@@ -46,9 +46,9 @@ the P0 model spike before P6 commits to a configuration.
 | Local QLoRA, 1.5B, 4-bit | **Tight** | Possible only with sequence ≤768, batch 1, gradient checkpointing/accumulation and a clean session. Smoke-test before committing. |
 | Local full fine-tune, 1.5B+ | **Not feasible** | Weights, gradients and optimizer state exceed 4 GB VRAM. |
 | Local 7B training | **Not feasible** | Requires a different hardware class. |
-| Cloud/remote QLoRA, 1.5B–3B | **Feasible with budget** | A single 16–24 GB GPU run is sufficient for a bounded adapter; this is a compute choice, not a scope reduction. |
+| Cloud/remote QLoRA, 1.5B–3B | **Not approved** | D-17/Q-19: R1 training is local-only; no third-party compute upload. |
 
-## 3. Proposed training strategy
+## 3. Confirmed local-only training strategy
 
 ### 3.1 Model envelope
 
@@ -60,7 +60,9 @@ Benchmark two sizes from one family so tokenizer/schema behaviour is comparable:
   behaviour is better in the spike.
 
 No model is selected until the P0/P6 benchmark. Do not train a 7B model, do not
-full fine-tune, and do not train from scratch for R1.
+full fine-tune, and do not train from scratch for R1. If the 1.5B/1.7B candidate
+does not fit or misses the quality gate, select the 0.5B candidate and improve the
+data/emitter. Do not use cloud training or lower the thresholds.
 
 ### 3.2 Adaptation method
 
@@ -102,16 +104,18 @@ matter more than raw size.
 1. **Local 0.5B LoRA** — first reproducible training run; establish the pipeline,
    metrics and model card.
 2. **Local 1.5B QLoRA smoke test** — 50–100 steps; record peak VRAM/RAM. If it
-   fits, run the full bounded training. If it OOMs, stop and move the same config
-   to a cloud GPU; do not shrink the evaluation or features.
-3. **Cloud/remote 1.5B–1.7B QLoRA** — one bounded run on a 16–24 GB GPU if local
-   memory is insufficient. Training data and adapter stay under project control.
+   fits, run the full bounded training. If it OOMs, fall back to the 0.5B model
+   and reduce sequence length/accumulation; do not move to cloud and do not shrink
+   the evaluation or features.
+3. **Local 1.5B full bounded run** — only if the smoke test fits with margin.
 4. **Few-shot + deterministic emitter** — operational fallback if adaptation
    cannot meet the approved quality gate. This keeps R1 usable but does **not**
-   replace the SLM evaluation obligation; the model work continues.
+   replace the SLM evaluation obligation; the model work continues locally.
 
-Cloud training is permitted. The provider, budget and data-handling approval are
-recorded in Q-19/D-17 before any paid run.
+**Cloud/remote training is not approved for R1 (D-17/Q-19).** Training data,
+adapters and evaluation artifacts stay on the project-controlled machine. If A1
+cannot be met locally, report that honestly and require a new owner decision
+before any scope or hardware change; do not silently lower thresholds.
 
 ## 4. Memory budget (order-of-magnitude)
 
@@ -132,7 +136,8 @@ and failure modes. Do not use these numbers as benchmark evidence.
 2. Create an isolated `uv` environment for the backend and a separate ML
    environment; pin versions in lockfiles when implementation begins.
 3. Install `peft`, `trl` and `bitsandbytes` only in the ML environment. If 4-bit
-   training is unstable on native Windows, use WSL2 or a Linux cloud image.
+   training is unstable on native Windows, use WSL2 or a local Linux environment;
+   cloud training is not approved.
 4. Use `llama.cpp`/GGUF or HF Transformers behind the inference adapter; do not
    make the deterministic core import ML libraries.
 5. Keep model weights, adapters, raw datasets and generated artifacts out of Git;
@@ -147,19 +152,22 @@ and failure modes. Do not use these numbers as benchmark evidence.
 - Hardware changes the **adaptation method, model size and data budget**, not the
   product's correctness requirements.
 - Quality thresholds are not lowered to fit the GPU. If the model misses the
-  approved threshold, improve the data/model or use a larger cloud run; never
-  weaken validation or claim unsupported behavior.
+  approved threshold, improve the data/model within the local envelope or use the
+  0.5B model; never weaken validation or claim unsupported behavior.
+- Local-only is a hard owner constraint. The main residual risk is that the 1.5B
+  candidate cannot meet A1 on this machine; the deterministic emitter keeps the
+  product usable, but A1 must still be reported honestly.
 - Latency is reported on this documented reference environment per NFR-PERF-08.
   A faster machine may report better numbers; a slower one must be labelled.
 - The SLM remains an R1 component and must be evaluated on held-out data. The
   deterministic fallback is a reliability path, not an excuse to skip model work.
 
-## 7. Open items
+## 7. Resolved items
 
 | Item | Status | Where resolved |
 |---|---|---|
-| Final model family/size | Open | D-08, P0/P6 benchmark |
-| Numeric quality thresholds | Open | D-09/Q-06 |
-| Cloud provider and budget | Open | Q-19 before paid training |
+| Final model family/size | Confirmed benchmark plan | D-08; P0/P6 benchmark selects the smallest passing model |
+| Numeric quality thresholds | Confirmed | D-09/Q-06 |
+| Cloud provider and budget | Not approved | D-17/Q-19: local-only training |
 | 16 GB RAM upgrade | Recommended, not required | P0 environment setup |
-| 3D reference scene/performance | Proposed | D-12/P7 |
+| 3D reference scene/performance | Confirmed | D-12: 1280×720, 60 FPS target/30 FPS floor |

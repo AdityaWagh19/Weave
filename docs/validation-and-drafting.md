@@ -1,8 +1,8 @@
 # WEAVE — Validation and Draft Generation
 
-Status: Proposed design for SRS §9 and §10. Float definitions follow D-02; repeat
-semantics D-03; draft/treadle model D-05. Textile-specific expected values remain
-subject to domain review.
+Status: R1 design for SRS §9 and §10. Float definitions follow D-02; repeat
+semantics D-03; draft/treadle model D-05. The decisions are confirmed;
+textile-specific expected values remain subject to domain-review evidence.
 
 ## 1. Validation model
 
@@ -32,7 +32,7 @@ Status rules:
 
 ## 2. Validation rule catalog
 
-IDs are proposed and stable for implementation/testing. Rule parameters are
+IDs are stable for implementation/testing. Rule parameters are
 stored in the report.
 
 | Rule ID | Category | Scope | Check | Severity default |
@@ -169,7 +169,7 @@ so "symmetry" is never a generic claim.
 R1 detects documented conflict classes deterministically; it does not claim a
 general SAT solver.
 
-Known/proposed classes:
+Known classes:
 
 - `max_float_*` below the minimum float inherent in the selected structure/repeat
   (e.g., a 2/2 twill has minimum warp/weft runs of 2 in the standard form).
@@ -290,8 +290,9 @@ count is an exact lower bound and is achievable by grouping. Heddle capacity can
 only split groups into more shafts. Treadle count is determined by distinct lift
 sets. There is no combinatorial shaft-assignment search in this model. A solver
 would only be needed for additional constraints such as conventional draw styles,
-multi-layer structures or multiple treadles per pick. Confirm the R1 acceptance
-interpretation (Q-01) before investing in a solver.
+multi-layer structures or multiple treadles per pick. D-05/Q-01 resolves the R1
+acceptance interpretation: any executable draft that reconstructs the matrix, so
+no solver is required.
 
 ## 9. Worked example
 
@@ -317,7 +318,7 @@ emit a lossy draft.
 
 ## 10. Validation report schema
 
-Follow SRS §9.8, with proposed additions:
+Follow SRS §9.8, with R1 additions:
 
 ```text
 ValidationReport {
@@ -340,7 +341,7 @@ ValidationReport {
 `created_at` is metadata, not part of the artifact hash. Findings are deterministic
 ordered (rule ID, then coordinate) for stable tests.
 
-## 11. Correction engine (Should, deferred)
+## 11. Correction engine (deferred by D-15)
 
 If implemented after R1 core gates:
 
@@ -356,8 +357,8 @@ If implemented after R1 core gates:
   preferences.
 - Hard constraints are never silently relaxed.
 
-Not part of A1–A8 acceptance. See D-15/Q-18 for the §19.1 scope conflict; deferral
-requires an explicit owner waiver.
+Not part of A1–A8 acceptance. The project owner waived the §19.1 inclusion for
+R1 on 2026-12-15 (D-15/Q-18); no correction UI or API is required.
 
 ## 12. Test obligations
 

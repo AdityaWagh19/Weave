@@ -1,8 +1,9 @@
 # WEAVE — System Architecture
 
-Status: Proposed architecture for R1, derived from SRS §3, §13–16 and §20.3.
-Technology choices explicitly named by the SRS are marked **SRS**; additions are
-**Proposed**. Open choices are referenced to `decisions.md`.
+Status: R1 architecture derived from SRS §3 and §13–16. The decisions that shape
+it were confirmed on 2026-12-15. Technology choices explicitly named by the SRS
+are marked **SRS**; additions remain implementation choices unless the decision
+register says otherwise.
 
 ## 1. Architectural goals
 
@@ -23,7 +24,7 @@ flowchart LR
   A -->|WebSocket events| W
   A -->|SQL| DB[(PostgreSQL)]
   A -->|artifact read/write| AS[(Artifact store<br/>filesystem / object storage)]
-  A -->|inference request| INF[Inference adapter<br/>local worker or hosted model]
+  A -->|inference request| INF[Inference adapter<br/>local model worker]
   INF -->|DesignSpec JSON| A
   DEV[Domain reviewer / QA] -->|golden corpus, decisions| A
 ```
@@ -284,8 +285,8 @@ never assumes a local path.
 - Long-running operations (model inference, large pattern/draft, accelerated
   simulation) return an operation ID and a status endpoint; small deterministic
   calls may complete synchronously.
-- Proposed endpoints are listed in `workflows.md` §7. They extend the SRS list
-  with retrieval/version/event endpoints (DR-API-006).
+- R1 endpoints are listed in `workflows.md` §7. They extend the SRS list with
+  retrieval/version/event endpoints (DR-API-006).
 
 ### 6.2 WebSocket
 
@@ -311,21 +312,22 @@ R1 modular monolith (SRS §3.3):
    |-- /api, /ws --> [FastAPI service]
                         |-- PostgreSQL
                         |-- artifact volume (filesystem)
-                        |-- inference adapter --> [local worker | hosted endpoint]
+                        |-- inference adapter --> [local inference worker]
 ```
 
 - Docker Compose for local/demo: `web`, `api`, `postgres`, optional `inference`.
 - API can run with one worker for R1 because simulation sessions are in-process
   (D-13). If multiple workers are required, add a DB-backed session/worker model
   and sticky routing; do not silently share in-memory sessions.
-- Inference may be a separate process/container or a hosted API; deterministic
-  stages must run without it.
+- Inference runs as a separate local process/container behind the adapter;
+  deterministic stages must run without it. R1 does not use a hosted inference
+  API (D-17).
 - No GPU required for compiler/pattern/validation/draft/simulation. Training is
   an offline workflow outside request-time execution.
 - Reference development environment: Windows 11, i5-11320H, 8 GB RAM, GTX 1650
   4 GB, CUDA 12.1. The deterministic core runs on CPU; small-model inference uses
-  the GPU when available and falls back to GGUF/CPU. Local training is limited to
-  0.5B–1.5B LoRA/QLoRA; 1.5B–3B QLoRA may use an approved cloud GPU (D-17).
+  the GPU when available and falls back to GGUF/CPU. Training is local-only and
+  limited to 0.5B–1.5B LoRA/QLoRA; cloud/remote training is not approved (D-17).
 - Model weights, adapters, datasets and generated artifacts are mounted/stored
   outside the repository; only configs, manifests and reports are committed.
 - Environment configuration via env vars/secret store; no secrets in images or
@@ -349,8 +351,8 @@ R1 modular monolith (SRS §3.3):
 | Client state/data | TanStack Query + Zustand (or equivalent) | Proposed | Server artifacts vs local view state; avoid overengineering. |
 | Testing | pytest, Hypothesis, Playwright, Vitest | Proposed | Unit/property/E2E/visual. |
 | ML | PyTorch, HF Transformers, PEFT/LoRA, Datasets | SRS (Appendix D) | Fine-tuning/adaptation; training offline. |
-| Training efficiency | QLoRA 4-bit (bitsandbytes), gradient checkpointing, `trl` | Proposed (D-17) | Fits the 4 GB local GPU for small models; cloud run for 1.5B–3B. |
-| Inference | HF Transformers or llama.cpp/GGUF behind adapter | Proposed | Model choice open (D-08); 0.5B local, 1.5B 4-bit/GGUF, CPU fallback. |
+| Training efficiency | QLoRA 4-bit (bitsandbytes), gradient checkpointing, `trl` | Proposed (D-17) | Fits the 4 GB local GPU for small models; local-only training, no cloud run. |
+| Inference | HF Transformers or llama.cpp/GGUF behind adapter | Proposed | Candidate set benchmarked per D-08; 0.5B local, 1.5B 4-bit/GGUF, CPU fallback. |
 | Packaging | uv/pyproject, pnpm, Docker Compose | Proposed | Reproducible environments; SRS only requires documented Python env. |
 | CI | GitHub Actions or equivalent | Proposed | Lint, typecheck, unit, integration, frontend build. |
 
@@ -397,7 +399,7 @@ TLS, rate limiting and a privacy review.
   for accelerated mode, keep logical sequence.
 - 2D: Canvas with viewport culling for large matrices.
 - 3D: instancing/LOD, capped visible yarns, textured fabric, render-on-demand;
-  target 30 FPS for a documented reference scene (D-12).
+  target 60 FPS with a 30 FPS degraded floor for the documented reference scene (D-12).
 - Cache compiled/pattern/validation artifacts by hash; never cache across
   incompatible versions.
 
@@ -425,7 +427,7 @@ weave/
     dsl/                 # grammar, lexer_parser, ast, semantic
     compiler/            # IR, lowering, canonicalization
     patterns/            # generators, transforms, metrics, registry
-    validation/          # rules, automata, reports, correction (optional, Q-18)
+    validation/          # rules, automata, reports (correction deferred, D-15)
     drafts/              # threading, tie_up, treadling, loom_mapping
     simulator/           # state_machine, events, dobby, replay
     visualization/       # render specs shared with frontend

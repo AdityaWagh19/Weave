@@ -1,11 +1,10 @@
 # WEAVE — Domain and Textile Model
 
-Status: **Proposed technical model**. The SRS requires textile conventions to be
-verified against authoritative references and domain review (SRS §1, §19.4).
-Everything in this document that defines a weave structure, float convention or
-draft mapping is therefore provisional until that review is recorded in
-`decisions.md`. The software contracts (matrix orientation, artifact fields,
-validation statuses) are proposed for freezing at P0/P1.
+Status: **Confirmed R1 technical model** (decisions approved 2026-12-15). The
+SRS requires textile conventions to be verified against authoritative references
+and domain review (SRS §1, §19.4). Structure formulas, float conventions and
+draft mappings are frozen for implementation, but they are not validated textile
+claims until the review in §11 is signed off.
 
 Read this document before implementing the DSL, generators, validator or draft
 compiler. The model is not the authority for correctness; deterministic modules
@@ -64,7 +63,7 @@ where `R` is the declared `p×e` repeat. The fundamental period must divide the
 declared repeat. The implementation must not treat a render-time expansion as a
 new design.
 
-### 2.2 Canonical artifact form (proposed)
+### 2.2 Canonical artifact form (D-04/D-10)
 
 For R1 sizes (≤ 256×256), a readable JSON form is sufficient:
 
@@ -147,20 +146,21 @@ never loom commands. It must declare:
 
 A generator does not mark output valid. Validation is a separate stage.
 
-### 4.2 R1 registry (proposed, pending D-11)
+### 4.2 R1 registry (frozen by D-11)
 
-| Family | Variant(s) for R1 | Parameters (proposed) | Notes |
+| Family | Variant(s) for R1 | Parameters | Notes |
 |---|---|---|---|
-| Plain | plain, plain derivatives | repeat, colour sequences | 2×2 minimum; derivatives must be explicitly listed, not guessed |
-| Basket/rib | 2/2 basket; bounded rib | block warp/weft size | Basket formula below; rib definition **Open** |
-| Twill | 2/1, 2/2, 3/1, 1/3, 3/3 (bounded) | repeat `n`, step `s`, warp-over run `k`, direction | Formula below; parameter semantics must be frozen |
-| Satin/sateen | 5-end move 2; 8-end move 3 (bounded) | repeat `n`, move `s`, face (warp/weft), float length | Formula below; domain review required |
-| Diamond | derived twill | base twill params, mirror axes, block size | Transformation-based |
-| Herringbone | derived twill | base twill params, block width, direction | Transformation-based |
-| Broken twill | `Should` | base twill params, break rule | Not an R1 hard gate |
+| Plain | plain | repeat, colour sequences | 2×2 minimum; formula in §4.3 |
+| Basket | 2/2 basket | repeat; block sizes fixed 2×2 | 4×4 minimum; formula in §4.4 |
+| Twill | 2/2, 2/1, 3/1 | repeat `n`, step `s`, warp-over run `k`, weft-over run, direction | 2/2 = n4/s1/k2; 2/1 = n3/s1/k2; 3/1 = n4/s1/k3 |
+| Satin/sateen | 5-end move 2; 8-end move 3 | repeat `n`, move `s`, face (warp/weft) | Explicit named variants only |
+| Diamond | derived twill | base twill params, repeat `n` | 2n×2n block mirror; seam golden-tested |
+| Herringbone | derived twill | base twill params, block width `b` (default 4) | repeat width 2b, height n; reversal seam golden-tested |
 
-The exact list is an **Open** decision. Do not implement a structure name that is
-not in the frozen registry; unknown names must produce a semantic error.
+Rib, broken twill, arbitrary satin moves, 1/3 and 3/3 twills and multi-layer
+structures are deferred and are not R1 acceptance claims. Do not implement a
+structure name that is not in this registry; unknown names must produce a
+semantic error.
 
 ### 4.3 Plain weave
 
@@ -196,10 +196,10 @@ For `warp_block = weft_block = 2`, the 4×4 reference is:
 0011
 ```
 
-This has 2 distinct column signatures and 2 distinct lift sets. Other basket
-block sizes are allowed only if the registry defines them. "Rib" is not safely
-definable from the SRS text; it requires a domain decision (Q-02). Candidate
-warp/weft rib definitions must not be invented during implementation.
+This has 2 distinct column signatures and 2 distinct lift sets. R1 fixes the
+basket block size at 2×2. Rib is not safely definable from the SRS text and is
+deferred (D-11/Q-02); candidate warp/weft rib definitions must not be invented
+during implementation.
 
 ### 4.5 Twill
 
@@ -216,8 +216,8 @@ The generated matrix is `n` tiled to the requested dimensions. A declared repeat
 larger than `n` is a valid tiling only if it is an integer multiple of `n`; the
 generator must not substitute the generated width for `n`.
 
-This formula family is usable only after fixing the meaning of `n`, `s`, `k` and
-direction. Important findings:
+The formula family and the meaning of `n`, `s`, `k` and direction are frozen by
+D-11. Important consequences:
 
 - Standard 2/2 twill is `n=4, s=1, k=2`, not the SRS example's `n=8, s=2`.
 - With `n=8, s=2, k=2`, each column is over for only 1 of 8 picks and weft floats
@@ -226,8 +226,8 @@ direction. Important findings:
   `n = warp_over + weft_over = 4`, so 8 can only be the generated/declared region,
   not the structural repeat. The generator must not infer `n` from the requested
   dimensions.
-- The SRS example's `balance: 2/2` is not a numeric literal and must be replaced
-  by a typed parameter form.
+- The SRS example's `balance: 2/2` is replaced by typed `warp_over`/`weft_over`
+  fields; it is never parsed as arithmetic.
 - `s` should be interpreted with modular arithmetic; if `gcd(n,s) > 1`, the
   pattern may have multiple diagonals and a smaller fundamental period. The
   generator must document this rather than silently normalize it.
@@ -268,7 +268,7 @@ declared repeat) is a valid 2×2 tiling and must report
 These are illustrative; the registry must include direction/axis notes and
 golden tests reviewed against a textile reference.
 
-### 4.6 Satin / sateen (bounded proposal)
+### 4.6 Satin / sateen (frozen variants)
 
 A warp-faced satin with `n` ends/picks and move `s` (coprime to `n`) has one
 binding point per end per repeat and long warp floats. One workable construction:
@@ -292,30 +292,46 @@ Each column has four consecutive `1`s cyclically and one `0`; each row has one
 `0` and four `1`s. This is a 5-shaft structure under the R1 draft model. The
 binding-point placement, face convention and float length must be reviewed by a
 domain expert; some references use the complementary convention or different
-move sets. R1 should bound the registry to explicitly named variants (e.g.,
-5-end move 2, 8-end move 3) rather than accept arbitrary `n/s`.
+move sets. R1 bounds the registry to the named 5-end move 2 and 8-end move 3
+variants rather than accepting arbitrary `n/s`.
 
 ### 4.7 Diamond and herringbone (transformation-based)
 
 The SRS requires these as derived structures but does not define the
-transformation. Proposed construction, pending domain review:
+transformation. The D-11 construction is frozen for implementation and remains
+subject to domain-review evidence:
 
-- **Diamond:** start from a twill repeat; mirror it across the warp axis and/or
-  weft axis, then compose the base and mirrored blocks so the seam is continuous.
-  Document the axis, seam row/column and whether the result is tiled. A simple
-  "mirror both axes" is not sufficient until a golden example proves the intended
-  diamond.
-- **Herringbone:** alternate mirrored twill blocks along the warp (or weft) with a
-  defined block width, producing a direction reversal at each block boundary.
-  Document the block width, mirror axis, seam handling and repeat dimensions.
+- **Diamond:** start from a twill repeat `T`; build the 2n×2n block
+  `[[T, mirror_h(T)], [mirror_v(T), mirror_hv(T)]]`. The seam is golden-tested.
+- **Herringbone:** repeat width 2b and height n; use even blocks as right twill
+  and odd blocks as left twill with `i_local = i mod b`. The reversal seam is
+  golden-tested.
 
 Both must preserve transformation provenance and be validated for seam
 discontinuities. A mirrored pattern is not automatically a valid diamond or
 herringbone; naming and construction require domain sign-off.
 
+### 4.8 Symmetry semantics (D-06/Q-15)
+
+The typed symmetry modes have fixed matrix meanings over the declared repeat
+`p×e`; they are not screen-layout conventions:
+
+| Mode | Matrix identity | Meaning |
+|---|---|---|
+| `none` | — | No symmetry is asserted or required. |
+| `vertical` | `M[j,i] = M[j, e-1-i]` | Mirror across the vertical axis (columns reverse). |
+| `horizontal` | `M[j,i] = M[p-1-j, i]` | Mirror across the horizontal axis (rows reverse). |
+| `both` | both identities | Symmetric across both axes. |
+| `point` | `M[j,i] = M[p-1-j, e-1-i]` | 180-degree point reflection through the centre. |
+
+`point` here is a matrix property, not a "point draw" threading convention. The
+validator reports the axis/mode and the first mismatching cell. Odd/even repeat
+dimensions are handled without inventing a centre row or column: the identity above
+is authoritative.
+
 ## 5. Transformations
 
-| Operation | Proposed semantics | Validation concerns |
+| Operation | R1 semantics | Validation concerns |
 |---|---|---|
 | Tile | Repeat base `R` by integer factors along warp/weft. | Exact tiling; no seam discontinuity; declared vs fundamental repeat. |
 | Mirror | Reflect across a named axis: reverse rows (`warp` axis) or reverse columns (`weft` axis). | Axis naming; odd/even centre; repeat preservation; yarn colour sequence reversal. |
@@ -333,9 +349,9 @@ Rules:
   validator/renderer can explain how the final matrix was formed.
 - A transformation that cannot preserve declared invariants must return a
   diagnostic, not silently clip or resize.
-- R1 should restrict transformations to those with defined axis semantics. If
-  rotate/composition semantics are not frozen, defer those variants rather than
-  produce ambiguous drafts.
+- R1 operations are `tile`, `mirror`, `rotate`, `reverse` and `offset`, with the
+  semantics in this table. Block composition is deferred to v1.1. A transform
+  with ambiguous axis/parameter semantics is rejected rather than guessed.
 
 ## 6. Float definition (D-02)
 
@@ -430,9 +446,9 @@ For each distinct lift set `L[j]`, a treadle with tie-up `U[t] = L[j]` can reali
 it. R1 assumes one treadle per pick (D-05). Treadle count required = number of
 distinct lift sets. If the profile has fewer treadles, report a capability error;
 do not silently drop lifts or merge distinct sets. Multiple simultaneous treadles
-and conventional tie-up minimization are deferred/Open (Q-03).
+and conventional tie-up minimization are deferred post-R1 (D-05/Q-03).
 
-### 7.5 Loom profile (proposed extension of Appendix B.3)
+### 7.5 Loom profile (R1 extension of Appendix B.3)
 
 ```text
 LoomProfile {
@@ -451,8 +467,10 @@ LoomProfile {
 ```
 
 The first four fields are from SRS Appendix B.3; heddle capacity, reed width and
-max picks are proposed additions needed to make the "heddle/reed abstractions"
-in SRS §1.2 meaningful. Do not enforce optional fields unless configured.
+max picks make the "heddle/reed abstractions" in SRS §1.2 meaningful. The R1
+default bounds are 2–24 shafts, 0–24 treadles, at most 4096 picks and a 256x256
+maximum repeat (D-05/Q-09). Do not enforce optional fields unless configured; do
+not silently clamp values outside a configured profile.
 
 ## 8. Draft worked example — 2/2 twill
 
@@ -499,7 +517,7 @@ required, not attempt an invalid compression.
 
 ## 9. Units and normalization (D-10)
 
-Proposed canonical table:
+Canonical table (D-10):
 
 | Quantity | Canonical unit | Notes |
 |---|---|---|
@@ -544,12 +562,15 @@ Before P2/P3 exit, a reviewer with weaving knowledge must confirm:
 - [ ] Shaft/treadle minimum claims for the reference examples.
 - [ ] Which structures are actually required for R1 versus `Should`/deferred.
 
-Unchecked items are **Open** and must not be presented as validated textile
-claims.
+Unchecked items are unvalidated domain-review evidence. The underlying decisions
+are confirmed, but the textile claims must not be presented as validated until a
+reviewer signs them off.
 
-## 12. Open domain questions
+## 12. Domain-review obligations
 
-See `decisions.md`: D-02 (float), D-03 (repeat), D-05 (draft/treadle), D-11
-(structure definitions), Q-01/Q-02/Q-03/Q-04/Q-09/Q-13. The most dangerous
-shortcut is to implement a familiar-looking formula without recording which
-textile convention it represents.
+D-02 (float), D-03 (repeat), D-05 (draft/treadle) and D-11 (structure
+definitions) are confirmed for implementation. Q-01/Q-02/Q-03/Q-04/Q-09/Q-13 are
+resolved. The remaining obligation is evidence: reference matrices, seam examples
+and convention notes must be reviewed and linked from `progress.md` before P2/P3
+exit. The most dangerous shortcut is to implement a familiar-looking formula
+without recording which textile convention it represents.

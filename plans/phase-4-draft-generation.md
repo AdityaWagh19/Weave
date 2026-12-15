@@ -13,8 +13,7 @@ exact input the simulator consumes.
 ## 2. Prerequisites
 
 - P2 `PatternArtifact` stable; P3 pattern validation/report contract available.
-- D-05 draft/treadle model confirmed/bounded; Q-01/Q-03/Q-09 answered or explicitly
-  provisional.
+- D-05 draft/treadle model confirmed; Q-01/Q-03/Q-09 resolved.
 - D-11 structures frozen, because expected shaft counts depend on the matrices.
 - Loom profile schema (Appendix B.3 + proposed optional capacities) and validation
   rule interfaces from P3.
@@ -75,8 +74,8 @@ exact input the simulator consumes.
 1. Compute distinct lift sets (canonical set equality) and assign treadle IDs
    deterministically.
 2. Build tie-up `U[t] = lift set`, treadling `treadle[j] = t`.
-3. Enforce R1 one-treadle-per-pick model (D-05); multiple simultaneous treadles are
-   out of scope unless Q-03 changes this.
+3. Enforce the R1 one-treadle-per-pick model (D-05); multiple simultaneous
+   treadles are out of scope.
 4. If required treadles exceed profile, return a capability error with required vs
    available; do not merge distinct sets or drop shafts.
 5. If the profile supports/requires direct lift plan instead, skip tie-up but keep
@@ -183,7 +182,7 @@ exact input the simulator consumes.
 
 | Challenge | Risk | Mitigation |
 |---|---|---|
-| "Valid draft" interpretation | High | Confirm Q-01: any executable draft vs conventional hand-weaving draft. R1 assumes executable/signature grouping. |
+| "Valid draft" interpretation | High | D-05 resolves Q-01: any executable draft that reconstructs the matrix; R1 uses executable/signature grouping. |
 | Treadle model ambiguity | High | D-05 one-treadle-per-pick; capability error otherwise; defer multi-treadle. |
 | Heddle/reed limits absent from SRS | Medium | Optional profile fields; enforce only when configured; document. |
 | Conventional draft expectations | High | If required, add style/draw rules as a separate phase; do not silently claim conventional output. |

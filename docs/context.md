@@ -9,7 +9,7 @@
 | System type | Software-only AIML + computational weaving system |
 | Primary execution target | Software-simulated shaft-based dobby loom |
 | First release | R1 (bounded vertical workflow) |
-| Status | Requirements baseline; no application code yet |
+| Status | Requirements and decisions baseline; no application code yet |
 
 WEAVE translates a natural-language textile description into a formal WEAVE DSL
 program, compiles it to a canonical intermediate representation (IR), generates
@@ -171,7 +171,7 @@ From SRS §19.2, plus planning assumptions marked explicitly:
 | A-06 | A single-user/local deployment is acceptable for R1 demos. | Planning assumption, not SRS-confirmed. |
 | A-07 | A single API worker can host in-process simulation sessions for R1. | Planning assumption; affects concurrency design. |
 | A-08 | The 16-week schedule in SRS §20.2 is indicative, not a contractual deadline. | Planning assumption. |
-| A-09 | The measured 8 GB RAM / 4 GB GPU workstation is a development reference; cloud GPU training is allowed when local memory is insufficient. | Planning assumption; D-17/Q-19. |
+| A-09 | The measured 8 GB RAM / 4 GB GPU workstation is the reference development and training environment; training is local-only with no cloud/remote GPU. | Planning assumption; D-17/Q-19. |
 | A-10 | Model weights, adapters, raw datasets and generated artifacts are stored outside Git; only manifests, configs, evaluation reports and generation code are committed. | Engineering policy; see `environment-and-training-profile.md`. |
 
 ## 9. Constraints
@@ -179,10 +179,9 @@ From SRS §19.2, plus planning assumptions marked explicitly:
 - Software-only; no hardware control or physical-loom claims.
 - Python backend; WebGL2-capable browser frontend for 3D; no GPU required for
   deterministic compilation/validation/simulation.
-- Model training is offline and separable; request-time inference may be local
-  or hosted.
-- Local training must fit the measured 4 GB VRAM / 8 GB RAM envelope (D-17) or
-  use an approved cloud GPU run. No full fine-tuning, 7B local training or
+- Model training is offline and local-only; request-time inference is local.
+- Local training must fit the measured 4 GB VRAM / 8 GB RAM envelope (D-17).
+  No cloud/remote training, no full fine-tuning, no 7B local training and no
   training from scratch in R1.
 - Model weights, adapters, raw datasets and generated artifacts stay out of Git;
   only reproducible configs, manifests, reports and generation code are committed.
@@ -206,28 +205,65 @@ non-functional behaviour. Appendix A provides the initial FR register; §18.1
 defines acceptance gates A1–A8. These are treated as confirmed R1 obligations,
 subject to the SRS's own caveat that textile conventions need domain validation.
 
-### Proposed, not yet frozen
+### Resolved by the decision register
 
-- Canonical coordinate convention (rows = picks, columns = ends, `1` = warp over)
-  is "recommended", not mandated; Appendix C requires it to be frozen.
-- Float semantics (counting crossings, cyclic boundary handling, separate
-  warp/weft limits) are described but explicitly left for definition.
-- Repeat semantics (fundamental vs expanded, compatibility diagnostics) are
-  described but not fully specified.
-- Shaft assignment "may use deterministic heuristics or a constraint solver";
-  the algorithm and search bounds are not fixed.
-- Treadle realization and whether multiple treadles may be active per pick are
-  not fixed.
-- The DSL surface in §5.2 is explicitly illustrative; the grammar is not frozen.
-- Model family, size, inference deployment and acceptance thresholds are
-  explicitly implementation decisions.
-- 3D abstraction level (tube meshes vs simplified curves) is optional/undefined.
-- Authentication is conditional ("if accounts are enabled").
-- Correction engine scope is contradictory: Appendix A marks it `Should` and
-  §9.9 calls it optional, but §19.1 lists bounded constraint-aware correction as
-  included (Q-18/D-15). It needs an explicit owner decision; it is not silently
-  treated as deferred.
-- PDF/CSV exports are `Should`, not hard R1 gates (Q-16/Q-10).
+The SRS left several conventions and product choices open. All were confirmed by
+the project owner on 2026-12-15; the normative record is `decisions.md`.
+
+- Canonical coordinate convention (D-01): rows = picks, columns = ends,
+  `1` = warp over.
+- Float semantics (D-02), repeat semantics (D-03) and the draft/treadle model
+  (D-05) are frozen in the decision register and domain model.
+- DSL surface (D-06): grammar v1.0 is frozen with lowercase keywords, typed
+  units, `WxH` dimensions and strict unknown-field errors.
+- Structure registry (D-11): plain, 2/2 basket, twill 2/2, 2/1 and 3/1, 5-/8-end
+  satin/sateen, diamond and herringbone. Rib, broken twill and multi-layer
+  structures are deferred.
+- Model role and selection (D-07/D-08): the deterministic emitter is the
+  guaranteed path; the model is selected from a fixed candidate set by a
+  held-out benchmark. Training is local-only (D-17).
+- Acceptance thresholds (D-09): numeric and confirmed; local compute constrains
+  the model, not the thresholds.
+- Deployment/persistence (D-14): single-user local/trusted deployment without
+  accounts; authentication is required before public exposure.
+- 3D reference scene (D-12): 1280x720, 60 FPS target / 30 FPS floor, LOD and a
+  2D fallback; the 2D workspace is inspect-only in R1.
+- Exports (D-16): `.weave`, ZIP/JSON, PNG and SVG are required; CSV/PDF are
+  `Should`.
+- Correction (D-15): deferred with an explicit owner waiver.
+
+Textile formulas and golden matrices still require domain-review evidence. That
+is an evidence obligation, not an unresolved decision.
+
+### SRS gaps and their resolutions
+
+The full register is in `decisions.md`. The highest-impact gaps and how R1 closes
+them:
+
+1. **IR/matrix ordering** — the IR is immutable and contains no generated matrix
+   reference; the matrix is a hash-linked `PatternArtifact` (D-04).
+2. **DSL example vs twill formula** — standard 2/2 twill is `n=4, s=1, k=2`; the
+   SRS 8x8/step-2 example is illustrative, and 8x8 is a generated region
+   (D-11/Q-04).
+3. **Float and repeat boundaries** — periodic and linear scopes are both
+   reported; float counting, boundary handling and repeat compatibility are
+   frozen in D-02/D-03 and Q-13.
+4. **Draft mapping** — minimum shafts equal the number of distinct column
+   signatures; R1 accepts any executable draft with one treadle per pick (D-05).
+5. **Structure definitions** — the bounded D-11 registry is frozen; unknown names
+   and unsupported parameter combinations are errors, never invented.
+6. **Acceptance thresholds** — A1/A7/model gates are numeric and confirmed in
+   D-09; local-only compute constrains the model, not the thresholds (D-17).
+7. **3D acceptance** — the reference scene and visual tolerance are defined in
+   D-12 and `testing.md`.
+8. **Canonical units/serialization** — centimetres, density units, tex and
+   crossings are frozen, with canonical JSON and hashing in D-10.
+9. **Export priority** — §14.4 governs: PNG/SVG are required R1 exports; CSV and
+   PDF are `Should` (D-16/Q-16).
+10. **2D editor vs inspector** — R1 is inspect/view plus manual DSL/DesignSpec
+    input; interactive editing is post-R1 (D-12/Q-17).
+11. **Correction scope** — deferred from R1 with an explicit owner waiver
+    (D-15/Q-18); it is not an A1–A8 gate.
 
 ### Implied requirements (engineering necessity, not verbatim SRS)
 
@@ -246,61 +282,16 @@ requirements in `requirements.md`:
   IR but does not name a canonicalization algorithm).
 - A concrete unit-normalization and colour-normalization scheme.
 
-### Missing or contradictory specifications
-
-The full register is in `decisions.md`. The highest-impact items:
-
-1. **IR/matrix ordering**: the IR schema includes `interlacement.matrix_ref`, but
-   the compiler is defined to run before the pattern engine. The IR cannot contain
-   a generated matrix reference at compile time.
-2. **DSL example vs twill formula**: `repeat: 8x8, step: 2, balance: 2/2` does not
-   produce a standard 2/2 twill under the illustrative formula in §8.3. An 8-wide
-   structural repeat is incompatible with a 2/2 balance (`n = k + l = 4`); 8×8 can
-   only be a generated region/declared tiling. Parameter meanings and a corrected
-   example are required.
-3. **Float boundary semantics**: cyclic vs finite, crossing count vs yarn segment,
-   separate warp/weft limits, and first-violation reporting need a frozen rule.
-4. **Repeat compatibility**: an 8×8 generated region of a 4×4 declared/fundamental
-   twill is a valid tiling, but §4.4 says incompatible repeats must diagnose rather
-   than resize. The compatibility rule is undefined.
-5. **Draft mapping complexity**: under a single-shaft-per-end, one-shed-per-pick
-   dobby model, the minimum shaft count is exactly the number of distinct column
-   lift signatures. That is a deterministic grouping problem, not a search
-   problem. The SRS's "constraint solver" framing may be unnecessary unless
-   conventional drafts, heddle capacity, or multi-treadle activation are required.
-6. **Treadle semantics**: "treadle activation(s) per pick" permits multiple
-   treadles, changing the mapping problem; R1 needs an explicit restriction.
-7. **Structure definitions**: basket/rib, satin/sateen variants, diamond and
-   herringbone lack precise parameterizations and reference matrices.
-8. **Acceptance threshold A1**: "measured, documented rate" and "project
-   threshold" have no numeric target.
-9. **3D acceptance**: "synchronized" and "30 FPS reference scene" are not
-   measurable without a defined scene and tolerance.
-10. **Canonical units/serialization**: no canonical unit system or JSON
-    canonicalization algorithm is named.
-11. **Export priority**: Appendix A marks 2D image export `Should`, while §14.4's
-    export table marks PNG/SVG `Required`. The plans follow §14.4 and record the
-    conflict (Q-16); the owner must confirm.
-12. **2D editor vs view**: §20.1 calls P7 a "2D draft editor", but §12.1 and
-    Appendix A require rendering/inspection/selection, not an editing model. No
-    editing behavior, edit commands or persistence workflow are specified. The
-    plans scope R1 as inspect/view plus manual DSL/DesignSpec input (Q-17); a
-    real editor is not silently promised.
-13. **Correction engine scope**: §19.1 lists "bounded constraint-aware correction"
-    as included in R1, while FR-COR is `Should` and §9.9 calls the module
-    optional. The plans propose deferral only with explicit owner approval
-    (D-15/Q-18); a gate omission is not treated as authorization to drop it.
-
 ## 11. Feasibility summary
 
 | Area | Assessment | Rationale |
 |---|---|---|
-| DSL, compiler, IR | High feasibility | Conventional parsing/typing; Lark and Pydantic are adequate. Freeze grammar and canonicalization early. |
+| DSL, compiler, IR | High feasibility | Conventional parsing/typing; Lark and Pydantic are adequate. Grammar v1.0 and canonicalization rules are frozen. |
 | Pattern generators | High feasibility for a narrow registry | Matrix formulas are simple; textile naming/conventions are the risk, not computation. |
-| Validation | High feasibility | Float/run checks, tiling, symmetry and capability checks are deterministic and testable. Boundary semantics must be frozen. |
-| Draft generation | High feasibility, but scope must be clarified | Signature grouping yields an exact, deterministic draft for the stated model; conventional drafting expectations could require more. |
+| Validation | High feasibility | Float/run checks, tiling, symmetry and capability checks are deterministic and testable. Boundary semantics are frozen in D-02/D-03. |
+| Draft generation | High feasibility | Signature grouping yields an exact, deterministic draft for the confirmed D-05 model; conventional drafting aesthetics are not required in R1. |
 | Simulator | High feasibility | Small explicit state machine; event sourcing and replay are well understood. Main risks are step granularity and multi-worker sessions. |
-| SLM | Medium feasibility with a bounded training plan | The measured GTX 1650 (4 GB) and 8 GB RAM support 0.5B–1.5B LoRA/QLoRA or cloud adaptation, not 7B/full fine-tuning. The deterministic DSL emitter removes syntax risk. See `environment-and-training-profile.md` and D-17. |
+| SLM | Medium feasibility with a bounded local training plan | The measured GTX 1650 (4 GB) and 8 GB RAM support 0.5B–1.5B LoRA/QLoRA locally, not 7B/full fine-tuning. Training is local-only (D-17). The deterministic DSL emitter removes syntax risk. See `environment-and-training-profile.md`. |
 | 3D visualization | Medium feasibility | A simplified mechanism + textured fabric is achievable; per-yarn tube geometry at 256×256 is not a sensible default. |
 | Integration/persistence | Medium feasibility | Broad API/persistence/export surface; modular monolith and single-worker simulation keep it tractable. |
 | Overall schedule | Aggressive | The SRS itself recommends a vertical slice before SLM/3D. Plans follow that order and treat the 16-week table as indicative. |

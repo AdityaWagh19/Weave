@@ -6,7 +6,8 @@ from SRS Appendix A unless marked `DR-` (derived requirement). `NFR-*` identifie
 are normalized from SRS §15–16. Acceptance gates A1–A8 are from SRS §18.1;
 gates `G9`/`G10` are derived integration/release gates.
 
-Status: R1 baseline. Textile definitions remain subject to domain review.
+Status: R1 baseline. All decisions were confirmed on 2026-12-15; textile
+formulas still require the domain-review evidence recorded in D-11.
 
 ## 1. Product scope (MVP = R1)
 
@@ -26,9 +27,9 @@ registry, visualization and persistence broaden this slice into R1.
 
 ### In scope
 
-- R1 structure families: plain/derivatives, bounded basket/rib variants, twill
-  families, satin/sateen variants, diamond and herringbone via documented
-  transformations. Broken twill is `Should`; multi-layer is `Future`.
+- R1 structure families (D-11): plain, 2/2 basket, twill 2/2, 2/1 and 3/1,
+  5-end and 8-end satin/sateen, diamond and herringbone via documented
+  transformations. Rib, broken twill and multi-layer are deferred.
 - Configurable software dobby with shafts, heddles, treadles/tie-up and reed
   abstractions.
 - DSL, AST, IR, interlacement matrix, threading, tie-up, treadling, lift plan,
@@ -36,8 +37,8 @@ registry, visualization and persistence broaden this slice into R1.
 - Web application: Python backend, WebGL2-capable frontend, PostgreSQL,
   replaceable artifact storage, versioned APIs and WebSocket events.
 - 2D matrix/draft views and simplified synchronized 3D loom view.
-- Exports: `.weave` and JSON required; PNG/SVG required per §14.4 (conflicts
-  with Appendix A's `Should`; see DR-EXP-004/Q-16); CSV/PDF `Should`.
+- Exports: `.weave`, JSON, PNG and SVG required (D-16; §14.4 governs); CSV
+  and a human-readable PDF report are `Should`.
 
 ### Out of scope
 
@@ -76,10 +77,10 @@ methods are defined in `testing.md`.
 | FR-NLP-004 | Request clarification for unresolved required fields or conflicts. | R1 | P6 | Clarification tests |
 | FR-NLP-005 | Generate candidate DSL from a validated DesignSpec. | R1 | P6 | Compile-success tests |
 | FR-NLP-006 | Reject model output failing schema or grammar validation. | R1 | P6 | Negative tests |
-| DR-NLP-001 | Provide a deterministic DSL emitter from a validated DesignSpec as the guaranteed production path; evaluate model-authored DSL separately. | Proposed (D-07) | P6 | Golden DSL tests |
+| DR-NLP-001 | Provide a deterministic DSL emitter from a validated DesignSpec as the guaranteed production path; evaluate model-authored DSL separately. | R1 (D-07) | P6 | Golden DSL tests |
 | DR-NLP-002 | Record model ID, adapter/version, prompt template, decoding config and output hash per model run. | R1 (implied by §13.3) | P6 | Persistence tests |
 | DR-NLP-003 | Bound repair attempts and never loop indefinitely on invalid model output. | R1 (implied by §6.8) | P6 | Timeout/repair tests |
-| DR-NLP-004 | Training/adaptation must fit the documented compute envelope or an approved cloud run; record config, dataset hash, adapter and model card. No full fine-tune, 7B local training or training from scratch. | Derived (D-17) | P6 | Model card/environment review |
+| DR-NLP-004 | Training/adaptation must fit the documented local-only compute envelope; record config, dataset hash, adapter and model card. No cloud/remote training, full fine-tune, 7B local training or training from scratch (D-17). | R1 (D-17) | P6 | Model card/environment review |
 
 ### 3.2 DSL, parser and semantic analysis (FR-DSL)
 
@@ -105,7 +106,7 @@ methods are defined in `testing.md`.
 | DR-IR-001 | Preserve declared repeat separately from expanded dimensions. | R1 (§7.5) | P1/P2 | IR/pattern tests |
 | DR-IR-002 | Preserve enough provenance to reproduce the generated matrix. | R1 (§7.5) | P1/P2 | Reproduction tests |
 | DR-IR-003 | Canonical serialization/hash is stable across runs and platforms; timestamps excluded or normalized. | R1 (§7.6) | P1 | Hash stability tests |
-| DR-IR-004 | Resolve the IR/matrix reference ordering so compiled IR is immutable and pattern output is linked by hash. | Open (D-04) | P1/P2 | Contract review |
+| DR-IR-004 | Resolve the IR/matrix reference ordering so compiled IR is immutable and pattern output is linked by hash. | R1 (D-04) | P1/P2 | Contract review |
 
 ### 3.4 Pattern engine (FR-PAT)
 
@@ -138,19 +139,19 @@ methods are defined in `testing.md`.
 | DR-VAL-004 | Report warp and weft float violations separately with full span and first violating coordinate. | R1 (§9.4) | P3 | Float tests |
 | DR-VAL-005 | Validate draft references and reconstructed topology before simulation. | R1 (§10.6) | P3/P4 | Draft tests |
 
-### 3.6 Correction engine (FR-COR; priority conflict Q-18)
+### 3.6 Correction engine (FR-COR; deferred by D-15)
 
 | ID | Requirement | Priority | Phase | Verification |
 |---|---|---|---|---|
-| FR-COR-001 | Generate bounded candidate alternatives. | Should (Appendix A); §19.1 says included — Q-18 | Optional pending Q-18 | Search tests |
-| FR-COR-002 | Preserve hard constraints and revalidate candidates. | Should (Appendix A); §19.1 says included — Q-18 | Optional pending Q-18 | Constraint tests |
-| DR-COR-001 | Every accepted correction is recompiled and revalidated; original remains available. | Should (§9.9); Q-18 | Optional pending Q-18 | Diff/revalidation |
-| DR-COR-002 | Candidate search has explicit iteration/time bounds and ranking objective. | Should (§9.9); Q-18 | Optional pending Q-18 | Bound tests |
+| FR-COR-001 | Generate bounded candidate alternatives. | Deferred (D-15 owner waiver) | — | Re-open with a new decision |
+| FR-COR-002 | Preserve hard constraints and revalidate candidates. | Deferred (D-15 owner waiver) | — | Re-open with a new decision |
+| DR-COR-001 | Every accepted correction is recompiled and revalidated; original remains available. | Deferred (D-15 owner waiver) | — | Re-open with a new decision |
+| DR-COR-002 | Candidate search has explicit iteration/time bounds and ranking objective. | Deferred (D-15 owner waiver) | — | Re-open with a new decision |
 
-Correction is not an A1–A8 acceptance gate. The SRS still conflicts on scope:
-Appendix A marks it `Should` and §9.9 calls it optional, while §19.1 lists bounded
-correction as included in R1. Deferral therefore requires an explicit owner waiver
-(Q-18/D-15); it must not delay the core release while that decision is pending.
+Correction is not an A1–A8 acceptance gate. The project owner waived the §19.1
+inclusion for R1 on 2026-12-15. Appendix A marks FR-COR `Should` and §9.9 calls
+the module optional; no correction UI or API is required for R1. Re-opening
+requires a new decision and a phase plan.
 
 ### 3.7 Draft generation and loom mapping (FR-DRF)
 
@@ -165,7 +166,7 @@ correction as included in R1. Deferral therefore requires an explicit owner waiv
 | DR-DRF-002 | Every shaft/treadle reference resolves; every end threaded; every pick has a legal lift set. | R1 (§10.6) | P4 | Draft validation |
 | DR-DRF-003 | Return capability error with minimum known requirement or "unknown within search bound". | R1 (§10.4) | P4 | Failure tests |
 | DR-DRF-004 | Preserve provenance linking each operation to source matrix pick/row. | R1 (§10.3) | P4 | Provenance tests |
-| DR-DRF-005 | Decide and document whether R1 allows multiple treadles per pick (D-05). | Open | P0/P4 | Decision record |
+| DR-DRF-005 | Decide and document whether R1 allows multiple treadles per pick (D-05). | R1 (D-05: one treadle per pick) | P4 | Decision record |
 
 ### 3.8 Loom simulator (FR-SIM)
 
@@ -186,9 +187,9 @@ correction as included in R1. Deferral therefore requires an explicit owner waiv
 
 **Scope note:** §12.1 and Appendix A define rendering, inspection, selection and
 validation highlighting. §20.1's phrase "2D draft editor" is not accompanied by
-any editing, command, undo or persistence requirement; R1 is planned as an
-inspect/view workspace plus manual DSL/DesignSpec input. Interactive editing is
-**Open** (Q-17) and must not be claimed as delivered.
+any editing, command, undo or persistence requirement; R1 is an inspect/view
+workspace plus manual DSL/DesignSpec input. Interactive editing was resolved as
+post-R1 (D-12/Q-17) and must not be claimed as delivered.
 
 | ID | Requirement | Priority | Phase | Verification |
 |---|---|---|---|---|
@@ -219,8 +220,8 @@ inspect/view workspace plus manual DSL/DesignSpec input. Interactive editing is
 | ID | Requirement | Priority | Phase | Verification |
 |---|---|---|---|---|
 | FR-EXP-001 | Export DSL and JSON artifacts. | R1 | P8 | Export tests |
-| FR-EXP-002 | Export 2D images and validation report. | Should (Appendix A; conflicts with §14.4 — see DR-EXP-004/Q-16) | P8 | Export tests |
-| DR-EXP-004 | Export PNG/SVG 2D pattern/draft renderings as required R1 interface per §14.4; keep PDF report `Should`. Proposed resolution of the FR-EXP-002 conflict, pending owner confirmation. | Proposed (R1 body spec) | P8 | Export/SVG tests |
+| FR-EXP-002 | Export 2D images and validation report. | Should (Appendix A); PNG/SVG are separately required by DR-EXP-004/D-16 | P8 | Export tests |
+| DR-EXP-004 | Export PNG/SVG 2D pattern/draft renderings as required R1 interface per §14.4; keep PDF report `Should`. Confirmed resolution of the FR-EXP-002 conflict (D-16/Q-16). | R1 (D-16) | P8 | Export/SVG tests |
 | DR-API-001 | Versioned HTTP JSON routes under `/api/v1/`; stable correlation ID per response. | R1 (§14.1) | P8 | API contract tests |
 | DR-API-002 | Structured error objects, not stack traces; validation failures carry findings. | R1 (§14.1) | P8 | Error tests |
 | DR-API-003 | Long-running operations return operation ID + status endpoint. | R1 (§14.1) | P8 | Async tests |
@@ -239,7 +240,7 @@ inspect/view workspace plus manual DSL/DesignSpec input. Interactive editing is
 | DR-SEC-002 | Model has no DB/file/shell/simulator tools and receives no secrets. | R1 (§16.2) | P6/P8 | Isolation review |
 | DR-SEC-003 | Secrets from environment/secret management, not source control. | R1 (§16.3) | P8 | Config review |
 | DR-SEC-004 | Rate limits protect inference/simulation endpoints when exposed. | R1 (§16.3) | P8 | Load tests |
-| DR-SEC-005 | R1 is single-user/trusted-network with no accounts; authentication and per-project authorization are required before any public or multi-user exposure (D-14). | Proposed (D-14) | P0/P8 | Decision record + deployment review |
+| DR-SEC-005 | R1 is single-user/trusted-network with no accounts; authentication and per-project authorization are required before any public or multi-user exposure (D-14). | R1 (D-14) | P0/P8 | Decision record + deployment review |
 | DR-OBS-001 | Structured logs with correlation IDs and stage identifiers. | R1 (§16.4) | P8 | Log tests |
 | DR-OBS-002 | Metrics for compile success, validation categories, model latency/errors, draft failures, simulation duration, renderer performance. | Should (§16.4) | P8 | Metrics review |
 | DR-OBS-003 | Backup/recovery of source, DesignSpec, IR, drafts, validation reports; recovery test re-simulates an accepted design. | R1 (§16.5) | P8/P9 | Recovery test |
@@ -256,7 +257,7 @@ inspect/view workspace plus manual DSL/DesignSpec input. Interactive editing is
 | NFR-PERF-04 | Draft generation ≤ 5 s for supported patterns within configured shaft bound. |
 | NFR-PERF-05 | Simulation supports ≥ 100 picks in step mode plus configurable accelerated mode. |
 | NFR-PERF-06 | 2D rendering responsive for 256×256 matrix on reference browser. |
-| NFR-PERF-07 | 3D target 30 FPS for the documented reference scene; reduced detail acceptable. |
+| NFR-PERF-07 | 3D target 60 FPS with a 30 FPS degraded floor for the documented reference scene; reduced detail acceptable. |
 | NFR-PERF-08 | Model inference latency measured/reported separately with model, quantization and hardware on the documented reference environment. |
 
 "Reference environment", "responsive" and "reference scene" are defined in
@@ -314,13 +315,13 @@ with clear diagnostics; never silently truncate.
 
 | Gate | Condition | Measurable evidence | Status |
 |---|---|---|---|
-| A1 — Language | Held-out supported requests → schema-valid DesignSpec and parseable DSL at a measured, documented rate on the reference environment. | Evaluation report with slot P/R/F1, exact match, schema/DSL validity, hallucination rate, latency. Working thresholds in **D-09**; hardware/model in `environment-and-training-profile.md`. | Proposed threshold (D-09) |
+| A1 — Language | Held-out supported requests → schema-valid DesignSpec and parseable DSL at a measured, documented rate on the reference environment. | Evaluation report with slot P/R/F1, exact match, schema/DSL validity, hallucination rate, latency. Confirmed thresholds in **D-09**; hardware/model in `environment-and-training-profile.md`. | Confirmed threshold (D-09) |
 | A2 — Compiler | All golden DSL programs compile to expected canonical IR; invalid programs produce structured diagnostics. | Golden IR diffs; negative diagnostic suite. | Defined |
 | A3 — Pattern engine | Every R1 structure has reference tests and reproducible output. | Golden matrices + hash stability. | Defined |
 | A4 — Validation | Known positive/negative constraint cases correctly classified, including cyclic float boundaries. | Validation corpus report. | Defined |
 | A5 — Draft | Supported patterns map to valid draft; reconstructed topology matches intended matrix. | Reconstruction equality tests; capability failures. | Defined |
 | A6 — Simulator | Valid drafts complete; final topology matches draft; illegal transitions are rejected without partial pick commit. | Execution traces + final matrix comparison; a fault after beat-up preserves only the whole committed row and leaves the pick cycle incomplete. | Defined |
-| A7 — Visualization | 2D draft/matrix inspectable; 3D loom shows synchronized execution phases. | Playwright/state-sync tests; phase/pick match at 100% of asserted transitions (D-09); visual review against the D-12 reference scene. | Proposed threshold (D-09) |
+| A7 — Visualization | 2D draft/matrix inspectable; 3D loom shows synchronized execution phases. | Playwright/state-sync tests; phase/pick match at 100% of asserted transitions (D-09); visual review against the D-12 reference scene. | Confirmed threshold (D-09) |
 | A8 — Reproducibility | Artifacts record versions; reload and reproduce under same configuration. | Reload/re-simulate test with hashes. | Defined |
 | G9 — Integration/data (derived) | API + PostgreSQL + artifact store + exports work end-to-end; reload/re-simulate; recovery. | E2E suite. | Derived gate |
 | G10 — Quality/ops (derived) | Performance targets benchmarked; security/input limits verified; docs and known limitations complete. | Benchmark + security + release checklist. | Derived gate |
@@ -329,9 +330,9 @@ with clear diagnostics; never silently truncate.
 
 Each functional requirement inherits the module(s) and verification approach of
 its group below; the named phase plan contains the corresponding implementation
-tasks and task-level tests. `FR-COR` is unscheduled pending Q-18/D-15.
-The model/training envelope is defined in `environment-and-training-profile.md` and
-D-17.
+tasks and task-level tests. `FR-COR` is deferred by D-15 (owner waiver 2026-12-15).
+The local-only model/training envelope is defined in
+`environment-and-training-profile.md` and D-17.
 
 | Requirement group | Architecture components | Phase | Primary verification |
 |---|---|---|---|
@@ -340,7 +341,7 @@ D-17.
 | FR-IR | `packages/compiler` (IR, lowering) | P1 | Golden IR, invariants, hash stability |
 | FR-PAT | `packages/patterns` | P2 | Golden matrices, property/metamorphic |
 | FR-VAL | `packages/validation` | P3 | Positive/negative corpus, cyclic boundaries |
-| FR-COR | `packages/validation/correction` | Optional pending Q-18 (owner waiver required to defer) | Bounded search, revalidation |
+| FR-COR | `packages/validation/correction` | Deferred (D-15 owner waiver) | Re-open with a new decision |
 | FR-DRF | `packages/drafts` | P4 | Reconstruction, capability tests |
 | FR-SIM | `packages/simulator` | P5 | State-machine, replay, completion |
 | FR-VIZ | `apps/web` + `packages/visualization` | P7 | UI, visual regression, sync, accessibility |
@@ -352,15 +353,15 @@ D-17.
 
 ## 7. Requirement risks
 
-- A1/A7 thresholds are not numeric; release cannot be judged without decisions.
-- FR-PAT-002/003 and DR-PAT-001/002 depend on textile definitions not present in
-  the SRS. These are requirements with unresolved domain content.
-- FR-DRF-002/DR-DRF-003 depend on whether conventional drafts or only executable
-  drafts are required, and on the treadle model (D-05).
+- A1/A7 thresholds are confirmed in D-09. A1 remains the main quality risk under
+  the local-only training constraint (D-17), especially if the 1.5B candidate
+  cannot meet the gate; the 0.5B model and data improvements are the fallback.
+- FR-PAT-002/003 and DR-PAT-001/002 use the frozen D-11 registry. Rib and broken
+  twill are deferred; textile formulas still require domain-review evidence.
+- FR-DRF-002/DR-DRF-003 are resolved by D-05: executable drafts, one treadle per
+  pick; conventional draft aesthetics are not required.
 - FR-NLP-005 is satisfied by the deterministic DSL emitter from a validated
-  DesignSpec (D-07); the model-authored DSL path is evaluated behind the same
-  parser/semantic gates. Whether the model must be the *only* author remains an
-  owner interpretation.
-- FR-COR is `Should`/optional in Appendix A and §9.9, but §19.1 lists bounded
-  correction as included. It must not gate acceptance only if the owner explicitly
-  waives §19.1 (Q-18/D-15). CSV/PDF exports are `Should` and must not gate R1.
+  DesignSpec (D-07); the model-authored DSL path is optional and evaluated behind
+  the same parser/semantic gates.
+- FR-COR is deferred by the explicit owner waiver in D-15 (2026-12-15). PNG/SVG
+  exports are required (D-16); CSV/PDF are `Should` and must not gate R1.

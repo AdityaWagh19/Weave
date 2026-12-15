@@ -8,33 +8,43 @@ Status values: **Confirmed**, **Proposed**, **Open**, **Deferred**. A
 implemented behind an interface but must be re-reviewed before being called final.
 An **Open** decision blocks any task that would hard-code the choice.
 
+## Approval record
+
+All 17 decisions in this register were confirmed by the project owner,
+**Aditya Wagh**, on **2026-12-15**. Questions Q-01..Q-19 were resolved in the
+same review; the resolutions are recorded in §3. Textile-specific formulas and
+golden matrices still require domain-review evidence before P2/P3 exit, but that
+is an evidence obligation, not an open decision. Changes after this date follow
+the procedure in §4.
+
 ## 1. Decision summary
 
 | ID | Topic | Status | Blocks | Impact if changed |
 |---|---|---|---|---|
-| D-01 | Matrix coordinate convention and encoding | Proposed | P1, P2, P3 | Every module, golden data, renderer |
-| D-02 | Float definition and boundary semantics | Proposed | P3 | Validation correctness, DSL constraint schema |
-| D-03 | Repeat and fundamental-period semantics | Proposed | P1, P2, P3 | Generator parameter checks, diagnostics |
-| D-04 | IR vs generated-pattern artifact boundary | Proposed | P1, P2, P8 | IR schema, API, persistence |
-| D-05 | Draft generation and treadle model | Proposed | P4 | Draft algorithm, loom profiles, capability errors |
-| D-06 | DSL surface and grammar freeze | Open/Proposed | P1, P6 | Parser, dataset, examples |
-| D-07 | SLM role: DesignSpec extraction plus validated DSL path | Proposed | P6 | Dataset scope, evaluation, reliability |
-| D-08 | Model family, size and inference deployment | Open | P6 | Cost, latency, hardware, licensing |
-| D-09 | Numeric acceptance thresholds (A1/A7/model) | Proposed | P6, P7, P9 | Release decision, test pass/fail |
-| D-10 | Canonical units and serialization/hashing | Proposed | P1, P2, P8 | Determinism, cross-platform hashes |
-| D-11 | R1 structure definitions (basket/rib, satin, diamond, herringbone) | Open | P2, P3 | Golden corpus, validator expectations |
-| D-12 | 3D visualization abstraction and performance scene | Proposed | P7 | Schedule, acceptance, browser performance |
-| D-13 | Simulation step granularity and session/concurrency model | Proposed | P5, P8 | API commands, WebSocket events, deployment |
-| D-14 | Persistence/auth/deployment baseline (single-user R1) | Proposed | P8 | Auth, storage backend, operations |
-| D-15 | Correction engine scope | Open/Proposed deferral | Not scheduled | R1 scope conflict; owner waiver or implementation |
-| D-16 | Export formats and envelope | Proposed | P8 | API, file formats, compatibility |
-| D-17 | Reference compute envelope and training adaptation | Proposed | P0, P6 | Model size, data budget, local/cloud training |
+| D-01 | Matrix coordinate convention and encoding | Confirmed | P1, P2, P3 | Every module, golden data, renderer |
+| D-02 | Float definition and boundary semantics | Confirmed | P3 | Validation correctness, DSL constraint schema |
+| D-03 | Repeat and fundamental-period semantics | Confirmed | P1, P2, P3 | Generator parameter checks, diagnostics |
+| D-04 | IR vs generated-pattern artifact boundary | Confirmed | P1, P2, P8 | IR schema, API, persistence |
+| D-05 | Draft generation and treadle model | Confirmed | P4 | Draft algorithm, loom profiles, capability errors |
+| D-06 | DSL surface and grammar freeze | Confirmed (v1.0) | P1, P6 | Parser, dataset, examples |
+| D-07 | SLM role: DesignSpec extraction plus validated DSL path | Confirmed | P6 | Dataset scope, evaluation, reliability |
+| D-08 | Model family, size and inference deployment | Confirmed (benchmark plan) | P6 | Cost, latency, hardware, licensing |
+| D-09 | Numeric acceptance thresholds (A1/A7/model) | Confirmed | P6, P7, P9 | Release decision, test pass/fail |
+| D-10 | Canonical units and serialization/hashing | Confirmed | P1, P2, P8 | Determinism, cross-platform hashes |
+| D-11 | R1 structure definitions | Confirmed | P2, P3 | Golden corpus, validator expectations |
+| D-12 | 3D visualization abstraction and performance scene | Confirmed | P7 | Schedule, acceptance, browser performance |
+| D-13 | Simulation step granularity and session/concurrency model | Confirmed | P5, P8 | API commands, WebSocket events, deployment |
+| D-14 | Persistence/auth/deployment baseline (single-user R1) | Confirmed | P8 | Auth, storage backend, operations |
+| D-15 | Correction engine scope | Confirmed (deferred) | Not scheduled | R1 scope conflict resolved by owner waiver |
+| D-16 | Export formats and envelope | Confirmed | P8 | API, file formats, compatibility |
+| D-17 | Reference compute envelope and training adaptation | Confirmed (local-only) | P0, P6 | Model size, data budget, local training |
 
 ## 2. Decisions
 
 ### D-01 — Matrix coordinate convention and encoding
 
-**Status:** Proposed; requires domain sign-off before P1 golden data is frozen.
+**Status:** Confirmed (project owner, 2026-12-15). Domain review of the
+textile convention remains required before P2/P3 acceptance evidence is final.
 
 **Decision:** Adopt the SRS-recommended convention for all modules:
 
@@ -74,7 +84,8 @@ renderer coordinate mappings must be regenerated.
 
 ### D-02 — Float definition and boundary semantics
 
-**Status:** Proposed; requires textile-domain review before P3 acceptance.
+**Status:** Confirmed (project owner, 2026-12-15). Domain review of edge
+conventions remains an acceptance-evidence requirement.
 
 **Decision:**
 
@@ -117,7 +128,7 @@ approve them.
 
 ### D-03 — Repeat and fundamental-period semantics
 
-**Status:** Proposed.
+**Status:** Confirmed (project owner, 2026-12-15).
 
 **Decision:**
 
@@ -150,8 +161,7 @@ golden metadata for twill/satin/diamond.
 
 ### D-04 — IR vs generated-pattern artifact boundary
 
-**Status:** Proposed; high priority because the SRS schema is internally
-inconsistent.
+**Status:** Confirmed (project owner, 2026-12-15).
 
 **Problem:** SRS §7.4 puts `interlacement.matrix_ref` inside `WeaveIR`, but the
 compiler runs before the pattern engine (§3.1, §3.4). A compiled IR cannot contain
@@ -191,7 +201,8 @@ pattern artifact for familiarity.
 
 ### D-05 — Draft generation and treadle model
 
-**Status:** Proposed; requires confirmation of what "valid draft" means for R1.
+**Status:** Confirmed (project owner, 2026-12-15): R1 accepts any executable
+draft that reconstructs the matrix, with one treadle per pick.
 
 **Key finding:** For a single-shaft-per-end dobby with one shed per pick, a matrix
 is realizable iff each warp end's **column lift signature** across all picks is
@@ -231,61 +242,115 @@ minimum shafts, and is fully testable. The SRS allows deterministic heuristics
 - Conventional draft generation: requires additional style rules; out of R1
   unless a domain reviewer makes it an acceptance condition.
 
-**Risks:** If R1 is judged against conventional hand-weaving drafts rather than
-executable drafts, signature grouping may produce unusual (but valid) threading.
-Confirm this interpretation in P0. Heddle capacity and reed width are not in the
-SRS `LoomProfile`; add them as optional capability fields if used.
+**LoomProfile defaults (Q-09):** 2–24 shafts, 0–24 treadles, optional heddle
+capacity and reed width, at most 4096 picks and a 256x256 maximum repeat, with
+`supports_direct_lift_plan` and `supports_treadle_tie_up` flags. A concrete profile
+may narrow these bounds; values outside a configured profile are capability errors,
+never silently clamped.
+
+**Risks:** Signature grouping may produce unusual (but valid) threading compared
+with conventional hand-weaving drafts. That is accepted: R1 requires executable
+drafts, not conventional aesthetics. Heddle capacity and reed width are optional
+capability fields because they are not in the SRS `LoomProfile`.
 
 ---
 
 ### D-06 — DSL surface and grammar freeze
 
-**Status:** Open for syntax details; Proposed for structure.
+**Status:** Confirmed (project owner, 2026-12-15). Grammar v1.0 is frozen before
+dataset generation.
 
-**Decision (proposed):**
+**Decision:** Adopt the following declarative v1 surface. It is intentionally
+small: no loops, functions, imports, host-language expressions or free-form
+metadata.
 
-- Declarative, no host-language expressions or function calls.
-- Grammar version declared in the program; the parser rejects unsupported major
-  versions.
-- Lowercase keywords; identifiers `[A-Za-z_][A-Za-z0-9_]*`; double-quoted strings;
-  `//` line comments and `/* ... */` block comments (to be frozen).
-- Dimensions use an explicit `WxH` token (e.g., `8x8`) or separate warp/weft
-  fields; the final grammar must not be ambiguous with arithmetic.
-- `repeat` declares the design's repeat unit; optional `dimensions` requests a
-  larger generated region. Do not infer the twill's structural repeat from the
-  generated dimensions.
-- Physical quantities use number + unit tokens (`24 ends_per_cm`,
-  `4 crossings`); no unitless density.
-- Colours are named identifiers resolved against a normalized palette or
-  `#RRGGBB` literals; unknown names are errors.
-- Constraints are typed declarations, not free-form key/value pairs.
-- `transform` is an ordered list of named operations, not arbitrary code.
-- The SRS example's `balance: 2/2` is not a valid numeric literal. Replace it
-  with an explicit typed form (for example `warp_over: 2` + `weft_over: 2`, or a
-  quoted ratio token `balance: "2/2"`) once the twill parameter semantics are
-  frozen.
-- The SRS example's `repeat: 8x8, step: 2, balance: 2/2` is inconsistent with the
-  illustrative twill formula; do not use it as a golden example until corrected.
+```weave
+weave "Blue_White_Twill" version "1.0" {
+  yarn warp {
+    material: cotton
+    colours: [blue, white]
+    colour_repeat: [blue, white]
+    density: 24 ends_per_cm
+  }
 
-**Rationale:** The SRS explicitly says the syntax is illustrative and must be
-fixed before dataset generation (§5.2, §5.4). A frozen grammar is a prerequisite
-for P1 and P6.
+  yarn weft {
+    material: cotton
+    colours: [blue]
+    density: 20 picks_per_cm
+  }
 
-**Open sub-questions:** exact unit vocabulary, colour palette, comment syntax,
-transform syntax, whether `repeat`/`dimensions` use one dimension token or two
-fields, whether `version` means grammar version or design version, and whether
-metadata is a block or free-form labels.
+  structure twill {
+    repeat: 4x4
+    dimensions: 8x8
+    step: 1
+    warp_over: 2
+    weft_over: 2
+    direction: right
+  }
 
-**Impact:** Parser, error messages, dataset prompts/targets, golden DSL, and
-documentation examples. A late grammar change invalidates training data.
+  constraints {
+    max_float_warp: 4 crossings
+    max_float_weft: 4 crossings
+    symmetry: none
+    require_periodic_repeat: true
+  }
+
+  loom dobby {
+    profile: auto
+    shafts: auto
+    treadles: auto
+  }
+
+  metadata {
+    notes: "R1 reference example"
+  }
+}
+```
+
+Frozen lexical and structural rules:
+
+- Lowercase keywords; identifiers `[A-Za-z_][A-Za-z0-9_]*`; double-quoted UTF-8
+  strings with the escapes in `language-and-ir.md`; no interpolation.
+- Comments: `//` to end of line and non-nesting `/* ... */`.
+- `weave <design-id> version <grammar-version> { ... }`. `version` is the grammar
+  version, not the design revision. The parser rejects unsupported major versions.
+- `repeat` and `dimensions` use a single `WxH` token (e.g., `4x4`); `repeat` is
+  the declared tile and `dimensions` is the requested generated region. No
+  arithmetic is parsed.
+- `warp_over`/`weft_over` replace the ambiguous `balance: 2/2`. A twill uses
+  `step`, `warp_over`, `weft_over` and `direction: right|left`.
+- Physical quantities are number + unit. Frozen units: `cm`, `ends_per_cm`,
+  `picks_per_cm`, `tex`, `denier` (normalized to tex), `crossings`. No unitless
+  density.
+- Colours are palette keys or `#RRGGBB`; unknown names are errors.
+- Constraints are typed fields. `symmetry` is the enum
+  `none | vertical | horizontal | both | point`. `require_periodic_repeat` is a
+  boolean. `max_shafts`/`max_treadles` are optional positive integers.
+- `transform` is an ordered block of named operations. R1 operations: `tile`,
+  `mirror`, `rotate`, `reverse`, `offset`; block composition is deferred to
+  v1.1.
+- `metadata` is a typed block of string fields. Unknown fields are errors
+  everywhere in v1, including metadata. There is no "ignore unknown" mode.
+- Semicolons are optional; fields are newline-terminated. Lists use commas.
+- The SRS's `repeat: 8x8, step: 2, balance: 2/2` example is illustrative only.
+  Standard 2/2 twill is `repeat: 4x4`, `step: 1`, `warp_over: 2`, `weft_over: 2`;
+  an 8x8 generated region is `dimensions: 8x8`.
+
+**Rationale:** The SRS leaves the concrete syntax illustrative and requires a
+freeze before dataset generation (§5.2, §5.4). The v1 surface has one spelling
+for each concept, no arithmetic ambiguity and no silent field acceptance.
+
+**Impact:** Parser, diagnostics, dataset prompts/targets, golden DSL and all
+examples use this grammar. A later change requires a grammar version bump and
+regenerates the affected dataset.
+
 
 ---
 
 ### D-07 — SLM role: DesignSpec extraction plus validated DSL path
 
-**Status:** Proposed (recommended architecture); implementation may proceed behind
-the inference adapter. Final enablement of model-authored DSL remains gated by the
-D-08/D-09 benchmark. Q-05 is the owner sign-off if model-authored DSL is mandatory.
+**Status:** Confirmed (project owner, 2026-12-15). The deterministic emitter is
+the guaranteed path; model-authored DSL is optional and gated by D-08/D-09.
 
 **SRS requirement:** The system shall generate candidate DSL from a validated
 DesignSpec (FR-NLP-005); §6.3 recommends a two-stage contract (extract spec, then
@@ -319,33 +384,34 @@ cover them.
 
 ### D-08 — Model family, size and inference deployment
 
-**Status:** Open (benchmark gate); the compute envelope is proposed in D-17.
+**Status:** Confirmed (project owner, 2026-12-15): benchmark the candidate set
+below and select on held-out quality/latency. This is a confirmed selection
+process, not an open model choice.
 
-**SRS position:** Pretrained small instruction model, fine-tuned/adapted; family
-and size selected by benchmark, not fixed (§6.6). Candidate families may include
-compact Qwen, Llama or SmolLM variants, subject to license/hardware/quality.
+**Decision:** Benchmark `Qwen2.5-0.5B-Instruct` (low-memory candidate),
+`Qwen2.5-1.5B-Instruct` (quality candidate) and `SmolLM2-1.7B-Instruct`
+(alternative), all under the local-only envelope in D-17. Select the smallest
+model that meets the D-09 thresholds on the held-out set. Use LoRA/QLoRA only.
+No 7B model, no full fine-tuning and no training from scratch.
 
-**Planning proposal:** Benchmark two sizes from the same family:
-`Qwen2.5-1.5B-Instruct` (quality candidate) and `Qwen2.5-0.5B-Instruct`
-(low-memory candidate); include `SmolLM2-1.7B-Instruct` as an alternative if its
-JSON/schema behaviour is stronger. Use LoRA/QLoRA only. The measured 4 GB GPU and
-8 GB RAM make 7B training and full fine-tuning out of scope (D-17). Local inference
-uses HF Transformers or a quantized GGUF runtime behind the adapter; training may
-use a cloud GPU when the local smoke test does not fit.
+Local inference uses HF Transformers or a quantized GGUF runtime behind the
+adapter. If the 1.5B/1.7B candidate does not fit or misses the quality gate,
+select the 0.5B candidate and improve the data/emitter; do not use cloud
+training or weaken the thresholds.
 
-**Open factors:** license, tokenizer behavior on textile terms, JSON reliability,
-quantization quality, hardware availability, latency, cost, privacy.
+**Rationale:** The SRS leaves the family and size to benchmark. The three
+candidates span the feasible local memory range and share permissive licenses.
 
 **Impact:** Dataset formatting, prompt templates, inference service, packaging,
 evaluation thresholds.
+
 
 ---
 
 ### D-09 — Numeric acceptance thresholds
 
-**Status:** Proposed (working R1 gate). Project owner + domain reviewer approval is
-required before P6 exit and P9 release; the numbers below are not tuned on the
-held-out test set.
+**Status:** Confirmed (project owner, 2026-12-15). The thresholds below are the
+R1 release gate; domain review of the A7 visual tolerance remains an evidence task.
 
 **Problem:** A1 says "measured, documented rate" and the SRS's P5 (SLM) says
 "meets project threshold"; neither provides a number. A7's "synchronized" is also
@@ -370,19 +436,18 @@ unquantified.
 **Hardware note:** These quality thresholds are **not** lowered to fit the local
 GPU. The measured reference environment is documented in
 `environment-and-training-profile.md`. If the local model cannot meet a quality
-threshold, improve the data/model or run a larger cloud adaptation; never reduce
+threshold, improve the data/model within the local envelope; never reduce
 validation or claim unsupported behavior.
 
-**Decision:** Adopt the working thresholds above as the release gate, subject to
-written owner/domain approval before P6 exit. Any change requires a recorded
-rationale and must not be made by tuning on the held-out results. Plans reference
-these numbers, not an undefined "TBD".
+**Decision:** The thresholds above are the confirmed release gate (2026-12-15).
+Any change requires a recorded rationale and must not be made by tuning on the
+held-out results. Plans reference these numbers, not an undefined "TBD".
 
 ---
 
 ### D-10 — Canonical units and serialization/hashing
 
-**Status:** Proposed.
+**Status:** Confirmed (project owner, 2026-12-15).
 
 **Decision:**
 
@@ -411,50 +476,40 @@ hashes but does not specify how. Without this, A8 is untestable.
 
 ### D-11 — R1 structure definitions
 
-**Status:** Open; highest domain risk.
+**Status:** Confirmed (project owner, 2026-12-15). The formulas below are the
+frozen R1 registry; golden matrices and domain-review evidence are required
+before P2/P3 exit.
 
-**Problem:** The SRS names families but does not provide exact parameterizations,
-naming conventions or reference matrices for basket/rib, satin/sateen variants,
-diamond and herringbone. The twill example is illustrative and internally
-inconsistent with its formula.
+**Frozen R1 set:**
 
-**Decision needed:** A domain-reviewed registry specifying, per structure:
+| Family | Variant(s) | Parameters | Definition |
+|---|---|---|---|
+| Plain | plain | `repeat`, colours | `M[j,i] = 1` iff `(i+j) mod 2 == 0`; minimum 2x2 |
+| Basket | 2/2 basket | `repeat`, block sizes fixed 2x2 | `M[j,i] = plain(floor(j/2), floor(i/2))`; minimum 4x4 |
+| Twill | 2/2, 2/1, 3/1 | `repeat` n, `step` s, `warp_over` k, `weft_over`, `direction` | right: `((i - s*j) mod n) < k`; left: `((i + s*j) mod n) < k`; 2/2 = n4/s1/k2; 2/1 = n3/s1/k2; 3/1 = n4/s1/k3 |
+| Satin/sateen | 5-end move 2; 8-end move 3 | `repeat` n, `move` s, `face` warp/weft | warp-faced: `M[j,i] = 0` iff `(i - s*j) mod n == 0`, else 1; weft-faced is the complement |
+| Diamond | derived from a twill base | base twill, `repeat` n | 2n x 2n block mirror: `D = [[T, mirror_h(T)], [mirror_v(T), mirror_hv(T)]]`; document the seam and golden-test it |
+| Herringbone | derived from a twill base | base twill, `block_width` b (default 4) | repeat width 2b, height n; even blocks right twill, odd blocks left twill using `i_local = i mod b`; golden-test the reversal seam |
 
-- canonical name and aliases;
-- required/optional parameters and types;
-- allowed repeat dimensions and compatibility rules;
-- generation formula or transformation sequence;
-- expected float behavior;
-- reference matrix and draft (if applicable);
-- known limitations and convention notes.
+**Deferred:** rib (no authoritative definition in the SRS), broken twill
+(`Should`), arbitrary satin moves, 1/3 and 3/3 twills, multi-layer structures.
+These are not R1 acceptance claims.
 
-**Proposed bounded set (for review, not confirmed):**
+**Important:** Standard 2/2 twill is n=4, s=1, k=2. The SRS's 8x8/step-2 example
+is illustrative only; 8x8 is a generated region, not the structural repeat
+(Q-04). The registry rejects unknown names and unsupported parameter
+combinations rather than guessing.
 
-- Plain: `M[j,i] = 1 iff (i+j) mod 2 == 0`; 2×2 minimum.
-- 2/2 basket: block plain weave with 2×2 blocks; 4×4 minimum.
-- Twill: `M[j,i] = 1 iff ((i - s*j) mod n) < k`, with explicit `n` (structural
-  repeat, not generated dimensions), `s` (diagonal step, coprime considerations),
-  `k` (warp-over run), direction; standard 2/2 uses n=4, s=1, k=2; 2/1 uses n=3,
-  s=1, k=2; 3/1 uses n=4, s=1, k=3. The SRS's 8×8/step 2 example combines an
-  8-wide structural repeat with a 2/2 balance; that is not a standard 2/2 twill,
-  and 8 must be treated as a generated region if the balance is truly 2/2.
-- Satin/sateen: parameterize face (warp/weft), repeat n, move s coprime to n,
-  float length; derive matrix by placing one binding point per end per repeat.
-  Candidate bounded set: 5-end move 2, 8-end move 3 (domain review required).
-- Diamond: mirror a twill repeat across one or both axes with a defined seam;
-  exact construction must be documented and golden-tested.
-- Herringbone: mirrored twill blocks with a defined block width and direction
-  reversal; exact construction must be documented and golden-tested.
-- Broken twill: `Should`; only after the above are stable.
+**Impact:** P2 generators, P3 expected floats, P6 supported vocabulary and the
+golden corpus all use this table. Domain review may correct a formula only
+through a recorded decision change and a golden-matrix update.
 
-**Impact:** P2 cannot claim "every R1 structure" without this registry. P3's
-expected float results depend on it. P6's supported vocabulary must match it.
 
 ---
 
 ### D-12 — 3D visualization abstraction and performance scene
 
-**Status:** Proposed.
+**Status:** Confirmed (project owner, 2026-12-15).
 
 **Decision:** R1's 3D view is a **simplified mechanism visualization**, not a
 physical cloth simulation:
@@ -471,21 +526,24 @@ physical cloth simulation:
 - Camera orbit/zoom/pan/reset/presets; text and symbols for phase/pick/status.
 - Performance degrades via LOD/instancing/capped preview; 2D fallback if WebGL is
   unavailable.
+- The 2D matrix/draft workspace is inspect/view plus manual DSL/DesignSpec input.
+  Interactive matrix/draft editing is post-R1 (Q-17); it is not an R1 deliverable.
 
 **Rationale:** Per-yarn tube geometry for 256×256 (512 yarns, ~65k crossings) is a
 schedule and performance risk with little R1 value. A textured fabric surface
 still preserves visual over/under topology if generated correctly from the matrix.
 
-**Open:** Define the "reference scene" (camera, geometry counts, device/browser,
-resolution) and the visual tolerance for A7. If the domain/acceptance owner
-requires individual yarn geometry, restrict the maximum preview size and add a
-close-up mode.
+**Reference scene:** 1280x720, 60 FPS target with a 30 FPS degraded floor on the
+documented reference browser; simplified loom geometry and a matrix-driven fabric
+plane; LOD/instancing/capped preview; 2D fallback when WebGL is unavailable. The
+visual tolerance for A7 is defined in `testing.md`. Individual yarn geometry is
+limited to optional close-ups at 64x64 or smaller.
 
 ---
 
 ### D-13 — Simulation step granularity and session/concurrency model
 
-**Status:** Proposed.
+**Status:** Confirmed (project owner, 2026-12-15).
 
 **Decision:**
 
@@ -521,15 +579,16 @@ close-up mode.
 and frontend synchronization. Single-worker sessions match the modular-monolith
 R1 assumption.
 
-**Open:** Whether phase-level stepping is needed for demos; event retention
-defaults; snapshot interval. These can be configured without changing the core.
+**Defaults:** Event retention is configurable; the R1 default keeps events for
+100 runs or 30 days, whichever is shorter, and snapshots every 50 picks.
+Phase-level stepping is optional/testing-only. Multi-worker sessions are post-R1.
 
 ---
 
 ### D-14 — Persistence, auth and deployment baseline
 
-**Status:** Proposed (R1 deployment baseline). Multi-user/auth is **Deferred** until
-the product is exposed beyond a trusted local/demo environment.
+**Status:** Confirmed (project owner, 2026-12-15): R1 is single-user/local;
+authentication is deferred until public exposure.
 
 **SRS constraints:** PostgreSQL for relational metadata; large artifacts in
 object storage or filesystem abstraction; deployment may be a modular monolith;
@@ -566,31 +625,29 @@ authorization boundaries; it must not reuse in-memory single-worker assumptions.
 
 ### D-15 — Correction engine scope
 
-**Status:** Open/Proposed deferral; requires project-owner approval because SRS
-§19.1 lists "bounded constraint-aware correction" as included in R1, while
-FR-COR is `Should` and §9.9 calls the module optional.
+**Status:** Confirmed (project owner, 2026-12-15): correction is deferred from
+R1. The owner explicitly waives the §19.1 inclusion for R1.
 
-**SRS conflict:** §19.1 includes bounded correction; Appendix A marks FR-COR
-`Should`; §9.9 says "separate optional module"; no acceptance gate A1–A8 covers
-it. A gate omission does not by itself remove a scope obligation.
+**Decision:** The correction engine is not in the R1 critical path and is not an
+A1–A8 acceptance gate. FR-COR remains `Should`; no correction UI or API is
+required for R1. If scheduled later, implement a bounded candidate generator
+that only changes documented soft parameters, re-runs the full validator, ranks
+hard-constraint-satisfying candidates and preserves the original. Hard
+constraints are never silently relaxed.
 
-**Proposed decision:** Do not include correction in the R1 critical path or
-acceptance gates **only if the owner explicitly accepts the deferral**. If time
-permits and it is scheduled as separate work, implement a bounded candidate
-generator that only changes documented soft parameters, re-runs the full
-validator, ranks hard-constraint-satisfying candidates, and preserves the
-original. Hard constraints are never silently relaxed.
+**Rationale:** Appendix A marks FR-COR `Should` and §9.9 calls the module
+optional; §19.1's inclusion is waived explicitly rather than silently omitted.
+The core release must not wait for a half-implemented correction engine.
 
-**Rationale:** The SRS's FR-COR priority is `Should`; plan phases P3–P7 are higher
-risk. A half-implemented correction engine could undermine explainability.
-However, §19.1's inclusion means "Should" is not sufficient justification to
-defer without sign-off (Q-18).
+**Impact:** P3/P8 do not schedule correction; requirements mark FR-COR as
+deferred. Re-opening requires a new decision and a phase plan.
+
 
 ---
 
 ### D-16 — Export formats and envelope
 
-**Status:** Proposed.
+**Status:** Confirmed (project owner, 2026-12-15).
 
 **Decision:**
 
@@ -612,92 +669,101 @@ defer without sign-off (Q-18).
 - No secrets, credentials or full user prompts in an export by default; redact or
   omit restricted fields and record the omission in the manifest.
 
-**SRS conflict:** Appendix A's FR-EXP-002 marks "2D images and a validation
-report" as `Should`, while §14.4's export table marks PNG/SVG as `Required` and
-places validation artifacts in the required JSON export. This plan follows the
-more specific §14.4 table for PNG/SVG and keeps a human-readable PDF report
-optional. If the project owner resolves the conflict in favor of Appendix A,
-PNG/SVG export becomes optional and must not gate R1 acceptance (Q-16).
+**Resolution:** The project owner confirmed on 2026-12-15 that the more specific
+§14.4 export table governs: PNG/SVG 2D renderings are required R1 exports, while
+CSV and the human-readable PDF report remain `Should`. This closes Q-16.
 
 **Why ZIP:** A design with a 256×256 matrix, drafts, validation findings and
 renders is too large and heterogeneous for one comfortable JSON document. A ZIP
 with a hash manifest keeps artifacts independently addressable, supports binary
 renders and CSV, and remains reproducible.
 
-**Open:** exact manifest JSON Schema and bundle entry names are frozen in P8;
-whether exports include event logs by default is decided above (no). Resolution of
-the FR-EXP-002/§14.4 priority conflict remains Q-16.
+**Manifest:** The exact manifest JSON Schema and bundle entry names are
+implementation details frozen in P8; the envelope decision above is final. Event
+logs are excluded by default.
 
 ---
 
 ### D-17 — Reference compute envelope and training adaptation
 
-**Status:** Proposed (engineering decision, effective for planning). The measured
-facts are confirmed; the training envelope is subject to the P0/P6 benchmark.
+**Status:** Confirmed (project owner, 2026-12-15): local-only training; cloud or
+remote GPU training is not approved for R1.
 
-**Problem:** The project must fit a real development machine: Intel i5-11320H,
-8 GB RAM, NVIDIA GTX 1650 with 4 GB VRAM, ~118 GB free disk, Windows 11, Python
-3.12 and CUDA 12.1. Heavy training on this machine is not realistic, but dropping
-the SLM or reducing R1 features would fail the SRS.
+**Problem:** The project must fit the measured development machine: Intel
+i5-11320H, 8 GB RAM, NVIDIA GTX 1650 with 4 GB VRAM, ~118 GB free disk, Windows
+11, Python 3.12 and CUDA 12.1.
 
 **Decision:**
 
 - Reference training envelope:
-  - Local: LoRA/QLoRA for models up to 1.5B parameters; sequence length ≤ 768,
-    batch size 1, gradient accumulation/checkpointing. 0.5B is the first local
-    target; 1.5B is a smoke-tested stretch target.
-  - Cloud/remote: a single 16–24 GB GPU run for 1.5B–3B QLoRA is allowed when the
-    local run does not fit. Provider/budget requires Q-19 approval.
-  - Prohibited for R1: 7B local training/inference, full fine-tuning of 1.5B+,
-    training from scratch, multi-GPU local training.
+  - Local LoRA/QLoRA for models up to 1.5B parameters; sequence length <= 768,
+    batch size 1, gradient accumulation/checkpointing.
+  - `Qwen2.5-0.5B-Instruct` is the first local target; `Qwen2.5-1.5B-Instruct`
+    and `SmolLM2-1.7B-Instruct` are smoke-tested stretch candidates.
+  - **No cloud/remote GPU training** for R1 (owner decision 2026-12-15). The
+    project does not upload training data or adapters to a third-party compute
+    service.
+  - Prohibited: 7B local training/inference, full fine-tuning of 1.5B+, training
+    from scratch, multi-GPU local training.
 - Data budget: 2,500–5,000 synthetic prompts, 300–600 human-reviewed prompts and
   150–300 held-out human-authored prompts, split by underlying specification.
 - Adaptation method: LoRA/QLoRA only, with a reproducible config, dataset hash,
   adapter and model card.
 - The deterministic DSL emitter remains the guaranteed path; model-authored DSL
   is evaluated separately (D-07).
-- If local training fails, use cloud compute or few-shot adaptation. Do not remove
-  the SLM from R1 or weaken the acceptance gates.
+- If local training fails or misses the quality gate: use the 0.5B model, improve
+  the data/emitter, or use few-shot adaptation. Do not remove the SLM from R1,
+  weaken the acceptance gates, or silently switch to cloud training. If A1 still
+  cannot be met within the local envelope, report that honestly and require a
+  new owner decision before any scope or hardware change.
 - Hardware recommendation: add a second 8 GB RAM module if a free slot exists;
   keep model weights, datasets and generated artifacts out of Git.
 
-**Rationale:** This is a compute-scope adjustment, not a product-scope reduction.
-It preserves every R1 functional requirement while making the model work
-achievable on the available hardware or a bounded cloud run.
+**Rationale:** This is a compute-scope adjustment, not a product-scope
+reduction. It preserves every R1 functional requirement while making the model
+work achievable on the available hardware. Local-only is a hard owner constraint;
+the deterministic core and emitter keep the product usable even if the model
+quality gate is not met.
 
 **Risks:** 8 GB RAM can cause paging during model load; native Windows 4-bit
-training may be unstable; cloud costs/privacy need approval. Mitigate with a
-0.5B first run, a 50–100-step smoke test, GGUF inference and the fallback ladder
-in `environment-and-training-profile.md`.
+training may be unstable. Mitigate with a 0.5B first run, a 50–100-step smoke
+test, WSL2/local Linux, GGUF inference and the fallback ladder in
+`environment-and-training-profile.md`. The main residual risk is that the 1.5B
+candidate cannot meet A1 locally; the mitigation is the 0.5B model plus data
+improvement, not cloud training.
 
 **Impact:** D-08 model choice, P6 dataset/training tasks, P9 reference-environment
 report, packaging and `.gitignore` policy.
 
+
 ---
 
-## 3. Open questions (non-decision)
+## 3. Resolved questions
 
-| ID | Question | Needed by |
+All questions below were resolved by the project owner on 2026-12-15. They are
+kept for traceability; the resolution column is authoritative.
+
+| ID | Question | Resolution |
 |---|---|---|
-| Q-01 | Is R1 judged on any valid executable draft or on conventional hand-weaving drafts? | P0/P4 |
-| Q-02 | Which exact basket/rib, satin/sateen, diamond and herringbone definitions are authoritative? | P0/P2 |
-| Q-03 | Does R1 allow multiple treadles per pick? | P0/P4 |
-| Q-04 | Is the 8×8/step-2 twill example intended as 2/2, a skipped twill, or illustrative only? | P0/P1 |
-| Q-05 | Must the SLM generate DSL, or is deterministic DSL emission from DesignSpec acceptable? | P0/P6 |
-| Q-06 | What are the numeric A1/A7/model thresholds and the held-out set composition? | P6/P7/P9 |
-| Q-07 | Single-user local deployment or multi-user authenticated service? | P0/P8 |
-| Q-08 | What is the canonical unit table and colour vocabulary? | P0/P1 |
-| Q-09 | What is the exact `LoomProfile` capability set (heddles/shaft, reed width, max picks)? | P0/P4 |
-| Q-10 | Is a PDF report/CSV export required for the demo or deferrable? | P8 |
-| Q-11 | What 3D reference scene and visual tolerance define A7? | P0/P7 |
-| Q-12 | What are the event retention and snapshot defaults? | P5/P8 |
-| Q-13 | Should validation run on the fundamental repeat, the expanded matrix, or both by default? | P0/P3 |
-| Q-14 | How are unknown optional DSL fields treated: warning or error? | P0/P1 |
-| Q-15 | Is the `symmetry` constraint a typed mode or a boolean plus mode? | P0/P1 |
-| Q-16 | Does §14.4 (`PNG/SVG Required`) or Appendix A FR-EXP-002 (`2D images Should`) govern 2D export priority? | P8 |
-| Q-17 | Does §20.1's "2D draft editor" require interactive editing, or is the §12.1 inspect/view interaction sufficient for R1? | P0/P7 |
-| Q-18 | Is bounded constraint-aware correction mandatory in R1 (§19.1), or deferrable as a `Should`/optional module (FR-COR/§9.9)? | P0/P3 |
-| Q-19 | Is cloud/remote GPU training approved, with what budget/provider and data-handling constraints? | P6 |
+| Q-01 | Any valid executable draft or conventional hand-weaving drafts? | D-05: any executable draft that reconstructs the matrix. |
+| Q-02 | Which basket/rib, satin/sateen, diamond and herringbone definitions? | D-11: frozen R1 registry; rib and broken twill deferred. |
+| Q-03 | Multiple treadles per pick? | D-05: one treadle per pick in R1. |
+| Q-04 | 8x8/step-2 twill meaning? | D-11: illustrative only; 2/2 = n4/s1/k2; 8x8 is a generated region. |
+| Q-05 | Must the SLM generate DSL? | D-07: deterministic emitter is acceptable and guaranteed; model-authored DSL is optional and gated. |
+| Q-06 | Numeric A1/A7/model thresholds? | D-09: thresholds confirmed. |
+| Q-07 | Single-user or multi-user? | D-14: single-user local/trusted; auth before public exposure. |
+| Q-08 | Canonical units and colour vocabulary? | D-06/D-10: frozen unit table and palette/hex rules. |
+| Q-09 | Exact LoomProfile capability set? | D-05: 2–24 shafts, 0–24 treadles, optional heddle capacity, reed width, max 4096 picks, max 256x256 repeat; direct-lift and treadle flags. |
+| Q-10 | PDF/CSV required? | D-16: CSV/PDF optional; PNG/SVG required. |
+| Q-11 | 3D reference scene and visual tolerance? | D-12: 1280x720, 60 FPS target/30 FPS floor, LOD, 2D fallback; visual tolerance in testing. |
+| Q-12 | Event retention and snapshot defaults? | D-13: 100 runs/30 days, snapshot every 50 picks, configurable. |
+| Q-13 | Validate fundamental, expanded, or both? | D-02/D-03: both scopes; periodic and linear reports. |
+| Q-14 | Unknown optional DSL fields: warning or error? | D-06: error in v1, including metadata. |
+| Q-15 | Symmetry typed mode or boolean? | D-06: typed enum none/vertical/horizontal/both/point. |
+| Q-16 | §14.4 PNG/SVG vs Appendix A Should? | D-16: §14.4 governs; PNG/SVG required; CSV/PDF optional. |
+| Q-17 | 2D draft editor or inspector? | D-12: inspect/view only in R1; editing post-R1. |
+| Q-18 | Is correction mandatory? | D-15: deferred with explicit owner waiver. |
+| Q-19 | Cloud/remote GPU training approved? | D-17: no; local-only for R1. |
 
 ## 4. Change procedure
 

@@ -15,12 +15,12 @@ intent. Nothing here is an R1 acceptance obligation.
 | High-fidelity cloth physics/FEA | Excluded | R1 uses logical topologies and simplified visualization. | Yarn mechanics, collision/friction, calibrated material data. |
 | Universal weave support | Excluded | R1 is a bounded registry; correctness over breadth. | Extensible structure registry and domain validation. |
 | Production/safety certification | Excluded | R1 is an engineering prototype. | Compliance/audit process. |
-| Corrected-pattern search (correction engine) | Should; §19.1 conflict | Not an A1–A8 gate, but §19.1 lists bounded correction as included. Defer only with owner waiver (Q-18/D-15). | Stable validator, hard/soft constraint model, search bounds. |
+| Corrected-pattern search (correction engine) | Should; deferred | Deferred from R1 by explicit owner waiver (D-15/Q-18); not an A1–A8 gate. | Stable validator, hard/soft constraint model, search bounds. |
 | CSV matrix/draft export | Should | Useful but not required for the core gates. | Stable export schema. |
 | PDF summary report | Should | Presentation/reporting, not core correctness. | HTML/PDF renderer and accepted report schema. |
 | Broken twill | Should | Transformation continuity needs verification. | Twill/transform golden corpus. |
-| Interactive matrix/draft editing (beyond inspection + manual DSL/spec input) | Ambiguous | §20.1 says "editor" but §12.1/Appendix A specify inspection only; no edit behavior is defined (Q-17). | Explicit editing requirements, commands, undo/revision model, API surface. |
-| Multi-user accounts/authorization | Open | R1 can be local/trusted-network. | Auth provider, project/artifact authorization, audit. |
+| Interactive matrix/draft editing (beyond inspection + manual DSL/spec input) | Post-R1 | §20.1 says "editor" but §12.1/Appendix A specify inspection only; R1 is inspect/view (D-12/Q-17). | Explicit editing requirements, commands, undo/revision model, API surface. |
+| Multi-user accounts/authorization | Deferred | R1 is single-user local/trusted-network (D-14). | Auth provider, project/artifact authorization, audit. |
 | Semantic/DSL migration tooling | Future | R1 only needs version identification and rejection. | Versioned grammar/IR migration framework. |
 | Multi-layer yarn systems/materials | Future | R1 has one warp and one weft system. | Domain model extension. |
 
@@ -39,7 +39,7 @@ intent. Nothing here is an R1 acceptance obligation.
    not an incremental extension of the shaft model.
 7. **Visualization** — optional closer-to-physical yarn geometry, better LOD,
    larger previews; still clearly non-physical unless mechanics are added.
-8. **Operational maturity** — auth/multi-user, hosted inference, observability,
+8. **Operational maturity** — auth/multi-user, self-hosted inference, observability,
    backup/retention policies, deployment automation.
 
 ## 3. Extension principles

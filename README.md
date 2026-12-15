@@ -36,8 +36,9 @@ simulator or a production certification tool. See
   provenance (explicit, inferred, defaulted), clarifications and unsupported items.
 - A versioned, declarative WEAVE DSL with a parser, semantic analyser and canonical
   immutable IR.
-- Pattern generators for a bounded R1 structure set: plain, basket/rib, twill,
-  satin/sateen, diamond and herringbone, plus ordered transformations.
+- Pattern generators for the frozen R1 structure set: plain, 2/2 basket, twill
+  2/2, 2/1 and 3/1, 5-/8-end satin/sateen, diamond and herringbone, plus the
+  frozen ordered transformations.
 - Deterministic validation: float limits, repeat/fundamental-period semantics,
   symmetry, conflicts and loom capability checks.
 - Draft generation: threading, tie-up, treadling/lift plan, matrix reconstruction
@@ -114,9 +115,9 @@ This is deliberately not “made-up rules wrapped in a prompt”.
   constraints, transformations and loom targets. It has no loops, functions or
   host-language code.
 - **Grounded in textile semantics.** Every construct maps to a documented domain
-  concept, generator formula or validator rule. Unresolved textile conventions are
-  recorded as open decisions and require domain review; they are not guessed in
-  code.
+  concept, generator formula or validator rule. The v1 grammar and structure
+  registry were frozen before dataset work; textile formulas still require the
+  domain-review evidence recorded in the decision register.
 - **Versioned and frozen before training data.** The grammar is implemented with
   Lark, with explicit units, source spans, stable diagnostics and a compatibility
   policy. A parser/semantic layer is the authority.
@@ -166,10 +167,10 @@ data. Working thresholds and the full data/compute plan are in
 | Domain expert review | Not started; required before textile claims are final |
 | Repository/CI scaffold | Documentation repository initialized and published; application scaffold/CI pending |
 
-Open decisions that still need an owner, domain reviewer or benchmark include the
-DSL syntax freeze (D-06), final model/deployment (D-08), R1 structure definitions
-(D-11) and correction scope (D-15). Proposed decisions are working choices, not
-confirmed requirements. See [`docs/decisions.md`](docs/decisions.md).
+All 17 decisions and all 19 questions in the register were confirmed by the
+project owner on 2026-12-15. Grammar v1.0 and the R1 structure registry are
+frozen; model selection remains a benchmark process, and textile formulas still
+need domain-review evidence. See [`docs/decisions.md`](docs/decisions.md).
 
 ## Implementation phases
 
@@ -196,7 +197,7 @@ numbering. The mapping and dependency graph are in
 |---|---|
 | [`docs/context.md`](docs/context.md) | Vision, domain primer, scope, assumptions, feasibility. |
 | [`docs/requirements.md`](docs/requirements.md) | FR/DR/NFR register, acceptance gates, traceability. |
-| [`docs/decisions.md`](docs/decisions.md) | Decision register and open questions. |
+| [`docs/decisions.md`](docs/decisions.md) | Decision register; all items confirmed, questions resolved. |
 | [`docs/domain-model.md`](docs/domain-model.md) | Matrix, structures, floats, drafts, loom model. |
 | [`docs/language-and-ir.md`](docs/language-and-ir.md) | DSL grammar sketch, semantics, AST, IR, hashing. |
 | [`docs/validation-and-drafting.md`](docs/validation-and-drafting.md) | Validation rules and draft algorithms. |
@@ -220,8 +221,8 @@ The SLM/training scope is right-sized to this machine without removing R1
 requirements:
 
 - local LoRA/QLoRA for 0.5B–1.5B models, batch 1 and gradient checkpointing;
-- an approved 16–24 GB cloud GPU run for 1.5B–3B QLoRA when local memory is
-  insufficient;
+- no cloud or remote GPU training; the 0.5B model is the first target and the
+  1.5B/1.7B candidates are local smoke-tested stretch targets;
 - no 7B local training/inference, no full fine-tuning and no training from scratch;
 - a deterministic DSL emitter as the reliable production path, with model-authored
   DSL evaluated behind the same validation gates.

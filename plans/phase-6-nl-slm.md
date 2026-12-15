@@ -22,8 +22,8 @@ and evaluated on DSL targets.
   `../docs/environment-and-training-profile.md`.
 - DesignSpec schema (SRS §6.4) and clarification/provenance contract.
 - Dataset generation/evaluation plan and held-out human-authored prompts.
-- Compute plan approved: local 4 GB GPU for 0.5B–1.5B LoRA/QLoRA or a cloud GPU
-  run under Q-19. No full fine-tune or 7B local training (D-17).
+- Compute plan confirmed: local-only 4 GB GPU for 0.5B–1.5B LoRA/QLoRA. No
+  cloud/remote training, full fine-tune or 7B local training (D-17/Q-19).
 - A deterministic baseline for comparison (rule/template parser or manual spec).
 
 ## 3. Implementation tasks
@@ -94,8 +94,9 @@ and evaluated on DSL targets.
 3. Compare zero/few-shot vs LoRA/QLoRA; record prompt template, decoding config,
    model/adapter versions.
 4. Run a 50–100-step smoke test on the 0.5B model first; record peak VRAM/RAM and
-   throughput. Only then test 1.5B 4-bit QLoRA. Move the same config to an
-   approved cloud GPU if local memory is insufficient (D-17/Q-19).
+   throughput. Only then test 1.5B 4-bit QLoRA. If local memory is insufficient,
+   fall back to the 0.5B model and improve data/emitter; do not move to cloud
+   (D-17/Q-19).
 5. Measure:
    - schema validity;
    - slot precision/recall/F1;
@@ -115,14 +116,15 @@ and evaluated on DSL targets.
    Start from rank 8–16, seq 512–768, batch 1, gradient accumulation 8–16,
    gradient checkpointing, FP16 on the local GTX 1650.
 3. Record peak VRAM/RAM, tokens/s and wall-clock time for every run. If the local
-   run OOMs, move the identical config to an approved cloud GPU; do not shrink
-   evaluation or features.
+   run OOMs, reduce sequence length/accumulation or fall back to the 0.5B model;
+   do not move to cloud or shrink evaluation/features.
 4. Evaluate after each checkpoint on validation; select by the agreed metrics, not
    loss alone.
 5. Record model card: base model/license, adapter, dataset version/hash, config,
    hardware, known limitations, evaluation results.
 6. Do not train on the test split; do not tune thresholds on test results.
-7. Keep training offline and separable from request-time execution (SRS §3.2).
+7. Keep training local, offline and separable from request-time execution
+   (SRS §3.2, D-17).
 
 ### T6.6 — Implement the inference adapter and orchestration
 
@@ -130,8 +132,8 @@ and evaluated on DSL targets.
 
 1. Define an adapter interface: `interpret(prompt, schema, context) -> candidate
    DesignSpec` and optional `generate_dsl(spec) -> DSL`.
-2. Support local (HF/llama.cpp) and hosted implementations behind the same
-   contract; configuration externalized.
+2. Support local HF/llama.cpp implementations behind the same contract;
+   configuration externalized. R1 does not use a hosted inference API (D-17).
 3. Enforce timeouts, retries/backoff, max tokens, max input length, and bounded
    repair attempts (default 1–2) with diagnostics; never loop.
 4. Validate schema/grammar/semantic/capability before accepting; model output is
@@ -161,9 +163,9 @@ and evaluated on DSL targets.
 3. Enforce hard containment: zero unsupported structures/parameters accepted as
    supported; no fabricated repeat without provenance/default.
 4. Compare to baseline and prior checkpoints; record dataset/model versions.
-5. Gate P6 on approved D-09 thresholds; if not met, improve data/model, use an
-   approved cloud run, or narrow the supported vocabulary—do not weaken validation
-   or lower quality thresholds to fit the GPU.
+5. Gate P6 on the confirmed D-09 thresholds; if not met, improve data/model
+   within the local envelope, fall back to the 0.5B model, or narrow the supported
+   vocabulary—do not weaken validation, lower thresholds or use cloud training.
 6. Document model latency/hardware/quantization separately (NFR-PERF-08).
 7. Record peak VRAM/RAM, training time, dataset hash and adapter version; a local
    OOM is a compute blocker, not an acceptance pass.
@@ -175,8 +177,8 @@ and evaluated on DSL targets.
 3. Rate-limit inference endpoints when exposed; bound concurrency.
 4. Provide a degraded/manual DesignSpec path if inference is unavailable.
 5. Document data retention/privacy expectations for prompts/model runs.
-6. Approve cloud training data handling and provider before upload (Q-19); never
-   send secrets or private user prompts without consent.
+6. Keep training data, adapters and evaluation artifacts on the project-controlled
+   machine (D-17/Q-19); never upload them to a third-party compute service.
 
 ## 4. Technical references
 
@@ -240,7 +242,8 @@ and evaluated on DSL targets.
   unsupported hallucination is zero-accepted. A documented temporary fallback does
   not count as passing the model gate.
 - Training config, dataset hash, adapter, peak memory/RAM, hardware and model card
-  are recorded; no full fine-tune/7B local run is claimed.
+  are recorded; training is local-only, with no cloud/remote run, full fine-tune or
+  7B local run claimed.
 - Inference adapter is contained, bounded, timeout-safe and provenance-recording.
 - DesignSpec → DSL → IR path works end-to-end; invalid output never bypasses
   validation.
@@ -253,8 +256,8 @@ and evaluated on DSL targets.
 |---|---|---|
 | Synthetic data teaches templates, not language | High | Human-authored held-out set; varied templates; grouped splits; error analysis. |
 | Model quality below threshold | High | Narrow vocabulary; deterministic emitter; LoRA/few-shot; improve data; do not weaken validation. |
-| No GPU / model too large | Medium | 0.5B first; 1.5B QLoRA smoke test; approved cloud GPU or GGUF CPU fallback; benchmark before commit (D-17/Q-19). |
-| Local RAM/VRAM insufficient | High for local training | Clean session, 16 GB RAM upgrade if possible, batch 1/checkpointing; move to cloud; do not cut R1 scope. |
+| No GPU / model too large | Medium | 0.5B first; 1.5B QLoRA smoke test; fall back to 0.5B and GGUF CPU inference; benchmark before commit (D-17/Q-19). |
+| Local RAM/VRAM insufficient | High for local training | Clean session, 16 GB RAM upgrade if possible, batch 1/checkpointing; fall back to the 0.5B model; do not cut R1 scope or use cloud training. |
 | Circular dataset/spec generation | High | Generate synthetic prompts from valid specs, but keep human prompts/test separate; no leakage. |
 | Grammar changes invalidate data | High | Freeze D-06 before dataset generation; version records. |
 | Hallucinated structures/params | High | Registry/schema/semantic gates; hard zero-accepted; explicit unsupported list. |

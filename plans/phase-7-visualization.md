@@ -66,9 +66,8 @@ authoritative backend state without becoming a second validator.
 3. Show shaft/treadle counts, profile limits and capability status.
 4. Support direct-lift vs treadle-realization display; do not imply they are
    different designs.
-5. Keep panel data read-only; editing/recompilation is a separate explicit flow
-   (R1 may be read-only except manual DSL/spec input). Q-17 decides whether any
-   matrix/draft editing is actually required; do not imply it exists.
+5. Keep panel data read-only; R1 is inspect/view plus manual DSL/DesignSpec input
+   (D-12/Q-17). Interactive editing is post-R1 and must not be implied.
 
 ### T7.5 — Validation and artifact inspection
 

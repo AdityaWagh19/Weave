@@ -1,7 +1,7 @@
 # WEAVE — Implementation Roadmap
 
-Status: proposed execution plan for R1. The SRS's 16-week table (§20.2) is
-indicative, not a contractual schedule. This roadmap prioritizes the deterministic
+Status: R1 execution plan. The decision register was confirmed on 2026-12-15. The
+SRS's 16-week table (§20.2) is indicative, not a contractual schedule. This roadmap prioritizes the deterministic
 vertical slice before the SLM and 3D work, consistent with SRS §20.4.
 
 ## 1. Guiding sequence
@@ -34,7 +34,8 @@ Reordering notes:
   cannot be reliably done as an afterthought.
 - P6 is bounded by the measured compute envelope in
   `../docs/environment-and-training-profile.md` and D-17. Train 0.5B locally first;
-  use a 1.5B QLoRA smoke test or an approved cloud GPU. Do not remove R1 features.
+  use a 1.5B QLoRA smoke test as a local stretch target. Cloud/remote training is
+  not approved. Do not remove R1 features.
 
 ### 1.1 Phase numbering
 
@@ -121,7 +122,7 @@ reduces the risk of building a model pipeline on unstable contracts.
 | FR-IR, DR-IR | P1 (pattern linkage in P2) |
 | FR-PAT, DR-PAT | P2 |
 | FR-VAL, DR-VAL | P3 |
-| FR-COR, DR-COR | Optional pending Q-18; owner waiver or implementation (D-15) |
+| FR-COR, DR-COR | Deferred by D-15/Q-18 owner waiver; no P3/P8 implementation |
 | FR-DRF, DR-DRF | P4 |
 | FR-SIM, DR-SIM | P5 |
 | FR-VIZ, DR-VIZ | P7 |
@@ -133,19 +134,24 @@ reduces the risk of building a model pipeline on unstable contracts.
 | A1–A8 | P1–P7 exit + P9 evidence |
 | G9/G10 | P8/P9 |
 
-## 6. Decision gates
+## 6. Decision baseline
 
-| Gate | Decisions | Must be resolved before |
+All decisions D-01..D-17 and questions Q-01..Q-19 were confirmed by the project
+owner on 2026-12-15. There are no decision gates blocking P0–P9. The table records
+where each group is applied; the remaining obligations are evidence (domain
+review, golden matrices, benchmark results), not open choices.
+
+| Group | Decisions | Used by |
 |---|---|---|
-| DG0 — Domain conventions | D-01, D-02, D-03, D-05, D-11, Q-01/Q-02/Q-03/Q-04/Q-09/Q-13/Q-18 | P1 golden data/P2 structures/P3 rules/P4 drafting and correction scope |
-| DG1 — Grammar | D-06, D-10, Q-08/Q-14/Q-15 | P1 parser freeze/P6 dataset |
-| DG2 — IR boundary | D-04 | P1 IR schema/P8 persistence/API |
-| DG3 — Model | D-07, D-08, D-09, D-17, Q-05/Q-06/Q-19 | P6 training/evaluation gate |
-| DG4 — Runtime/deployment | D-09 (A7 threshold), D-12, D-13, D-14, D-16, Q-07/Q-11/Q-12/Q-16/Q-17 | P7 2D/3D acceptance/P8 API/deployment/export freeze |
-| DG5 — Release thresholds | D-09 final owner/domain sign-off, D-17 evidence | P9 acceptance |
+| Domain conventions | D-01, D-02, D-03, D-05, D-11; Q-01..Q-04, Q-09, Q-13, Q-18 | P1 golden data/P2 structures/P3 rules/P4 drafting |
+| Grammar | D-06, D-10; Q-08, Q-14, Q-15 | P1 parser freeze/P6 dataset |
+| IR boundary | D-04 | P1 IR schema/P8 persistence/API |
+| Model | D-07, D-08, D-09, D-17; Q-05, Q-06, Q-19 | P6 training/evaluation gate |
+| Runtime/deployment | D-09 (A7), D-12, D-13, D-14, D-16; Q-07, Q-11, Q-12, Q-16, Q-17 | P7 2D/3D acceptance/P8 API/deployment/export freeze |
+| Release thresholds | D-09, D-17 | P9 acceptance |
 
-If a gate is unresolved, implement the stable interface and mark the affected task
-**Blocked** or **Provisional**; do not silently pick a convention.
+If implementation reveals a contradiction or a missing convention, stop and record
+a decision change; do not silently pick a new convention.
 
 ## 7. Indicative schedule
 
@@ -169,8 +175,9 @@ structure set.
 Risk: the SLM and 3D can consume more than their windows. Protect the
 deterministic slice; reduce structure breadth or defer `Should` features before
 weakening validation. P6 starts with a 0.5B local LoRA run; a 1.5B QLoRA smoke test
-decides whether to use an approved cloud GPU. The deterministic DSL emitter is the
-reliability path, not a reason to skip model evaluation (D-07/D-17/Q-19).
+decides whether the larger local candidate is viable. Training is local-only
+(D-17/Q-19). The deterministic DSL emitter is the reliability path, not a reason to
+skip model evaluation (D-07).
 
 ## 8. Vertical slice definition (M5.5)
 
@@ -219,7 +226,8 @@ R1 is releasable only when:
 - A1–A8 are evidenced; G9/G10 derived gates pass.
 - The deterministic vertical slice and integrated E2E scenarios pass.
 - Artifacts reload/reproduce under recorded versions.
-- No known **Open** decision invalidates a shipped claim.
+- No confirmed decision is contradicted by a shipped claim, and no evidence
+  obligation is silently omitted.
 - Known limitations (textile conventions, non-physical 3D, supported structures)
   are documented.
 - `docs/progress.md` reflects the actual state and evidence.

@@ -1,6 +1,6 @@
 # WEAVE — Workflows and Runtime Behaviour
 
-Status: Proposed runtime design. Covers the end-to-end pipeline, stage contracts,
+Status: R1 runtime design. Covers the end-to-end pipeline, stage contracts,
 API/event flows, simulation lifecycle and error handling. Architecture details are
 in `architecture.md`; algorithm details are in the domain/language/validation
 documents. The simulator state machine follows D-13.
@@ -100,9 +100,9 @@ source → tokens → AST → semantic model → IR
 4. Persist `PatternArtifact` and hash.
 5. Run pattern-scope validation rules (matrix, repeat, float, symmetry, known
    constraint conflicts).
-6. If invalid, return findings with coordinates. Optional correction (pending
-   Q-18/D-15; not an automatic mutation) may generate and revalidate candidates.
-   may propose a new candidate; it must be recompiled/revalidated.
+6. If invalid, return findings with coordinates. Correction is deferred in R1
+   (D-15); the API does not mutate the design. A caller may submit a revised
+   design, which is compiled and validated as a new artifact.
 7. If valid or warning-only, proceed to draft.
 
 ## 5. Draft workflow
@@ -214,7 +214,7 @@ canonical design artifact (SRS §11.7).
 
 ## 7. API workflow
 
-The SRS's endpoint list (§14.2) is illustrative and incomplete. Proposed R1
+The SRS's endpoint list (§14.2) is illustrative and incomplete. R1 endpoint
 surface (prefix `/api/v1`):
 
 | Method | Endpoint | Purpose |

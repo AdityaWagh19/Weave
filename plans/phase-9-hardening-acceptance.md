@@ -15,8 +15,8 @@ containment, recovery and explicit known limitations.
 
 - P0–P8 complete; G9 integration gate passed (CP6).
 - All R1 `Should`/`Future` items explicitly excluded or scheduled.
-- Numeric acceptance thresholds D-09 working values approved; 3D reference scene
-  D-12 defined.
+- Numeric acceptance thresholds (D-09) and the 3D reference scene (D-12) are
+  confirmed.
 - Release environment/reference hardware documented in
   `../docs/environment-and-training-profile.md` and the benchmark report.
 - Backup/restore and model/adapter artifacts available; training/evaluation
@@ -28,10 +28,8 @@ containment, recovery and explicit known limitations.
 
 1. Reconcile `requirements.md` vs implemented scope; list every R1 FR/NFR and its
    evidence/owner.
-2. Record the owner decision on correction (Q-18/D-15). If bounded correction is
-   treated as an R1 inclusion under §19.1, it must be implemented and evidenced;
-   otherwise record an explicit written waiver. Do not mark it passed while
-   unscheduled.
+2. Confirm correction remains deferred under the recorded D-15/Q-18 owner waiver;
+   no correction feature is claimed or required for release.
 3. Explicitly defer remaining `Should` items not done (CSV/PDF, broken twill,
    fault injection) with rationale; do not mark them passed.
 4. Freeze schema/grammar/generator/validator/simulator versions for the candidate.

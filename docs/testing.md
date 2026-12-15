@@ -39,8 +39,8 @@ model run:
   or a pinned local model.
 
 Performance numbers without this record are not acceptance evidence (SRS §15.1).
-A cloud-trained adapter may be evaluated locally, but the training hardware/config
-must also be reported.
+Training is local-only (D-17); the training hardware/config and dataset hash must
+be reported with every adapter.
 
 ## 3. Golden corpus
 
@@ -163,7 +163,7 @@ Use a held-out, human-authored set plus grouped synthetic splits (SRS §6.7–6.
 Group splits by underlying pattern specification/template to prevent paraphrase
 leakage.
 
-| Metric | Definition | Gate (D-09, proposed) |
+| Metric | Definition | Gate (D-09, confirmed) |
 |---|---|---|
 | DesignSpec schema validity | Output parses against the versioned schema | ≥ 95% on supported held-out prompts |
 | Slot precision/recall/F1 | Structure, repeat, colour, material, constraints | Report overall/by class; no separate hard gate |
@@ -186,9 +186,10 @@ Also required:
 - Dataset target: 2,500–5,000 synthetic, 300–600 human-reviewed and 150–300
   held-out human-authored prompts (D-17); report actual counts.
 - A no-model baseline (deterministic/few-shot) for comparison.
-- No quality threshold is lowered to fit the local GPU; if the local adapter
-  misses the gate, use cloud compute/improve data or keep the fallback without
-  claiming the model gate passed.
+- No quality threshold is lowered to fit the local GPU. If the local adapter
+  misses the gate, improve the data, fall back to the 0.5B model, or keep the
+  deterministic emitter fallback without claiming the model gate passed.
+  Cloud/remote training is not approved (D-17).
 
 ## 8. End-to-end acceptance scenarios
 
@@ -272,7 +273,7 @@ and screenshots for regression evidence, not as the sole acceptance criterion.
 
 ## 13. CI and definition of test completion
 
-Proposed CI stages:
+CI stages:
 
 1. Lint/format/typecheck (backend + frontend).
 2. Unit + property tests (fast, no external services).
@@ -302,6 +303,6 @@ documented manual procedure and evidence.
 | G9 Integration/data | API/DB/artifact/export E2E, recovery |
 | G10 Quality/ops | Performance, security, docs/release checklist |
 
-If a gate's criterion is numeric and still **Open** (D-09), the test reports the
-measured value and the phase remains conditionally complete; release cannot claim
-the gate until the threshold is approved.
+All numeric criteria in D-09 are confirmed. The test reports the measured value;
+release cannot claim a gate until the measured evidence meets the threshold on the
+documented reference environment.

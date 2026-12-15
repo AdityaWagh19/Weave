@@ -1,11 +1,9 @@
 # WEAVE — Language and Intermediate Representation
 
-Status: Proposed language design for R1. The SRS fixes the language's purpose,
-required constructs and semantic rules (§5, §7) but explicitly leaves the concrete
-syntax to be frozen before dataset generation. This document proposes a surface
-syntax and contract; it is not final until D-06 is confirmed and the parser is
-tested. The IR contract follows D-04 (immutable compiled design; generated matrix
-is a separate artifact).
+Status: R1 language and IR contract. Grammar v1.0 and the IR boundary were
+confirmed on 2026-12-15 (D-06/D-04). This document is the implementation reference
+for the parser, semantic analyser, diagnostics and canonical IR; textile expected
+values remain subject to domain-review evidence.
 
 ## 1. Language goals and non-goals
 
@@ -30,7 +28,7 @@ is a separate artifact).
 - A stable syntax for all future structures. New structures extend the registry
   and grammar in a versioned way.
 
-## 2. Proposed surface syntax
+## 2. Frozen surface syntax (v1.0)
 
 The SRS example (§5.2) is illustrative. A corrected, typed example:
 
@@ -85,17 +83,17 @@ Notes:
   fundamental repeat, and 8×8 is a valid rendered expansion (D-03). The SRS's
   `step: 2` is not standard 2/2 twill under the illustrative formula (Q-04).
 - `warp_over: 2` replaces the ambiguous `balance: 2/2`; `weft_over: 2` makes the
-  float balance explicit. A `weft_over` default may be defined in the frozen
-  grammar, but it must not be inferred from the generated dimensions.
-- Exact field names, comment syntax and whether `repeat`/`dimensions` use a `WxH`
-  token or separate warp/weft fields remain open (D-06).
+  float balance explicit. Both are required for twill in v1 and are not inferred
+  from the generated dimensions.
+- Field names, comment syntax and the `WxH` token are frozen in D-06. Unknown
+  fields are errors in v1.
 
-## 3. Lexical structure (proposed)
+## 3. Lexical structure (frozen)
 
 | Element | Rule |
 |---|---|
 | Whitespace | Space, tab, CR/LF; insignificant outside strings. |
-| Comments | `//` to end of line; `/* ... */` block comments non-nesting. (Freeze in D-06.) |
+| Comments | `//` to end of line; `/* ... */` block comments non-nesting. Frozen in D-06. |
 | Identifiers | `[A-Za-z_][A-Za-z0-9_]*`; keywords are lowercase and reserved. |
 | Strings | Double-quoted UTF-8 with `\"`, `\\`, `\n`, `\t`, `\uXXXX`; no interpolation. |
 | Integers | Decimal digits; no leading `+`; negative numbers rejected where dimensions are required. |
@@ -118,8 +116,9 @@ Ambiguity rules:
 
 ## 4. Grammar sketch
 
-This is an implementation-oriented sketch, not the final Lark grammar. The P1
-task is to freeze it, eliminate conflicts and publish examples.
+This is the implementation-oriented form of frozen grammar v1.0. P1 encodes it
+as the normative Lark grammar and publishes tested examples; any change requires a
+grammar-version bump.
 
 ```ebnf
 program          = "weave", string, "version", string, "{", declaration*, "}" ;
@@ -185,8 +184,8 @@ language feature.
 - Colour references resolve to the palette or valid `#RRGGBB` literals.
 - A `colour_repeat`/`repeat_sequence` length must compose with the repeat; a
   mismatch is a semantic error, not a silent truncation.
-- Unknown optional fields produce explicit diagnostics; execution-affecting
-  unknown fields are errors (SRS §5.5).
+- Unknown fields are errors in v1, including optional-looking metadata
+  (D-06/Q-14). There is no "ignore unknown" mode.
 
 ### 5.3 `structure`
 
@@ -198,29 +197,26 @@ language feature.
   multiples of the repeat; the generator rejects incompatible requests (D-03).
 - `variant` may be implicit in the family (e.g., `twill` with parameters) or
   explicit (e.g., `satin` + `face: warp`). The frozen registry decides.
-- Parameter names must not be silently ignored. Unknown required/execution-
-  affecting fields are errors; unsupported optional metadata may warn.
+- Parameter names must not be silently ignored. Unknown fields are errors in v1
+  (D-06); unsupported parameter combinations are semantic errors.
 - The generator may reject a parameter/repeat combination with a diagnostic; it
   must not silently resize (D-03).
 
 ### 5.4 `constraints`
 
-Typed constraints, each with a rule ID in the normalized IR. Proposed fields:
+Typed constraints, each with a rule ID in the normalized IR. Frozen fields:
 
 | Field | Type | Semantics |
 |---|---|---|
 | `max_float_warp` | quantity in crossings | Maximum warp-over run. |
 | `max_float_weft` | quantity in crossings | Maximum weft-over run. |
-| `max_float` | quantity in crossings | Shorthand for both; normalized to separate fields. |
-| `symmetry` | enum | `none`, `mirror_warp`, `mirror_weft`, `rotate_180`, or a named combination (freeze names). |
+| `symmetry` | enum | `none`, `vertical`, `horizontal`, `both`, `point` (D-06/Q-15); matrix meaning in `domain-model.md` §4.8. |
 | `require_periodic_repeat` | boolean | Periodic/cyclic validation semantics. |
 | `max_shafts` | positive integer | Optional cap independent of profile. |
 | `max_treadles` | positive integer | Optional cap independent of profile. |
 
-The final DSL must not use a bare `symmetry: false`; that is insufficient for
-the SRS's symmetry requirement (§9.5). A boolean may be accepted only as a
-backward-compatible shorthand for `none`/unspecified, not as the authoritative
-model.
+The DSL does not accept a bare `symmetry: false`; the typed enum is the
+authoritative model (D-06/Q-15).
 
 Conflicting constraints (e.g., `max_float_warp: 2` with a structure whose minimum
 warp float is 3, or incompatible symmetry and repeat) are reported as conflicts by
@@ -229,8 +225,8 @@ semantic analysis/validation; they are not resolved by declaration order.
 ### 5.5 `transform`
 
 - Ordered list of named operations with typed parameters.
-- Supported operations: tile, mirror, rotate, reverse, offset, block composition
-  (R1 subset to be frozen; see domain model §5).
+- R1 operations: `tile`, `mirror`, `rotate`, `reverse`, `offset` with typed
+  parameters. Block composition is deferred to v1.1 (D-06).
 - Each operation records axis/parameters in provenance.
 - A transform that cannot preserve declared repeat/symmetry/yarn-sequence
   invariants produces a diagnostic.
@@ -254,8 +250,8 @@ semantic analysis/validation; they are not resolved by declaration order.
 - Optional labels, notes and provenance labels.
 - Must not contain executable content or affect structural validity unless a
   documented rule says so.
-- Unsupported non-critical metadata may warn; unknown execution-affecting fields
-  are errors.
+- Unknown metadata fields are errors in v1 (D-06/Q-14); metadata never affects
+  structural validity.
 
 ## 6. Type system and semantic rules
 
@@ -270,8 +266,8 @@ semantic analysis/validation; they are not resolved by declaration order.
 - Loom refs: resolve to a supported profile or explicit auto policy.
 - Constraints: typed, unit-valid, conflict-checked.
 - Transform compatibility: repeat/dimension/axis checks.
-- Unknown mandatory/execution-affecting fields: error; unknown optional metadata:
-  warning with source span (do not silently ignore).
+- Unknown fields: error with source span, everywhere in v1 including metadata
+  (D-06/Q-14).
 
 ## 7. Diagnostics
 
@@ -285,7 +281,7 @@ semantic analysis/validation; they are not resolved by declaration order.
 | Capability | Draft needs more shafts/treadles than profile | Required vs available, stage |
 | Version | Unsupported grammar major version | Declared vs supported versions |
 
-Diagnostic envelope (proposed):
+Diagnostic envelope (canonical):
 
 ```json
 {
@@ -362,7 +358,7 @@ The SRS §7.4 schema places `interlacement.matrix_ref` in `WeaveIR`, but the
 compiler runs before the pattern engine. This design keeps the compiled IR
 immutable and moves the generated matrix to a `PatternArtifact`.
 
-Proposed `WeaveIR`:
+Canonical `WeaveIR`:
 
 ```text
 WeaveIR {
@@ -448,7 +444,7 @@ accepted version set.
 R1 must at minimum identify a version and emit a clear unsupported-version
 diagnostic. Migration tooling is deferred.
 
-## 12. Compiler CLI (proposed)
+## 12. Compiler CLI (R1 contract)
 
 ```text
 weave compile <file.weave> --out <dir> --format json

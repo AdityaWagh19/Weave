@@ -91,7 +91,7 @@ tests pass.
 2. Proven conflict → invalid with implicated constraints; undecidable within bounds
    → inconclusive with bound/evidence.
 3. Do not implement a general SAT solver or claim conflict-free when undecided.
-4. Optional bounded search is deferred unless Q-18/D-15 places FR-COR in R1.
+4. Correction search is not part of P3; it is deferred by D-15/Q-18.
 
 ### T3.6 — Implement the validation report
 
@@ -113,21 +113,12 @@ tests pass.
    extension points for P4.
 3. Do not duplicate draft logic in validation; consume the draft artifact.
 
-### T3.8 — Optional correction engine (Should; Q-18/D-15)
+### T3.8 — Correction engine (not in R1)
 
-**Gate:** Do not start unless Q-18 resolves that R1 includes correction or the
-owner explicitly schedules it beyond the gates. If explicitly included:
-
-1. Separate module; no mutation of original.
-2. Bounded candidate transformations/parameter changes.
-3. Re-run full validation; rank only hard-constraint-satisfying candidates.
-4. Preserve declared invariants; show changed properties; recompile/revalidate
-   accepted corrections; keep original for comparison.
-5. Explicit iteration/time bounds and soft-constraint objective.
-
-Do not let this block A1–A8. See D-15/Q-18. If §19.1 is interpreted as mandatory,
-schedule a minimal bounded module before P9 acceptance instead of silently
-dropping it.
+The project owner waived the §19.1 inclusion for R1 on 2026-12-15 (D-15/Q-18).
+Correction is not implemented, not an A1–A8 gate, and must not appear in the API
+or UI. If it is re-opened later, use the bounded, non-mutating design in
+`validation-and-drafting.md` §11.
 
 ### T3.9 — Testing, performance and documentation
 
@@ -159,7 +150,7 @@ dropping it.
 - Validation report schema/hash/versioning.
 - Draft/loom rule interfaces ready for P4.
 - Golden positive/negative report corpus, including cyclic float cases.
-- Optional correction engine only if Q-18 resolves it into scope.
+- Correction explicitly out of R1 scope (D-15); no placeholder UI or API.
 - Updated docs/progress.
 
 ## 6. Dependencies and parallelism
@@ -204,5 +195,5 @@ dropping it.
 | Conflict detection overreach | High | Only documented classes; otherwise inconclusive; no false proof. |
 | Symmetry naming confusion | Medium | Axis-explicit modes; record transform; odd/even tests. |
 | Rule coupling | Medium | Independent rules/context; no shared mutable state; deterministic ordering. |
-| Correction scope creep | High | Do not start before Q-18; if in scope, keep it a separate bounded module and do not block A4. |
+| Correction scope creep | High | D-15 defers it; reject any task that adds correction to P3/A4. |
 | Performance on large matrices | Low/medium | Vectorized/bit-packed scans; benchmark 256×256; bounded findings. |

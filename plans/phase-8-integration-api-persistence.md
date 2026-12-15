@@ -109,7 +109,7 @@ event stream and exportable deliverables.
    media type, schema/artifact version, SHA-256 and source ID. Event logs only on
    request; no secrets/full prompts by default.
 3. PNG/SVG 2D renderings: true vector SVG for draft/matrix, PNG for raster
-   (`Required` per §14.4; conflicts with FR-EXP-002, see Q-16).
+   (`Required` per §14.4; confirmed by D-16/Q-16).
 4. CSV matrix/draft tables (`Should`).
 5. PDF summary (`Should`; defer if it risks core gates).
 6. Export selected accepted version set, not "latest incompatible"; verify hashes;

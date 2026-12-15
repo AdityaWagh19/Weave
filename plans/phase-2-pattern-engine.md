@@ -13,9 +13,9 @@ commands and validation claims.
 ## 2. Prerequisites
 
 - P1 complete: stable `WeaveIR`, parameter contracts and canonical hashing.
-- P0 domain review: D-11 R1 structure list and exact definitions, or explicit
-  provisional status for each.
-- D-01 matrix convention and D-03 repeat semantics confirmed/bounded.
+- P0 domain contract: D-11 R1 structure list and exact definitions are confirmed;
+  domain-review evidence is tracked separately.
+- D-01 matrix convention and D-03 repeat semantics confirmed.
 - Generator registry/interface and error codes from P0/P1.
 - Golden reference matrices reviewed or marked provisional.
 
@@ -51,15 +51,15 @@ unknown-name tests pass.
 2. Return 2×2 reference, expansion behavior and metadata.
 3. Golden test 2×2 and 4×4; orientation/inversion test (topology unchanged by
    display transforms).
-4. Document any "plain derivatives" that are actually separate registry entries;
-   do not silently treat basket/rib as plain.
+4. Plain derivatives are not registry entries in v1; do not silently treat
+   basket or rib as plain.
 
 ### T2.3 — Implement basket/rib per frozen D-11
 
-1. Basket: block plain weave formula from `domain-model.md` §4.4; parameterize
-   block sizes; validate even/positive blocks per registry.
-2. Rib: only implement if D-11 defines it; otherwise keep registry entry absent
-   and return a clear unsupported-variant diagnostic. Do not invent a definition.
+1. Basket: use the block plain-weave formula from `domain-model.md` §4.4 with the
+   block size fixed at 2×2; reject other block sizes as unsupported variants.
+2. Rib is deferred by D-11: keep the registry entry absent and return a clear
+   unsupported-variant diagnostic. Do not invent a definition.
 3. Golden 2/2 basket 4×4; repeat compatibility/negative block tests.
 4. Record float expectations and domain provenance.
 
@@ -83,8 +83,7 @@ unknown-name tests pass.
    with a structural repeat `n` independent of the requested dimensions.
 2. Validate `n`, `s` (coprime), face and bounded variant list; generated
    dimensions must be exact multiples of the declared repeat.
-3. Golden: 5-end move 2 warp-faced; complement for sateen; optional 8-end move 3
-   if approved.
+3. Golden: 5-end move 2 warp-faced; complement for sateen; 8-end move 3.
 4. Check float metadata (long floats expected); ensure validation constraints can
    represent them.
 5. Domain review required before claiming textile correctness.
@@ -93,8 +92,8 @@ unknown-name tests pass.
 
 **Modules:** `packages/patterns/transforms`.
 
-1. Implement the frozen R1 subset: tile, mirror (named axes), reverse, offset;
-   rotate/block composition only if D-11/axis metadata is defined.
+1. Implement the frozen R1 subset: tile, mirror (named axes), rotate, reverse,
+   offset. Block composition is deferred to v1.1.
 2. Each operation:
    - operates on matrix + axis/yarn metadata, not just raw array;
    - records ordered provenance/parameters;
@@ -157,14 +156,15 @@ unknown-name tests pass.
 
 ## 7. Testing and validation
 
-- Golden matrices/repeats/fundamental periods match reviewed references or are
-  explicitly provisional.
+- Golden matrices/repeats/fundamental periods match reviewed references or carry
+  an explicit domain-review-pending marker.
 - Property tests for tiling/mirror/rotate/transformation composition.
 - Negative parameter/repeat/transform tests return structured diagnostics and no
   artifact.
 - Reproducibility: same IR/version/params → identical canonical artifact/hash.
 - Performance target met on the reference environment.
-- Domain reviewer signs off structure definitions or lists open issues.
+- Domain reviewer signs off structure definitions or records the remaining
+  evidence issues.
 
 ## 8. Completion criteria
 
@@ -181,8 +181,8 @@ unknown-name tests pass.
 
 | Challenge | Risk | Mitigation |
 |---|---|---|
-| Textile definitions unverified | High | Gate on D-11/domain review; mark provisional; do not claim certified correctness. |
-| SRS twill example inconsistent | High | Use corrected standard examples; document skipped variant; get Q-04 decision. |
+| Textile definitions unverified | High | Formulas are frozen by D-11; require domain-review evidence before claiming certified correctness. |
+| SRS twill example inconsistent | High | Use the corrected standard examples (Q-04); document the illustrative example. |
 | Rib definition missing | Medium | Omit/unsupported until defined; do not invent; keep basket as bounded required variant. |
 | Satin face/move confusion | High | Freeze face/binding convention with reference matrices; domain review. |
 | Transformation metadata bugs | High | Transform matrix + axis/yarn metadata together; property tests; explicit provenance. |
