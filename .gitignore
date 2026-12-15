@@ -1,0 +1,77 @@
+# Operating system / editor
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+secrets/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+build/
+dist/
+*.egg-info/
+pip-wheel-metadata/
+
+# Node / frontend
+node_modules/
+.pnpm-store/
+.vite/
+.next/
+coverage/
+playwright-report/
+test-results/
+blob-report/
+
+# ML, data and generated artifacts
+models/
+checkpoints/
+adapters/
+runs/
+wandb/
+mlruns/
+datasets/raw/
+data/raw/
+artifacts/
+exports/
+*.gguf
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.onnx
+*.h5
+*.pkl
+*.joblib
+
+# Local databases and volumes
+pgdata/
+postgres-data/
+*.sqlite
+*.sqlite3
+*.db
+
+# Local build/site output
+site/
+.cache/
+tmp/

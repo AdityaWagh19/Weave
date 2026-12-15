@@ -1,0 +1,350 @@
+# WEAVE — Workflows and Runtime Behaviour
+
+Status: Proposed runtime design. Covers the end-to-end pipeline, stage contracts,
+API/event flows, simulation lifecycle and error handling. Architecture details are
+in `architecture.md`; algorithm details are in the domain/language/validation
+documents. The simulator state machine follows D-13.
+
+## 1. End-to-end pipeline
+
+```mermaid
+flowchart LR
+  P[Prompt] --> N[Normalize + interpret]
+  N --> C{Clarification /<br/>assumptions needed?}
+  C -->|yes| Q[Return questions /<br/>review assumptions]
+  Q --> C
+  C -->|no| DS[Validated DesignSpec]
+  DS --> G[Generate DSL]
+  G --> PARSE[Parse + AST]
+  PARSE --> SEM[Semantic analysis]
+  SEM --> IR[Canonical WeaveIR]
+  IR --> PAT[Pattern generation]
+  PAT --> V1[Pattern validation]
+  V1 -->|invalid| REP[Findings / optional correction]
+  REP --> PAT
+  V1 -->|valid| DRF[Draft generation]
+  DRF --> V2[Draft + loom validation]
+  V2 -->|invalid| REP2[Capability/draft findings]
+  V2 -->|valid| SIM[Simulation]
+  SIM --> V3[Final topology check]
+  V3 --> OUT[2D/3D views + exports]
+```
+
+The pipeline is **stage-gated**. A stage consumes the previous validated artifact,
+writes its own immutable artifact, and returns explicit success/failure/
+inconclusive. No stage silently repairs an upstream artifact except a bounded,
+explicit repair loop with provenance.
+
+### Stage contracts
+
+| Stage | Input | Output | Failure mode |
+|---|---|---|---|
+| Interpret | Prompt, supported vocabulary, schema | DesignSpec + assumptions + clarifications | `NLP_*` error or clarification request |
+| Generate DSL | Validated DesignSpec | DSL source + generation metadata | `DSL_GENERATION_*`; repair bounded |
+| Parse | DSL source | AST + syntax diagnostics | `DSL_SYNTAX_*` |
+| Semantic | AST + registries | Semantic model + diagnostics | `DSL_SEMANTIC_*`, `DSL_CONFLICT_*` |
+| Compile | Semantic model | `WeaveIR` + hash | `COMPILER_*` |
+| Pattern | IR + registry | `PatternArtifact` | `PATTERN_*` (unsupported params/repeat) |
+| Pattern validation | IR + pattern + constraints | `ValidationReport(scope=pattern)` | `invalid`/`inconclusive` |
+| Draft | Pattern + LoomProfile | `DraftArtifact` | `DRAFT_*`, `CAPABILITY_*` |
+| Draft validation | Pattern + draft + profile | `ValidationReport(scope=draft)` | `invalid`/`capability` |
+| Simulate | Draft + profile + options | `SimulationRun`, events, final matrix | `SIM_*`, `FAULTED` |
+| Final check | Simulated matrix + draft expected | `ValidationReport(scope=simulation)` | `SIM_MISMATCH` |
+| Render/export | Accepted artifacts | Views/files | `RENDER_*`/`EXPORT_*` |
+
+## 2. Natural-language interpretation workflow
+
+1. Normalize prompt (whitespace, Unicode, length limit, no logging of sensitive
+   content by default).
+2. Extract textile terminology/intent/slots into a candidate DesignSpec.
+3. Validate against the DesignSpec JSON Schema; reject invalid output.
+4. Detect missing required fields, ambiguity and contradictions. Do not invent a
+   repeat size without an explicit supported default.
+5. Mark every value as `explicit`, `inferred` or `defaulted`; record rationale.
+6. Return either a validated DesignSpec or clarification questions. A user-approved
+   assumption is recorded in provenance.
+7. Only then allow DSL generation/compilation. The validated DesignSpec is emitted
+   by the deterministic DSL emitter (guaranteed path); model-authored DSL, when
+   enabled, passes the same parser/semantic/capability gates.
+
+Two-stage model contract (SRS §6.3): extraction and DSL generation may be separate
+calls or one call returning both objects, but both must independently pass schema
+and semantic validation. The normalized DesignSpec is the authoritative record of
+interpreted intent. The deterministic emitter does not bypass validation; it is a
+trusted producer of DSL from an already validated spec.
+
+Bounded repair: if generated DSL fails parse/semantic checks, at most `N` repair
+attempts (default 1–2) with the diagnostics; then return a controlled failure.
+Never loop indefinitely and never bypass the parser.
+
+## 3. Compilation workflow
+
+```text
+source → tokens → AST → semantic model → IR
+```
+
+- Parse errors stop before semantic analysis; report all recoverable syntax errors.
+- Semantic errors stop before IR creation.
+- Warning-only programs may compile; warnings are attached to the IR/report.
+- IR is immutable and content-addressed; the generated matrix is not part of it
+  (D-04).
+- A compile failure never creates a draft or simulation.
+
+## 4. Pattern and validation workflow
+
+1. Resolve the generator from the structure registry by family/variant.
+2. Validate parameters/repeat against the generator schema; reject incompatible
+   requests rather than resizing (D-03).
+3. Generate base matrix, apply ordered transformations, compute
+   declared/fundamental repeat metadata, warnings and provenance.
+4. Persist `PatternArtifact` and hash.
+5. Run pattern-scope validation rules (matrix, repeat, float, symmetry, known
+   constraint conflicts).
+6. If invalid, return findings with coordinates. Optional correction (pending
+   Q-18/D-15; not an automatic mutation) may generate and revalidate candidates.
+   may propose a new candidate; it must be recompiled/revalidated.
+7. If valid or warning-only, proceed to draft.
+
+## 5. Draft workflow
+
+1. Resolve the loom profile (explicit or deterministic auto-selection).
+2. Validate pattern/profile compatibility.
+3. Group warp ends by column signature; assign shafts deterministically.
+4. Derive lift plan for every pick.
+5. If required/supported, derive tie-up and treadling from distinct lift sets.
+6. Build `DraftArtifact` with provenance/hash.
+7. Reconstruct the matrix from threading + lift plan (and tie-up/treadling if
+   used); compare cell-by-cell with the source.
+8. Check shaft/treadle/heddle/reed/max-pick limits.
+9. Any mismatch or capability failure blocks simulation.
+
+## 6. Simulation lifecycle
+
+### 6.1 Session creation
+
+`POST /api/v1/simulations` with `draft_id`, `profile_id`, options:
+
+```json
+{
+  "draft_id": "...",
+  "loom_profile_id": "...",
+  "mode": "step",
+  "options": {"max_picks": 100, "snapshot_interval": 20, "fault_injection": false}
+}
+```
+
+The server verifies the draft hash, profile version and prior validation reports;
+returns `simulation_id`, initial `LoomState`, and the event stream endpoint.
+A simulation is bound to the exact draft/profile versions (SRS §13.3).
+
+### 6.2 Phases and transitions
+
+Per pick, six ordered logical operations (D-13). The persisted `LoomState.phase`
+uses the SRS §11.2 enum; the first two operations both occur during `SHEDDING`.
+
+| # | Operation | LoomState.phase | Precondition | Postcondition |
+|---|---|---|---|---|
+| 1 | `SELECT_SHED` | `SHEDDING` | Draft has a next pick; not paused/faulted | Lift set selected; shaft targets known |
+| 2 | `OPEN_SHED` | `SHEDDING` | Lift set selected | Shaft positions match lift set; shed formed |
+| 3 | `INSERT_WEFT` | `WEFT_INSERTION` | Shed open | Pending weft for this pick recorded |
+| 4 | `BEAT_UP` | `BEAT_UP` | Weft inserted | Whole pick row committed to the fabric matrix |
+| 5 | `TAKE_UP` | `TAKE_UP` | Pick committed | Fabric position / `fabric_length_picks` advanced |
+| 6 | `ADVANCE` | `SHEDDING` / `COMPLETED` | Take-up complete | Pick index incremented or run completed |
+
+Rules:
+
+- The commit point is `BEAT_UP`, per SRS §11.3. The committed row is written
+  atomically (all ends for that pick); there is no partially written row.
+- Illegal transitions before `BEAT_UP` produce a deterministic fault event and no
+  new row (**no partial pick commit**, FR-SIM-004). The last fully committed
+  fabric state is preserved.
+- A fault after `BEAT_UP` (take-up/advance) preserves the already committed whole
+  row but leaves the pick cycle incomplete. Recovery either completes the cycle
+  from the persisted phase or marks the run interrupted; it never rolls back a
+  committed row silently and never claims completion.
+- `fabric_length_picks` advances at `TAKE_UP` (cloth movement), so it may lag the
+  committed row count between beat-up and take-up. Completion requires both the
+  full committed matrix and a completed take-up/advance cycle.
+- `LoomState.phase = FAULTED` and `execution_status = ERROR` on a fault; the
+  simulation run is `FAILED`. The SRS's `execution_status` enum does not gain a
+  separate `FAULTED` value.
+- `weft_inserted` is a phase guard; the committed fabric matrix is the authority.
+- `current_shed` is derived from shaft positions + threading; do not store an
+  independent contradictory list.
+- `reset` returns to the initial state for the same draft/profile/options; it does
+  not delete the run's event history (a new run or a reset event is recorded).
+- `pause` takes effect at a safe phase boundary; `resume` continues. `step`
+  advances one complete pick (six operation events). Phase-level stepping is
+  optional and test-only.
+- `fast-forward` advances up to a configured pick bound, emitting batched or
+  coalesced events while preserving logical order.
+
+### 6.3 Completion
+
+A run is `COMPLETED` only when:
+
+- all required picks are committed;
+- all postconditions hold;
+- the reconstructed final matrix equals the draft-expected matrix.
+
+A mismatch marks the run `FAILED`, with `phase = FAULTED`/`execution_status =
+ERROR`, not completed. The final state, matrix hash and comparison report are
+persisted.
+
+### 6.4 Deterministic replay
+
+Given the same draft, profile, simulator version, options and initial state, the
+ordered logical transitions and final matrix must be identical. Timestamps and
+animation timing are excluded from logical determinism. Replay can use the event
+log or a snapshot + subsequent commands/events.
+
+### 6.5 Fault handling
+
+| Fault | Response |
+|---|---|
+| Command in wrong phase | Reject command, emit `FAULT` event, state unchanged |
+| Missing/invalid draft reference | Reject session creation or fault before first pick |
+| Missing shaft/treadle in draft | Draft validation should have blocked; if reached, fault |
+| Corrupted artifact/hash mismatch | Refuse to load/run; integrity error |
+| Simulation mismatch at completion | `FAILED` with first mismatch coordinates/count |
+| Process restart | Reload persisted state/events; if in-memory session lost, mark interrupted and allow replay from snapshot; do not claim completion |
+
+Fault injection is `Should`, disabled by default, and must never mutate the
+canonical design artifact (SRS §11.7).
+
+## 7. API workflow
+
+The SRS's endpoint list (§14.2) is illustrative and incomplete. Proposed R1
+surface (prefix `/api/v1`):
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/designs` | Create design/project container |
+| GET | `/designs/{id}` | Design metadata/current version |
+| POST | `/designs/{id}/requests` | Submit NL prompt / create DesignRequest |
+| POST | `/nlp/interpret` | Interpret prompt → DesignSpec + clarifications |
+| POST | `/dsl/generate` | Generate DSL from validated DesignSpec |
+| POST | `/compiler/compile` | Compile DSL → IR + diagnostics |
+| POST | `/patterns/generate` | Generate pattern from IR |
+| POST | `/validate` | Run configured validators on an artifact |
+| POST | `/drafts/generate` | Generate draft from pattern + profile |
+| POST | `/simulations` | Create simulation run |
+| POST | `/simulations/{id}/commands` | pause/resume/step/reset/fast-forward |
+| GET | `/simulations/{id}/state` | Current LoomState |
+| GET | `/simulations/{id}/events?after={seq}` | Event history / replay |
+| GET | `/designs/{id}/artifacts` | List artifacts/versions |
+| GET | `/artifacts/{hash}` | Download artifact |
+| GET | `/designs/{id}/export?format=...` | Export bundle/files |
+| GET | `/health`, `/ready` | Liveness/readiness |
+
+Conventions (SRS §14.1):
+
+- Versioned routes; JSON; correlation ID in every response.
+- Structured error envelope (see `architecture.md` §6.1); no stack traces.
+- Schema/size validation; bounded arrays/matrices/strings.
+- Long-running operations return `202` + operation ID + status endpoint. The
+  operation object records stage, progress, result reference or error.
+- Idempotency keys are optional but recommended for create/compile/simulate
+  retries; do not duplicate artifacts on retry.
+
+### Error mapping
+
+| HTTP | Code family | Example |
+|---|---|---|
+| 400 | `REQUEST_*` | Malformed JSON, missing field |
+| 404 | `NOT_FOUND` | Unknown design/artifact/simulation |
+| 409 | `STATE_CONFLICT` | Command illegal for current phase |
+| 422 | `DSL_*`, `VALIDATION_*`, `DRAFT_*` | Semantic error, invalid pattern, capability shortage |
+| 429 | `RATE_LIMITED` | Inference/simulation limit |
+| 500 | `INTERNAL_*` | Unexpected server error (no internals leaked) |
+| 503 | `DEPENDENCY_*` | DB/artifact store/model unavailable |
+
+Capability failures are `422` (or `409` if interpreted as a state/feasibility
+conflict); choose one and keep it stable. Validation reports may accompany the
+error so the client can render findings.
+
+## 8. WebSocket workflow
+
+1. Client connects to `/api/v1/simulations/{id}/events`.
+2. Client sends `{"type":"subscribe","after_sequence":N}` (or query param).
+3. Server sends:
+   - `snapshot` with `LoomState`, `sequence_number`, `final_matrix_hash?`;
+   - `event` messages with monotonic `sequence_number`.
+4. Client applies events in order; duplicates (≤ last seen) are ignored.
+5. On reconnect, request after the last acknowledged sequence; server replays or
+   sends a fresh snapshot if retention has passed.
+6. Heartbeat; close with a structured code/reason on expiry/unauthorized/not found.
+
+Event envelope (SRS §11.5):
+
+```json
+{
+  "simulation_id": "...",
+  "sequence_number": 42,
+  "timestamp": "2026-...",
+  "event_type": "PICK_COMMITTED",
+  "pick_index": 3,
+  "phase": "BEAT_UP",
+  "state_snapshot_ref": null,
+  "payload": {"shafts": ["S0", "S1"], "matrix_row": "1100"}
+}
+```
+
+Timestamps are informational; logical replay uses sequence/commands. Event
+payloads must be bounded; large snapshots are artifact references.
+
+## 9. Visualization synchronization
+
+- Backend is authoritative for phase, pick, shaft positions and committed fabric.
+- Frontend applies events to a local state store; animations interpolate between
+  logical states but never advance the simulation themselves.
+- 2D matrix view highlights committed rows/picks and validation coordinates.
+- 3D view maps logical state to shaft/heddle/reed/fabric transforms; frame timing
+  cannot affect correctness (SRS §11.6).
+- Pause/step controls issue commands and wait for the resulting state/event; do
+  not optimistically mutate authoritative state.
+- When WebGL is unavailable, the 2D/text views remain functional; status is
+  conveyed by text/symbols as well as colour (SRS §12.5).
+
+## 10. Export workflow
+
+1. Resolve the accepted `DesignBundle`/version set.
+2. Verify artifact hashes and schema versions.
+3. Export `.weave` DSL source exactly as stored; JSON bundle with manifest and
+   artifact payloads; PNG/SVG 2D renderings; optional CSV/PDF.
+4. Include provenance/version metadata but no secrets or unnecessary prompt
+   content.
+5. Return a download reference or stream; large bundles use an operation ID.
+6. Export does not re-run the pipeline or silently use the latest incompatible
+   versions; it exports the selected accepted set.
+
+## 11. Exceptional scenarios
+
+| Scenario | Expected behavior |
+|---|---|
+| Ambiguous request | Clarification request or explicit approved assumption recorded; no silent invention. |
+| Unsupported weave | Explicit unsupported-capability error; no fabricated valid program. |
+| Excessive float | Validation invalid with exact run/coordinates; no draft/simulation. |
+| Repeat incompatible | Generator diagnostic; no silent resize. |
+| Matrix unrealizable on profile | Draft capability error with minimum required shafts/treadles. |
+| Draft mismatch | Block simulation; report mismatch coordinates. |
+| Illegal simulation command | Fault event; state unchanged; no partial pick. |
+| Model timeout/invalid JSON | Controlled error/repair; existing design untouched. |
+| Artifact hash mismatch | Integrity error; refuse load/replay. |
+| WebSocket disconnect | Reconnect with `after_sequence`; snapshot fallback; no duplicate application. |
+| Browser without WebGL | 2D/text fallback; validation/status still inspectable. |
+| Restart mid-simulation | Reload last persisted state/events or mark interrupted; never claim completion. |
+
+## 12. Workflow acceptance mapping
+
+| Workflow | Acceptance evidence |
+|---|---|
+| NL → DesignSpec | A1 evaluation report |
+| DSL → IR | A2 golden compile + diagnostics |
+| IR → pattern | A3 golden matrices |
+| Pattern validation | A4 positive/negative corpus |
+| Draft | A5 reconstruction equality |
+| Simulation | A6 completion/fault tests |
+| Visualization | A7 sync/visual tests |
+| Reload/export/reproduce | A8 + G9 |
+| Performance/security | G10 |

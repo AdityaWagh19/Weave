@@ -1,0 +1,274 @@
+# WEAVE
+
+WEAVE is a design compiler and simulator for woven cloth. You describe the fabric
+you want in everyday language — for example, “a navy 2/2 twill with a four-pick
+float limit” — or write a short WEAVE program. WEAVE turns that into a precise set
+of loom instructions, checks whether the pattern is structurally valid, and shows
+a 2D draft and a 3D loom simulation before any thread is touched.
+
+For a technical reader: WEAVE is a software-only, shaft-based dobby design system.
+It normalizes intent into a schema-validated **DesignSpec**, emits versioned
+**WEAVE DSL**, compiles it to a canonical **IR**, generates the interlacement
+matrix and loom draft, validates float/repeat/symmetry/capability constraints, and
+executes a deterministic pick-by-pick simulation. The deterministic compiler,
+validator, draft generator and simulator are the product core. The language model
+is a constrained front end, never an authority.
+
+## Why it matters
+
+Hand-weaving software often forces a choice between a friendly description and a
+precise, inspectable loom program. WEAVE connects the two while keeping every
+intermediate step visible:
+
+- the interpreted design and every assumption are inspectable;
+- the DSL and canonical IR are versioned and reproducible;
+- invalid or unweavable patterns are rejected with structured diagnostics;
+- the same design can be validated, drafted, simulated and exported;
+- the model cannot bypass the compiler or silently invent textile rules.
+
+R1 is **not** a physical loom controller, a Jacquard compiler, a cloth-physics
+simulator or a production certification tool. See
+[`docs/future-plans.md`](docs/future-plans.md) for deferred work.
+
+## What R1 delivers
+
+- Natural-language interpretation into a schema-validated DesignSpec with field
+  provenance (explicit, inferred, defaulted), clarifications and unsupported items.
+- A versioned, declarative WEAVE DSL with a parser, semantic analyser and canonical
+  immutable IR.
+- Pattern generators for a bounded R1 structure set: plain, basket/rib, twill,
+  satin/sateen, diamond and herringbone, plus ordered transformations.
+- Deterministic validation: float limits, repeat/fundamental-period semantics,
+  symmetry, conflicts and loom capability checks.
+- Draft generation: threading, tie-up, treadling/lift plan, matrix reconstruction
+  and capability diagnostics.
+- A discrete-event dobby simulator with atomic pick commit, replay and final
+  topology comparison.
+- A 2D matrix/draft inspector and a simplified, synchronized 3D loom view.
+- FastAPI/PostgreSQL/artifact-store integration and `.weave`, ZIP/JSON, PNG/SVG
+  exports. CSV and a human-readable report are optional.
+
+## High-level architecture
+
+```mermaid
+flowchart LR
+  U[Designer] -->|brief or WEAVE program| WEB[Web UI]
+  WEB --> API[FastAPI service]
+  API --> NL[NL front end<br/>DesignSpec + provenance]
+  NL -.->|optional extraction| ML[Small language model<br/>LoRA/QLoRA adapter]
+  NL --> EMIT[Deterministic DSL emitter]
+  EMIT --> COMP[Compiler<br/>parser · semantics · IR]
+  COMP --> PAT[Pattern engine]
+  PAT --> VAL[Validation engine]
+  VAL --> DRF[Draft generator]
+  DRF --> SIM[Loom simulator]
+  SIM --> VIZ[2D matrix/draft<br/>3D loom view]
+  API --> DB[(PostgreSQL)]
+  API --> STORE[(Artifact store)]
+  SIM --> STORE
+  API --> EXP[Export service<br/>.weave · ZIP/JSON · PNG/SVG]
+
+  subgraph CORE[Deterministic core — authoritative]
+    EMIT
+    COMP
+    PAT
+    VAL
+    DRF
+    SIM
+  end
+```
+
+Solid arrows are the authoritative pipeline. The dotted arrow is optional model
+assistance: the model may extract a DesignSpec, but it cannot bypass schema,
+grammar, semantic or capability validation. The deterministic DSL emitter is the
+guaranteed production path.
+
+## How a design flows through the system
+
+1. **Interpret** — normalize the request, extract intent and slots, and build a
+   candidate DesignSpec.
+2. **Clarify** — detect missing, ambiguous, contradictory or unsupported
+   requirements instead of inventing values.
+3. **Emit DSL** — convert the validated DesignSpec into canonical WEAVE DSL with
+   the deterministic emitter.
+4. **Compile** — parse, semantically validate and lower the program into the
+   canonical immutable IR.
+5. **Generate** — resolve the structure generator and produce the interlacement
+   matrix, transformations, repeat metadata and provenance.
+6. **Validate** — run matrix, float, repeat, symmetry, conflict and capability
+   rules; return structured findings.
+7. **Draft** — derive threading, tie-up, treadling/lift plan and reconstruct the
+   matrix from the draft.
+8. **Simulate** — execute the discrete pick cycle, commit each pick atomically at
+   beat-up, and compare the final fabric with the expected matrix.
+9. **Inspect and export** — view the 2D/3D state, inspect evidence and export a
+   reproducible artifact bundle.
+
+## DSL and data strategy
+
+This is deliberately not “made-up rules wrapped in a prompt”.
+
+### The DSL
+
+- **Declarative and typed.** The language describes structures, repeats, yarns,
+  constraints, transformations and loom targets. It has no loops, functions or
+  host-language code.
+- **Grounded in textile semantics.** Every construct maps to a documented domain
+  concept, generator formula or validator rule. Unresolved textile conventions are
+  recorded as open decisions and require domain review; they are not guessed in
+  code.
+- **Versioned and frozen before training data.** The grammar is implemented with
+  Lark, with explicit units, source spans, stable diagnostics and a compatibility
+  policy. A parser/semantic layer is the authority.
+- **Canonical IR.** The compiler produces deterministic, hashable IR; the generated
+  matrix remains a separate hash-linked artifact.
+- **Interoperability-aware.** WIF (Weave Interchange Format) is the de-facto
+  interchange format for weaving drafts. It is a useful semantic/interop reference
+  and a possible future import/export target, but it is not a training dataset and
+  does not replace the WEAVE DSL.
+
+### The dataset
+
+There is **no standard public natural-language → weave-DSL dataset**. Building one
+honestly is part of the project:
+
+- **Synthetic prompts from valid structured specifications** — not unconstrained
+  model paraphrasing. Templates vary phrasing across structure, repeat, colour,
+  material, constraints and ambiguity classes.
+- **Human-reviewed seed examples** — grounded in textile references and reviewed
+  for terminology and correctness.
+- **Held-out human-authored test set** — never used for training, template design
+  or threshold tuning.
+- **Negative and edge cases** — omissions, conflicts, invalid values, unsupported
+  structures and terminology variants.
+- **Grouped splits** — split by underlying pattern specification to prevent
+  paraphrase leakage.
+
+The model is a small instruction model (for example Qwen2.5-0.5B/1.5B-Instruct or
+SmolLM2-1.7B-Instruct) adapted with LoRA/QLoRA. It extracts the DesignSpec; the
+deterministic emitter writes the guaranteed DSL. Model-authored DSL is evaluated
+behind the same parser, semantic and capability gates, not trusted by default.
+
+Evaluation covers schema validity, slot precision/recall/F1, exact spec match, DSL
+validity, unsupported hallucinations, clarification quality and latency on held-out
+data. Working thresholds and the full data/compute plan are in
+[`docs/decisions.md`](docs/decisions.md) and
+[`docs/environment-and-training-profile.md`](docs/environment-and-training-profile.md).
+
+## Project status
+
+| Area | Status |
+|---|---|
+| SRS analysis and requirement extraction | Done |
+| Documentation baseline | Done |
+| Ten phase plans and roadmap | Done |
+| Application implementation | Not started; Phase 0 is the entry point |
+| Domain expert review | Not started; required before textile claims are final |
+| Repository/CI scaffold | Documentation repository initialized and published; application scaffold/CI pending |
+
+Open decisions that still need an owner, domain reviewer or benchmark include the
+DSL syntax freeze (D-06), final model/deployment (D-08), R1 structure definitions
+(D-11) and correction scope (D-15). Proposed decisions are working choices, not
+confirmed requirements. See [`docs/decisions.md`](docs/decisions.md).
+
+## Implementation phases
+
+| Phase | Primary outcome | Plan |
+|---|---|---|
+| P0 | Domain/decision baseline, golden examples, repository/CI foundation | [phase-0](plans/phase-0-domain-and-foundation.md) |
+| P1 | DSL → AST → semantic model → canonical IR | [phase-1](plans/phase-1-dsl-compiler-ir.md) |
+| P2 | R1 structure generators, transformations, golden matrices | [phase-2](plans/phase-2-pattern-engine.md) |
+| P3 | Validation rules and reports | [phase-3](plans/phase-3-validation-engine.md) |
+| P4 | Draft generation, loom mapping, reconstruction | [phase-4](plans/phase-4-draft-generation.md) |
+| P5 | Deterministic loom simulator and replay | [phase-5](plans/phase-5-loom-simulator.md) |
+| P6 | NL dataset/model pipeline, evaluation, containment | [phase-6](plans/phase-6-nl-slm.md) |
+| P7 | 2D matrix/draft UI and 3D loom view | [phase-7](plans/phase-7-visualization.md) |
+| P8 | API, PostgreSQL, artifact store, exports, orchestration | [phase-8](plans/phase-8-integration-api-persistence.md) |
+| P9 | Hardening, performance, security, acceptance | [phase-9](plans/phase-9-hardening-acceptance.md) |
+
+Plan P5 is the simulator and plan P6 is the SLM; this differs from the SRS's phase
+numbering. The mapping and dependency graph are in
+[`plans/IMPLEMENTATION_ROADMAP.md`](plans/IMPLEMENTATION_ROADMAP.md).
+
+## Repository map
+
+| Path | Contents |
+|---|---|
+| [`docs/context.md`](docs/context.md) | Vision, domain primer, scope, assumptions, feasibility. |
+| [`docs/requirements.md`](docs/requirements.md) | FR/DR/NFR register, acceptance gates, traceability. |
+| [`docs/decisions.md`](docs/decisions.md) | Decision register and open questions. |
+| [`docs/domain-model.md`](docs/domain-model.md) | Matrix, structures, floats, drafts, loom model. |
+| [`docs/language-and-ir.md`](docs/language-and-ir.md) | DSL grammar sketch, semantics, AST, IR, hashing. |
+| [`docs/validation-and-drafting.md`](docs/validation-and-drafting.md) | Validation rules and draft algorithms. |
+| [`docs/architecture.md`](docs/architecture.md) | Components, data, API, deployment, security. |
+| [`docs/workflows.md`](docs/workflows.md) | End-to-end pipelines and simulation lifecycle. |
+| [`docs/testing.md`](docs/testing.md) | Test strategy, golden data, model evaluation, acceptance. |
+| [`docs/environment-and-training-profile.md`](docs/environment-and-training-profile.md) | Measured workstation, model/training envelope, fallback ladder. |
+| [`docs/instructions.md`](docs/instructions.md) | Engineering conventions and definition of done. |
+| [`docs/progress.md`](docs/progress.md) | Living phase/gate/decision dashboard. |
+| [`docs/future-plans.md`](docs/future-plans.md) | Deferred capabilities and post-R1 evolution. |
+| [`plans/IMPLEMENTATION_ROADMAP.md`](plans/IMPLEMENTATION_ROADMAP.md) | Ordering, milestones, decision gates, vertical slice. |
+
+## Development environment and model scope
+
+Measured reference workstation: Windows 11, Intel Core i5-11320H (4C/8T), 8 GB
+RAM, NVIDIA GTX 1650 with 4 GB VRAM, Python 3.12 and CUDA 12.1. The deterministic
+core — DSL, compiler, patterns, validation, drafts and simulator — is CPU-only and
+does not require a model.
+
+The SLM/training scope is right-sized to this machine without removing R1
+requirements:
+
+- local LoRA/QLoRA for 0.5B–1.5B models, batch 1 and gradient checkpointing;
+- an approved 16–24 GB cloud GPU run for 1.5B–3B QLoRA when local memory is
+  insufficient;
+- no 7B local training/inference, no full fine-tuning and no training from scratch;
+- a deterministic DSL emitter as the reliable production path, with model-authored
+  DSL evaluated behind the same validation gates.
+
+Quality thresholds are not lowered to fit the hardware. Full details, data budget
+and fallback ladder: [`docs/environment-and-training-profile.md`](docs/environment-and-training-profile.md).
+
+## Getting started
+
+1. Read [`docs/context.md`](docs/context.md) — what WEAVE is and what R1 must prove.
+2. Read [`docs/requirements.md`](docs/requirements.md) and
+   [`docs/decisions.md`](docs/decisions.md).
+3. Read [`docs/domain-model.md`](docs/domain-model.md) before touching the DSL,
+   generators, validator, draft compiler or simulator.
+4. Read [`docs/language-and-ir.md`](docs/language-and-ir.md) and
+   [`docs/validation-and-drafting.md`](docs/validation-and-drafting.md).
+5. Read [`docs/architecture.md`](docs/architecture.md) and
+   [`docs/workflows.md`](docs/workflows.md).
+6. Read [`docs/environment-and-training-profile.md`](docs/environment-and-training-profile.md)
+   and [`docs/testing.md`](docs/testing.md).
+7. Read [`plans/IMPLEMENTATION_ROADMAP.md`](plans/IMPLEMENTATION_ROADMAP.md) and
+   start with [`plans/phase-0-domain-and-foundation.md`](plans/phase-0-domain-and-foundation.md).
+
+## Documentation conventions
+
+| Label | Meaning |
+|---|---|
+| **Confirmed** | Explicit R1 requirement or a decision signed off by the project owner. |
+| **Proposed** | A recommended interpretation or technical choice that still needs validation/approval. Safe to implement behind an interface, not safe to claim as final. |
+| **Assumption** | Believed true for planning; must be validated. Does not create an obligation. |
+| **Open** | Unresolved decision. Dependent tasks are blocked or must isolate the choice. |
+| **Deferred** | Explicitly outside R1, or a `Should`/`Future` item consciously deferred. |
+
+Requirement IDs (`FR-`, `DR-`, `NFR-`), decision IDs (`D-`) and open questions
+(`Q-`) are stable. Do not silently promote a **Proposed** choice to **Confirmed**;
+record the approver and date in [`docs/decisions.md`](docs/decisions.md). SRS section
+numbers are retained as traceability references. Every phase plan contains the
+same nine sections: objective, prerequisites, tasks, references, deliverables,
+dependencies, testing, completion criteria and risks.
+
+## Contributing
+
+Do not commit secrets, model weights, adapters, raw datasets or generated
+artifacts. Keep the deterministic core independent of the database, API, frontend
+and model SDKs. A model output is untrusted data until schema, grammar, semantic
+and capability checks pass. See [`docs/instructions.md`](docs/instructions.md).
+
+## License
+
+MIT — see [`LICENSE`](LICENSE).

@@ -1,0 +1,457 @@
+# WEAVE — System Architecture
+
+Status: Proposed architecture for R1, derived from SRS §3, §13–16 and §20.3.
+Technology choices explicitly named by the SRS are marked **SRS**; additions are
+**Proposed**. Open choices are referenced to `decisions.md`.
+
+## 1. Architectural goals
+
+- One deterministic, testable core from DSL to draft to simulation.
+- A model front end that cannot bypass validation or mutate artifacts.
+- Immutable, versioned, hash-linked artifacts; a single canonical IR.
+- Modular monolith for R1: independently testable packages, one API service, one
+  browser app, PostgreSQL, replaceable artifact storage.
+- Clear seams for future loom backends, model providers, generators and
+  validators without microservice complexity.
+
+## 2. System context
+
+```mermaid
+flowchart LR
+  U[User / browser] -->|HTTPS| W[Web app<br/>React + WebGL2]
+  W -->|REST /api/v1| A[API service<br/>FastAPI]
+  A -->|WebSocket events| W
+  A -->|SQL| DB[(PostgreSQL)]
+  A -->|artifact read/write| AS[(Artifact store<br/>filesystem / object storage)]
+  A -->|inference request| INF[Inference adapter<br/>local worker or hosted model]
+  INF -->|DesignSpec JSON| A
+  DEV[Domain reviewer / QA] -->|golden corpus, decisions| A
+```
+
+Trust boundaries:
+
+- Browser input and model output are untrusted.
+- The DSL/IR/pattern/draft/simulator core is trusted only after schema and
+  semantic validation.
+- The inference component has no database, filesystem, shell or simulator tools.
+- PostgreSQL and artifact storage are internal, least-privilege services.
+
+## 3. Logical components
+
+```mermaid
+flowchart TB
+  subgraph Web["apps/web"]
+    UI[Design workspace]
+    V2[2D matrix + draft panels]
+    V3[3D loom view]
+    SIMC[Simulation controls]
+    INSP[Artifact inspector]
+  end
+
+  subgraph API["apps/api"]
+    ROUTES[REST routes + validation]
+    ORCH[Pipeline orchestrator]
+    WSHUB[WebSocket hub]
+    SESS[Simulation session manager]
+    EXP[Export service]
+    REPO[Repositories / unit of work]
+  end
+
+  subgraph Core["packages/* (pure Python)"]
+    DOM[domain]
+    DSL[dsl: grammar, parser, AST, semantic]
+    COMP[compiler: IR, lowering]
+    PAT[patterns: generators, transforms, metrics]
+    VAL[validation: rules, automata, reports]
+    DRF[drafts: threading, tie-up, treadling, mapping]
+    SIM[simulator: state machine, events, replay]
+    VIS[visualization: render specs]
+  end
+
+  subgraph ML["ml/*"]
+    DATA[data generation + datasets]
+    TRAIN[training / adaptation]
+    EVAL[evaluation]
+    INFAD[inference adapter]
+  end
+
+  UI --> ROUTES
+  V2 --> ROUTES
+  V3 --> WSHUB
+  SIMC --> ROUTES
+  INSP --> ROUTES
+  ROUTES --> ORCH
+  ORCH --> DSL
+  ORCH --> COMP
+  ORCH --> PAT
+  ORCH --> VAL
+  ORCH --> DRF
+  ORCH --> SIM
+  ORCH --> REPO
+  ORCH --> INFAD
+  SESS --> SIM
+  WSHUB --> SESS
+  REPO --> Core
+  ROUTES --> EXP
+  TRAIN --> DATA
+  EVAL --> INFAD
+```
+
+### Component responsibilities
+
+| Component | Responsibility | Key inputs | Key outputs |
+|---|---|---|---|
+| Web app | Design workspace, clarification/assumption review, artifact inspection, 2D/3D views, simulation controls. | User actions, API artifacts/events | Requests, approved assumptions, exports |
+| API routes | Versioned HTTP contract, auth/rate limits (if enabled), schema/size validation, correlation IDs. | HTTP/JSON, WebSocket | JSON, errors, event stream |
+| Orchestrator | Sequences NLP → DSL → compile → pattern → validate → draft → simulate; enforces stage preconditions; persists artifacts. | Design request/commands | Artifact references, stage status |
+| Language gateway | Normalizes prompt, calls inference, validates DesignSpec schema, manages clarification/assumption provenance; invokes the deterministic DSL emitter. | Prompt, supported vocabulary | DesignSpec + clarifications |
+| DSL emitter | Converts a validated DesignSpec into canonical DSL using the frozen grammar/registry (guaranteed path, D-07). | Validated DesignSpec | DSL source |
+| Inference adapter | Abstracts local/hosted model; timeout/retry/repair bounds; no tools. | Prompt/messages, schema | Structured JSON candidate |
+| DSL front end | Lex, parse, AST, source spans, syntax diagnostics. | DSL source | AST + diagnostics |
+| Semantic analyser | Registry/parameter/type/unit/colour/loom/repeat checks. | AST, registries | Semantic model/diagnostics |
+| IR builder | Canonical immutable IR + hash/provenance. | Semantic model | WeaveIR |
+| Pattern engine | Generate matrix, transforms, repeat/fundamental metadata. | IR structure parameters | PatternArtifact |
+| Validation engine | Rule registry, float DFA, repeat/symmetry/conflict/draft/loom/simulation rules. | IR, pattern, draft, profile | ValidationReport |
+| Draft compiler | Threading, lift plan, tie-up/treadling, reconstruction, capability checks. | PatternArtifact, LoomProfile | DraftArtifact |
+| Simulator | Legal phase transitions, pick commits, events, snapshots, replay, final comparison. | DraftArtifact, profile, options | LoomState, events, final matrix |
+| Session manager | Owns active simulation sessions, command serialization, event fan-out, persistence hooks. | Commands, simulator | State/events |
+| Repositories | PostgreSQL metadata + artifact-store access, transactions, version queries. | Domain artifacts | Persisted records/URIs/hashes |
+| Export service | `.weave`, JSON bundle, CSV, PNG/SVG, PDF (`Should`). | Artifacts | Files/download refs |
+| Visualization package | Backend-provided render specifications (axis legends, colour maps, camera presets) to keep frontend/backend contracts aligned. | IR/pattern/draft/state | Render spec JSON |
+
+## 4. Module boundaries and dependency rules
+
+```text
+apps/web  ──HTTP/WS──>  apps/api  ──>  packages/*
+                                  ──>  ml/inference (adapter only)
+packages/domain      <- no dependency on other packages (base types/units/errors)
+packages/dsl         -> domain
+packages/compiler    -> domain, dsl
+packages/patterns    -> domain, compiler
+packages/validation  -> domain, compiler, patterns, drafts (read-only)
+packages/drafts      -> domain, compiler, patterns
+packages/simulator   -> domain, drafts
+packages/visualization -> domain, compiler, patterns, drafts, simulator (specs only)
+```
+
+Rules (from SRS §15.3):
+
+- Core packages do not import FastAPI, SQLAlchemy, HTTP, frontend code, or model
+  SDKs. They operate on plain dataclasses/Pydantic models and arrays.
+- The API layer owns orchestration and persistence; core modules never write to
+  the database or artifact store directly.
+- Generators, validators, transformations and loom backends are registered
+  through explicit interfaces.
+- The simulator consumes a compiled draft, never a raw prompt.
+- Inter-module payloads are schema-validated and versioned.
+- The frontend may give immediate visual feedback but never authoritative
+  validation.
+
+### Core interfaces (conceptual)
+
+```python
+class PatternGenerator(Protocol):
+    def supports(self, family: str, variant: str, params: Mapping) -> SupportResult: ...
+    def validate_parameters(self, params: Mapping, repeat: Repeat,
+                            dimensions: Dimensions | None = None) -> list[Diagnostic]: ...
+    def generate(self, params: Mapping, repeat: Repeat,
+                 dimensions: Dimensions | None = None) -> PatternArtifact: ...
+    def describe(self, artifact: PatternArtifact) -> StructureMetadata: ...
+
+class ValidationRule(Protocol):
+    rule_id: str
+    def applies(self, scope: ValidationScope) -> bool: ...
+    def evaluate(self, ctx: ValidationContext) -> list[Finding]: ...
+
+class LoomBackend(Protocol):  # future-facing
+    def profile(self) -> LoomProfile: ...
+    def realize(self, pattern: PatternArtifact, profile: LoomProfile) -> DraftArtifact: ...
+    def verify(self, draft: DraftArtifact, pattern: PatternArtifact) -> DraftVerification: ...
+```
+
+These are design contracts, not application source code.
+
+## 5. Data and artifact architecture
+
+### 5.1 Artifact chain
+
+```text
+DesignRequest (prompt, normalized spec, assumptions)
+  └─ WeaveProgram (DSL source, grammar version, source hash)
+      └─ CompilationArtifact (AST ref, WeaveIR hash, compiler version)
+          └─ PatternArtifact (matrix, dimensions, declared repeat, fundamental repeat, encoding, generator/transform provenance)
+              ├─ ValidationReport (scope=pattern)
+              └─ DraftArtifact (threading, tie-up, treadling, lift plan, profile)
+                  ├─ ValidationReport (scope=draft)
+                  └─ SimulationRun (config, events, final state)
+                      └─ ValidationReport (scope=simulation/final comparison)
+```
+
+`DesignBundle` is a manifest linking the accepted version set and artifact hashes.
+Artifacts are immutable; edits create new versions. See D-04 for the IR/pattern
+split and D-10 for canonical serialization.
+
+### 5.2 Ownership
+
+| Artifact | Owner | Mutability | Version fields |
+|---|---|---|---|
+| DesignRequest/DesignSpec | Language gateway | Immutable revision | schema, model, prompt-template |
+| WeaveProgram | DSL front end / user | Immutable revision | grammar version, source hash |
+| AST | Compiler | Derived, cacheable | parser version, source hash |
+| WeaveIR | Compiler | Immutable | ir_version, compiler_version |
+| PatternArtifact | Pattern engine | Immutable | generator_version, ir_hash, transform history |
+| ValidationReport | Validation engine | Immutable | validator_version, artifact_hash, rule set |
+| DraftArtifact | Draft compiler | Immutable | draft compiler version, pattern_hash, profile version |
+| LoomProfile | Configuration | Versioned | profile_version |
+| SimulationRun/Event | Simulator | Append-only | simulator_version, draft/profile versions |
+| ModelRun | Language gateway | Append-only | model ID, adapter, decoding config, prompt template |
+
+### 5.3 PostgreSQL schema (proposed)
+
+Small relational metadata only; blobs go to the artifact store.
+
+```text
+projects(id, name, created_at, updated_at)
+design_requests(id, project_id, prompt, normalized_spec_json, assumptions_json,
+                clarifications_json, model_run_id, created_at)
+weave_programs(id, project_id, design_request_id, dsl_source, grammar_version,
+               source_hash, created_at)
+compilation_artifacts(id, program_id, ast_uri, ir_uri, ir_hash,
+                      compiler_version, created_at)
+pattern_artifacts(id, compilation_id, matrix_uri, pattern_hash, rows, columns,
+                  repeat_warp, repeat_weft, encoding, generator_version,
+                  transformations_json, created_at)
+validation_reports(id, artifact_hash, scope, status, report_uri, report_hash,
+                   validator_version, created_at)
+weaving_drafts(id, pattern_hash, draft_uri, draft_hash, loom_profile_id,
+               shaft_count, treadle_count, draft_compiler_version, created_at)
+loom_profiles(id, profile_id, version, profile_json, created_at)
+simulation_runs(id, draft_id, status, config_json, final_state_uri,
+                final_matrix_hash, simulator_version, created_at, completed_at)
+simulation_events(id, simulation_id, sequence_number, event_type, pick_index,
+                  payload_uri, created_at, UNIQUE(simulation_id, sequence_number))
+model_runs(id, model_id, model_version, adapter_version, prompt_template_version,
+           decoding_json, input_hash, output_hash, latency_ms, created_at)
+artifact_objects(hash PRIMARY KEY, uri, media_type, size_bytes, created_at)
+```
+
+Notes:
+
+- `artifact_objects` is a content-addressed registry; the same bytes are stored
+  once.
+- `simulation_events` may store small payloads inline; batches/large snapshots go
+  to the artifact store.
+- Foreign keys and hashes are checked when loading a simulation (SRS §13.4).
+- A design edit creates new rows/revisions; accepted versions remain recoverable.
+
+### 5.4 Artifact store interface
+
+```python
+class ArtifactStore(Protocol):
+    def put(self, data: bytes, media_type: str) -> ArtifactRef: ...
+    def get(self, ref: ArtifactRef) -> bytes: ...
+    def exists(self, digest: str) -> bool: ...
+    def delete_unreferenced(self, digest: str) -> None: ...  # maintenance only
+```
+
+R1 implementation: filesystem root with `sha256/xx/yy/<digest>` layout, temp file
++ atomic rename. Later: S3-compatible adapter. The DB stores URI/hash/metadata,
+never assumes a local path.
+
+## 6. API architecture
+
+### 6.1 REST
+
+- Base path `/api/v1/`; JSON only; versioned route prefix (SRS §14.1).
+- Every response carries `X-Request-ID`/`correlation_id`.
+- Pydantic request/response models; max body/array/string sizes.
+- Errors use a stable envelope:
+
+```json
+{
+  "error": {
+    "code": "CAPABILITY_SHORTAGE",
+    "message": "Draft requires 12 shafts; profile allows 8.",
+    "stage": "draft",
+    "details": {"required": 12, "available": 8},
+    "findings": [],
+    "correlation_id": "..."
+  }
+}
+```
+
+- Validation/compile failures return structured findings, not stack traces.
+- Long-running operations (model inference, large pattern/draft, accelerated
+  simulation) return an operation ID and a status endpoint; small deterministic
+  calls may complete synchronously.
+- Proposed endpoints are listed in `workflows.md` §7. They extend the SRS list
+  with retrieval/version/event endpoints (DR-API-006).
+
+### 6.2 WebSocket
+
+- One channel per simulation run: `/api/v1/simulations/{id}/events`.
+- Server sends a snapshot first (or on request after a known sequence), then
+  ordered events.
+- Message envelope includes `simulation_id`, `sequence_number`, `event_type`,
+  `pick_index`, `payload`, `state` (optional snapshot).
+- Client reconnects with `after_sequence`; server replays from event store or
+  sends a fresh snapshot. Duplicate sequence numbers are ignored.
+- Heartbeat/ping and bounded event retention; large event streams may be
+  batched/coalesced but logical order is preserved.
+
+## 7. Deployment topology
+
+R1 modular monolith (SRS §3.3):
+
+```text
+[Browser]
+   | HTTPS
+[Reverse proxy / dev server]
+   |-- static web app
+   |-- /api, /ws --> [FastAPI service]
+                        |-- PostgreSQL
+                        |-- artifact volume (filesystem)
+                        |-- inference adapter --> [local worker | hosted endpoint]
+```
+
+- Docker Compose for local/demo: `web`, `api`, `postgres`, optional `inference`.
+- API can run with one worker for R1 because simulation sessions are in-process
+  (D-13). If multiple workers are required, add a DB-backed session/worker model
+  and sticky routing; do not silently share in-memory sessions.
+- Inference may be a separate process/container or a hosted API; deterministic
+  stages must run without it.
+- No GPU required for compiler/pattern/validation/draft/simulation. Training is
+  an offline workflow outside request-time execution.
+- Reference development environment: Windows 11, i5-11320H, 8 GB RAM, GTX 1650
+  4 GB, CUDA 12.1. The deterministic core runs on CPU; small-model inference uses
+  the GPU when available and falls back to GGUF/CPU. Local training is limited to
+  0.5B–1.5B LoRA/QLoRA; 1.5B–3B QLoRA may use an approved cloud GPU (D-17).
+- Model weights, adapters, datasets and generated artifacts are mounted/stored
+  outside the repository; only configs, manifests and reports are committed.
+- Environment configuration via env vars/secret store; no secrets in images or
+  source.
+
+## 8. Technology stack
+
+| Layer | Choice | Status | Rationale / notes |
+|---|---|---|---|
+| Backend language | Python 3.12 | Proposed (SRS Python) | SRS specifies Python backend. |
+| API framework | FastAPI | SRS (§20.3, Appendix D) | Async HTTP/WebSocket, Pydantic integration. |
+| Data validation | Pydantic v2 | Proposed | Schema-validated inter-module payloads; JSON Schema export. |
+| Parser | Lark (LALR preferred; Earley for spike) | SRS acceptable (§5.4) | Deterministic grammar, source spans; error quality must be evaluated. |
+| Matrix/numeric | NumPy | Proposed | 256×256 workloads are small; vectorized run checks. |
+| ORM/migrations | SQLAlchemy 2 + Alembic | Proposed | PostgreSQL metadata, transactions. |
+| Database | PostgreSQL | SRS (§13.2) | Relational metadata; artifact store separate. |
+| Artifact storage | Filesystem adapter (S3 later) | Proposed (SRS allows) | Replaceable, content-addressed. |
+| Frontend | TypeScript + React + Vite | Proposed (SRS web app; R3F implies React) | Component ecosystem, WebGL integration. |
+| 2D rendering | Canvas 2D | Proposed | 256×256 responsive; simple zoom/pan/highlights. |
+| 3D rendering | Three.js + React Three Fiber | SRS (Appendix D) | Simplified loom/fabric scene. |
+| Client state/data | TanStack Query + Zustand (or equivalent) | Proposed | Server artifacts vs local view state; avoid overengineering. |
+| Testing | pytest, Hypothesis, Playwright, Vitest | Proposed | Unit/property/E2E/visual. |
+| ML | PyTorch, HF Transformers, PEFT/LoRA, Datasets | SRS (Appendix D) | Fine-tuning/adaptation; training offline. |
+| Training efficiency | QLoRA 4-bit (bitsandbytes), gradient checkpointing, `trl` | Proposed (D-17) | Fits the 4 GB local GPU for small models; cloud run for 1.5B–3B. |
+| Inference | HF Transformers or llama.cpp/GGUF behind adapter | Proposed | Model choice open (D-08); 0.5B local, 1.5B 4-bit/GGUF, CPU fallback. |
+| Packaging | uv/pyproject, pnpm, Docker Compose | Proposed | Reproducible environments; SRS only requires documented Python env. |
+| CI | GitHub Actions or equivalent | Proposed | Lint, typecheck, unit, integration, frontend build. |
+
+Parser choice note: LALR(1) is preferred for deterministic, fast parsing; if the
+frozen grammar cannot be factored without conflicts, use Earley during P1 and
+revisit. Do not make the grammar depend on parser-specific ambiguity resolution.
+
+## 9. Security architecture
+
+| Threat | Control |
+|---|---|
+| Malicious DSL / model output | No host-language execution; parser only builds AST; schema/semantic/capability checks; bounded sizes. |
+| Prompt injection / model misuse | Model has no tools, DB, filesystem, shell or simulator control; output is data; no secrets in system prompts. |
+| Oversized payloads/DoS | Request/body/matrix/repeat/event limits; timeouts; rate limits on inference/simulation. |
+| Artifact tampering | Content hashes verified on load; immutable store; DB/foreign-key checks. |
+| Secret leakage | Env/secret manager; redact credentials and unnecessary prompt content from logs. |
+| Unauthorized access | Default local/trusted deployment; if accounts enabled, project/artifact authorization (D-14). |
+| SQL injection | Parameterized queries/ORM; least-privilege DB user. |
+| Dependency risk | Lockfiles, dependency audit, pinned model artifacts/checksums. |
+
+No authentication is assumed for the default R1 demo. That is an explicit
+deployment assumption, not a security claim. Public deployment requires auth,
+TLS, rate limiting and a privacy review.
+
+## 10. Observability and operations
+
+- Structured JSON logs with `correlation_id`, `design_id`, `stage`, `artifact_hash`
+  and error code; no raw secrets or full prompts by default.
+- Metrics: stage success/failure, validation category counts, model latency/error
+  rate, draft capability failures, simulation duration/picks, renderer FPS where
+  measurable.
+- Health endpoints: liveness/readiness; DB/artifact-store checks.
+- Backup: PostgreSQL dump + artifact store snapshot; recovery test reloads an
+  accepted design and re-simulates using recorded versions.
+- Event retention configurable; snapshots allow replay beyond retention.
+
+## 11. Performance and scalability
+
+- Bound matrix/repeat/transform/event sizes; reject oversize work with diagnostics.
+- Pattern/validation use NumPy vectorization; 256×256 is small.
+- Draft grouping uses hashing of column signatures (bit-packed bytes) rather than
+  pairwise comparisons.
+- Simulation is CPU-light; event volume is the main cost. Batch/coalesce events
+  for accelerated mode, keep logical sequence.
+- 2D: Canvas with viewport culling for large matrices.
+- 3D: instancing/LOD, capped visible yarns, textured fabric, render-on-demand;
+  target 30 FPS for a documented reference scene (D-12).
+- Cache compiled/pattern/validation artifacts by hash; never cache across
+  incompatible versions.
+
+## 12. Key risks owned by architecture
+
+| Risk | Architectural response |
+|---|---|
+| IR/matrix ordering | Immutable IR + pattern artifact split (D-04). |
+| Draft unrealizability | Exact signature grouping + capability diagnostics (D-05); reconstruction gate. |
+| Model hallucination | Adapter + schema validation + deterministic DSL emitter option (D-07); no tools. |
+| Simulation state loss | Event-sourced run + snapshots + last-committed-state rule; single-worker R1. |
+| 3D schedule/perf | Simplified geometry/textured fabric + LOD + 2D fallback (D-12). |
+| Domain convention errors | Frozen decision register + golden corpus + expert review before P2/P3. |
+| Scope creep | R1 boundary in requirements; `Should`/`Future` excluded from gates. |
+
+## 13. Repository structure (proposed, adapted from SRS §20.3)
+
+```text
+weave/
+  apps/
+    api/                 # FastAPI app, routes, orchestration, persistence
+    web/                 # React/TS frontend
+  packages/
+    domain/              # units, colours, matrix, yarn, errors, IDs
+    dsl/                 # grammar, lexer_parser, ast, semantic
+    compiler/            # IR, lowering, canonicalization
+    patterns/            # generators, transforms, metrics, registry
+    validation/          # rules, automata, reports, correction (optional, Q-18)
+    drafts/              # threading, tie_up, treadling, loom_mapping
+    simulator/           # state_machine, events, dobby, replay
+    visualization/       # render specs shared with frontend
+  ml/
+    data_generation/
+    datasets/
+    training/
+    evaluation/
+    inference/
+  tests/
+    unit/ golden/ integration/ end_to_end/ performance/ security/
+  docs/
+  plans/
+  deploy/
+    docker-compose.yml
+    migrations/
+```
+
+The repository is currently documentation-only; this tree is the intended
+implementation layout, not generated code.
+
+## 14. What is not decided
+
+See `decisions.md`. Architecture-blocking open items: D-06 grammar, D-08
+model/deployment, D-11 structure definitions, D-15 correction scope. D-07 (SLM
+role), D-09 (thresholds), D-14 (single-user deployment), D-16 (export envelope)
+and D-17 (compute envelope) are proposed working choices; implement them behind
+interfaces until the P0/P6 benchmark and owner review confirm them. None should be
+hard-coded before their phase's decision gate.

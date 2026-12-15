@@ -1,0 +1,225 @@
+# WEAVE — Implementation Roadmap
+
+Status: proposed execution plan for R1. The SRS's 16-week table (§20.2) is
+indicative, not a contractual schedule. This roadmap prioritizes the deterministic
+vertical slice before the SLM and 3D work, consistent with SRS §20.4.
+
+## 1. Guiding sequence
+
+```text
+P0  Domain contract + engineering foundation
+P1  DSL → AST → semantic → canonical IR
+P2  Pattern engine (structures + transformations)
+P3  Validation engine (matrix/repeat/float/symmetry/conflicts)
+P4  Draft generation + loom mapping + reconstruction
+P5  Discrete-event loom simulator + replay
+      ── deterministic vertical slice complete ──
+P6  NL front end + SLM dataset/training/evaluation (parallel with P3–P5 once P1/P2 stable)
+P7  Visualization (2D required; 3D simplified; sync)
+P8  Integration: API, PostgreSQL, artifact store, exports, orchestration
+P9  Hardening: regression, performance, security, acceptance, release candidate
+```
+
+Reordering notes:
+
+- P6 is shown after P5 for clarity, but its dataset/schema/benchmark work can start
+  after P1's DesignSpec/IR contracts are stable. It must not block P2–P5.
+- P7's 2D matrix/draft panels can prototype after P2/P3, but synchronization needs
+  P5 and the API/event contract (part of P8). Build the component library early,
+  integrate late.
+- P8 is not "just wiring": it owns persistence, API contracts, session management
+  and exports, which are R1 requirements. Start its schema/contract work in P1/P5
+  and finish here.
+- P9 is a real phase, not a buffer: acceptance evidence, performance and security
+  cannot be reliably done as an afterthought.
+- P6 is bounded by the measured compute envelope in
+  `../docs/environment-and-training-profile.md` and D-17. Train 0.5B locally first;
+  use a 1.5B QLoRA smoke test or an approved cloud GPU. Do not remove R1 features.
+
+### 1.1 Phase numbering
+
+Plan phases P0–P9 are **not identical** to the SRS §20.1 phase IDs. The mapping is:
+
+| SRS §20.1 phase | Plan phase | Difference |
+|---|---|---|
+| P0 Domain specification | P0 | Same |
+| P1 DSL and compiler | P1 | Same |
+| P2 Pattern engine | P2 | Same |
+| P3 Validation | P3 | Same |
+| P4 Draft generation | P4 | Same |
+| P5 SLM | **P6** | Moved after the deterministic slice |
+| P6 Loom simulator | **P5** | Moved before SLM/visualization |
+| P7 Visualization | P7 | Same |
+| P8 Integration | P8 | Same |
+| — (final regression/performance/documentation) | **P9** | Split from SRS P8 into a dedicated hardening phase |
+
+Whenever a document cites a phase, it uses plan numbering unless it explicitly says
+"SRS Pn". This avoids reading "P5" as the SRS SLM phase when the plan means the
+simulator.
+
+## 2. Phase dependency graph
+
+```mermaid
+flowchart LR
+  P0[P0 Domain/foundation] --> P1[P1 DSL/compiler/IR]
+  P1 --> P2[P2 Patterns]
+  P2 --> P3[P3 Validation]
+  P3 --> P4[P4 Drafts]
+  P4 --> P5[P5 Simulator]
+  P1 -.-> P6[P6 NL/SLM]
+  P2 -.-> P6
+  P3 -.-> P7[P7 Visualization]
+  P5 --> P7
+  P5 --> P8[P8 Integration/API/persistence]
+  P6 --> P8
+  P7 --> P8
+  P2 -.-> P8
+  P8 --> P9[P9 Hardening/acceptance]
+  P9 --> R1[R1 release candidate]
+```
+
+Solid arrows are hard dependencies; dotted arrows are early-start/parallel
+information dependencies.
+
+## 3. Milestones
+
+| Milestone | Exit condition | Phases |
+|---|---|---|
+| M0 — Domain contract | Coordinate/float/repeat/draft/DSL decisions recorded; golden examples reviewed; repo/CI builds | P0 |
+| M1 — Compiler | Valid golden DSL compiles to canonical IR; invalid programs diagnose with spans; hash stable | P1 |
+| M2 — Pattern engine | Every frozen R1 structure has golden matrix/repeat/float metadata | P2 |
+| M3 — Validation | Positive/negative corpus passes, including cyclic float and symmetry | P3 |
+| M4 — Executable draft | Draft reconstructs source matrix; capability failures diagnosed | P4 |
+| M5 — Simulation backend | Valid draft executes to completion; final matrix matches; illegal transitions fault safely | P5 |
+| M5.5 — Deterministic vertical slice | Manual twill DesignSpec → DSL → IR → matrix → draft → simulation → equality, no SLM/3D | P1–P5 |
+| M6 — NL-to-DSL | Held-out evaluation meets approved thresholds; containment verified | P6 |
+| M7 — Interactive demo | 2D/3D synchronized visualization; pause/step/reconnect | P7 |
+| M8 — Integrated R1 | API/DB/artifact/exports end-to-end; reload/reproduce; recovery | P8 |
+| M9 — R1 release candidate | A1–A8 + G9/G10 evidence; benchmarks/security/docs complete | P9 |
+
+The SRS's M4 (NL-to-DSL) is deliberately later than the deterministic slice; this
+reduces the risk of building a model pipeline on unstable contracts.
+
+## 4. Horizontal workstreams
+
+| Workstream | Phases | Notes |
+|---|---|---|
+| Domain/golden data | P0, P2, P3, P9 | Domain reviewer required; golden data grows with each structure/rule. |
+| Deterministic core | P1–P5 | Critical path; keep pure/testable. |
+| ML/data | P6 (spike in P0) | Offline training; no request-time dependency for deterministic stages. |
+| Frontend | P7 (prototype earlier) | 2D first, 3D simplified; sync after P5. |
+| Persistence/API | P1/P5 contracts, P8 implementation | Artifact schemas/hashes must be stable before tables/endpoints freeze. |
+| Testing/quality | Every phase, P9 consolidation | Golden/property/negative tests accumulate; do not defer. |
+| Docs/decisions | Every phase | Update decision register and progress. |
+
+## 5. Requirement coverage map
+
+| Requirement group | Phases |
+|---|---|
+| FR-NLP, DR-NLP | P6 |
+| FR-DSL, DR-DSL | P1 |
+| FR-IR, DR-IR | P1 (pattern linkage in P2) |
+| FR-PAT, DR-PAT | P2 |
+| FR-VAL, DR-VAL | P3 |
+| FR-COR, DR-COR | Optional pending Q-18; owner waiver or implementation (D-15) |
+| FR-DRF, DR-DRF | P4 |
+| FR-SIM, DR-SIM | P5 |
+| FR-VIZ, DR-VIZ | P7 |
+| FR-DAT, DR-DAT | P8 |
+| FR-EXP, DR-EXP | P8/P9 |
+| DR-API, DR-SEC, DR-OBS | P8/P9 |
+| NFR-PERF | P9 (benchmarks throughout) |
+| NFR-RELIABILITY/MAINTAINABILITY/PORTABILITY | Every phase, P9 verification |
+| A1–A8 | P1–P7 exit + P9 evidence |
+| G9/G10 | P8/P9 |
+
+## 6. Decision gates
+
+| Gate | Decisions | Must be resolved before |
+|---|---|---|
+| DG0 — Domain conventions | D-01, D-02, D-03, D-05, D-11, Q-01/Q-02/Q-03/Q-04/Q-09/Q-13/Q-18 | P1 golden data/P2 structures/P3 rules/P4 drafting and correction scope |
+| DG1 — Grammar | D-06, D-10, Q-08/Q-14/Q-15 | P1 parser freeze/P6 dataset |
+| DG2 — IR boundary | D-04 | P1 IR schema/P8 persistence/API |
+| DG3 — Model | D-07, D-08, D-09, D-17, Q-05/Q-06/Q-19 | P6 training/evaluation gate |
+| DG4 — Runtime/deployment | D-09 (A7 threshold), D-12, D-13, D-14, D-16, Q-07/Q-11/Q-12/Q-16/Q-17 | P7 2D/3D acceptance/P8 API/deployment/export freeze |
+| DG5 — Release thresholds | D-09 final owner/domain sign-off, D-17 evidence | P9 acceptance |
+
+If a gate is unresolved, implement the stable interface and mark the affected task
+**Blocked** or **Provisional**; do not silently pick a convention.
+
+## 7. Indicative schedule
+
+This is a planning aid, not a commitment. It assumes a small team and a narrow R1
+structure set.
+
+| Weeks | Focus | Milestone |
+|---|---|---|
+| 1–2 | P0 domain/decisions, golden examples, repo/CI; model feasibility spike starts | M0 |
+| 3–4 | P1 parser/semantic/IR + canonicalization | M1 |
+| 3–5 | P6 dataset schema/generation design in parallel (not training yet) | — |
+| 5–6 | P2 plain/twill/basket/satin + transforms + golden | M2 |
+| 7–8 | P3 validation | M3 |
+| 9–10 | P4 draft/mapping | M4 |
+| 11–12 | P5 simulator | M5/M5.5 |
+| 7–13 | P6 model training/eval/integration (parallel) | M6 |
+| 13–14 | P7 2D/3D + sync | M7 |
+| 15 | P8 API/DB/artifacts/exports | M8 |
+| 16 | P9 regression/performance/security/acceptance | M9 |
+
+Risk: the SLM and 3D can consume more than their windows. Protect the
+deterministic slice; reduce structure breadth or defer `Should` features before
+weakening validation. P6 starts with a 0.5B local LoRA run; a 1.5B QLoRA smoke test
+decides whether to use an approved cloud GPU. The deterministic DSL emitter is the
+reliability path, not a reason to skip model evaluation (D-07/D-17/Q-19).
+
+## 8. Vertical slice definition (M5.5)
+
+The first demonstrable end-to-end result must be a single manually supplied twill
+DesignSpec:
+
+1. Compile a twill DSL to IR.
+2. Generate a known matrix (e.g., 2/2 twill 4×4/8×8).
+3. Validate float/repeat (no violations for a valid case).
+4. Generate threading/tie-up/treadling/lift plan for a small dobby profile.
+5. Reconstruct the matrix from the draft and assert equality.
+6. Simulate all picks; assert final matrix equality and ordered events.
+7. Re-run with the same versions/options; assert identical hashes (excluding
+   timestamps).
+
+No SLM, no 3D, no PostgreSQL requirement for this slice (in-memory artifacts are
+acceptable for the spike, but the artifact contracts must match the planned
+schemas). This proves the core before integration.
+
+## 9. Work that can run in parallel
+
+- P6 dataset/schema/eval harness can start after P1's DesignSpec and IR contracts
+  are stable; model training can run while P3–P5 are being implemented.
+- P7 2D component development can start after P2/P3 artifact shapes are stable;
+  3D geometry can be prototyped independently, but synchronization waits for P5.
+- P8 database schema/migrations can be drafted once artifact schemas are stable;
+  final routes wait for P5/P6/P7 outputs.
+- Documentation/golden corpus grow continuously; do not leave them to P9.
+
+## 10. Integration checkpoints
+
+| Checkpoint | Checks |
+|---|---|
+| CP1 (after P1) | DSL→IR hash stable; invalid diagnostics; schema versions agreed. |
+| CP2 (after P3) | IR→pattern→validation artifact chain consistent; golden corpus green. |
+| CP3 (after P5) | Draft→simulation reconstruction/final equality; deterministic replay. |
+| CP4 (after P6) | DesignSpec→DSL→IR path; model containment/negative tests; thresholds. |
+| CP5 (after P7) | UI state sync, reconnect, 2D/3D fallback; no frontend authority. |
+| CP6 (after P8) | API/DB/artifact/export/reload E2E; recovery. |
+| CP7 (P9) | A1–A8/G9/G10 evidence; performance/security; release checklist. |
+
+## 11. Release criteria summary
+
+R1 is releasable only when:
+
+- A1–A8 are evidenced; G9/G10 derived gates pass.
+- The deterministic vertical slice and integrated E2E scenarios pass.
+- Artifacts reload/reproduce under recorded versions.
+- No known **Open** decision invalidates a shipped claim.
+- Known limitations (textile conventions, non-physical 3D, supported structures)
+  are documented.
+- `docs/progress.md` reflects the actual state and evidence.

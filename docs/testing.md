@@ -1,0 +1,307 @@
+# WEAVE — Testing and Validation Strategy
+
+Derived from SRS §17–18 and the acceptance gates in `requirements.md`. Tests are
+the evidence that WEAVE's deterministic claims hold; a passing happy path is not
+sufficient. Textile expected values require domain review before they are treated
+as authoritative.
+
+## 1. Test levels
+
+| Level | Scope | Evidence |
+|---|---|---|
+| Unit | Parser rules, semantic checks, generators, DFA, matrix ops, draft grouping, state transitions | Automated test results |
+| Component | NLP schema pipeline, compiler, draft generator, simulator | Component reports |
+| Integration | IR → pattern → validation → draft → simulator; API + DB + artifact store | Artifact consistency checks |
+| End-to-end | Prompt/manual spec → final simulated fabric | Reproducible scenario runs |
+| Regression | Golden matrices, drafts, execution traces | Versioned golden comparison |
+| Property-based | Invariants over generated inputs | Hypothesis reports/counterexamples |
+| Metamorphic | Predictable relationships under transformations | Metamorphic assertions |
+| Negative | Malformed/invalid/unsupported inputs | Structured diagnostics |
+| Performance | Representative workloads | Benchmark report |
+| Model evaluation | Held-out prompt/spec dataset | Metrics/error analysis |
+| Security | Untrusted input/model isolation | Security test report |
+| Visual | 2D/3D rendering and synchronization | Playwright/visual review |
+
+## 2. Test environment
+
+The reference development environment is documented in
+`environment-and-training-profile.md` (Windows 11, i5-11320H, 8 GB RAM, GTX 1650
+4 GB, Python 3.12, CUDA 12.1). Record the exact versions for every performance or
+model run:
+
+- OS/CPU/RAM/Python version; PostgreSQL version; artifact storage type.
+- Browser/version/GPU/driver/display resolution for frontend tests.
+- Model, quantization, adapter, inference mode, peak VRAM/RAM and latency for
+  model tests.
+- Fixed seeds for synthetic/property tests; deterministic fixtures for golden
+  data.
+- No network access for deterministic core tests; model tests use a fake adapter
+  or a pinned local model.
+
+Performance numbers without this record are not acceptance evidence (SRS §15.1).
+A cloud-trained adapter may be evaluated locally, but the training hardware/config
+must also be reported.
+
+## 3. Golden corpus
+
+A version-controlled corpus under `tests/golden/` (implementation phase) contains
+canonical examples for every frozen R1 structure and artifact:
+
+```text
+golden/
+  dsl/            # valid and invalid programs, expected diagnostics
+  ast/            # representative AST snapshots (or structural assertions)
+  ir/             # canonical IR bytes/hash
+  patterns/       # matrix, repeat, float metrics, generator metadata
+  validations/    # positive/negative reports, cyclic boundary cases
+  drafts/         # threading/tie-up/treadling/lift plan, reconstruction
+  simulations/    # event traces (logical), final matrix/hash
+  exports/        # DSL/JSON/CSV/PNG/SVG manifests
+```
+
+Each golden record includes:
+
+- provenance note and textile convention/reference;
+- generator/compiler/validator/simulator version;
+- expected hash and, where practical, the canonical payload;
+- expected float metrics and validation status;
+- known limitations/assumptions.
+
+Golden updates are explicit, reviewed changes. Do not auto-regenerate expected
+outputs to make a failing test pass; investigate whether the behavior or the
+expectation is wrong.
+
+### Required structure coverage
+
+- Plain 2×2 and an expanded repeat.
+- Basket 2/2 (bounded definition).
+- Twill 2/1, 2/2, 3/1 (and any additional frozen variants).
+- Satin/sateen bounded variants (e.g., 5-end move 2, 8-end move 3) after domain
+  review.
+- Diamond and herringbone derivation examples.
+- Broken twill only if implemented (`Should`).
+- Negative: unknown structure, incompatible repeat, invalid parameter.
+
+Each structure's golden matrix must be reviewed by someone with weaving knowledge.
+Until then, tests verify internal consistency, not textile correctness.
+
+## 4. Property-based testing
+
+Use Hypothesis (or equivalent) for invariants over generated matrices/parameters:
+
+1. Generated matrix dimensions match declared dimensions.
+2. Repeat tiling preserves the base pattern at every tile.
+3. Mirror twice restores the original matrix.
+4. Rotate four quarter-turns restores the original (where dimensions/convention
+   permit).
+5. A reconstructed draft equals the source pattern when mapping succeeds.
+6. A completed simulation matrix equals the compiled draft's expected matrix.
+7. Illegal state transitions never commit a partial row: before beat-up no row is
+   added; after beat-up only the whole already-committed row remains.
+8. Canonical serialization/hash is stable for identical payloads.
+9. Float validator: a run of `K` passes, `K+1` fails; cyclic/infinite edge cases
+   do not produce false positives.
+10. Symmetry validator agrees with a direct transformed-matrix comparison.
+11. Draft shaft count equals the number of distinct column signatures (plus
+    heddle-capacity splits), for the R1 model.
+12. Treadle count equals the number of distinct lift sets (R1 one-treadle model).
+
+Keep generators bounded; property tests must not create unbounded 256×256 matrices
+by default. Use a small-size strategy plus targeted large tests.
+
+## 5. Metamorphic testing
+
+Check predictable relationships:
+
+- Reversing twill direction produces the mirrored/direction-reversed expected
+  structure, not an unrelated matrix.
+- Mirroring a symmetric structure returns the same matrix.
+- Tiling a base unit repeats the pattern and preserves float metrics at seams
+  according to the selected boundary mode.
+- Changing only yarn colours does not change interlacement topology.
+- Rotating and transposing with axis metadata updated preserves the reconstructed
+  topology under the documented convention.
+- A draft realization and its direct lift plan reconstruct the same matrix.
+- A simulation replay with the same versions/options produces the same final
+  matrix/hash.
+
+## 6. Negative and boundary testing
+
+### DSL/compiler
+
+- Malformed tokens, missing braces, duplicate declarations.
+- Unknown/unsupported grammar major version.
+- Unknown structure/parameter/field; silently ignored fields are a bug.
+- Wrong types (string where integer required), invalid units, unitless density.
+- Negative/zero/oversized repeat; NaN/infinity if representable.
+- Unresolved colour/loom profile; conflicting constraints.
+- Unsupported optional metadata warning vs execution-affecting error.
+
+### Pattern/validation
+
+- Repeat not tileable; declared repeat smaller than fundamental.
+- Float exactly at limit; float over limit; cyclic boundary run.
+- Warp-only and weft-only violations; different limits.
+- Symmetry mismatch for each mode; odd/even dimensions.
+- Unknown structure/variant; incompatible transform.
+- Shaft/treadle shortage; heddle/reed limit if configured.
+- Draft reference to nonexistent shaft/treadle; missing threading; duplicate end.
+- Reconstructed matrix mismatch blocks simulation.
+- Inconclusive conflict detection is not reported as valid.
+
+### Simulation/API
+
+- Command in wrong phase; step after completion; pause/resume races.
+- Missing/corrupted draft; hash mismatch; profile version mismatch.
+- Event replay duplicates; reconnect after retention; malformed sequence.
+- Oversized request/body; unauthorized access if auth enabled.
+- Model invalid JSON, invalid enum, invented DSL, timeout, repair exhaustion.
+
+## 7. Model evaluation
+
+Use a held-out, human-authored set plus grouped synthetic splits (SRS §6.7–6.9).
+Group splits by underlying pattern specification/template to prevent paraphrase
+leakage.
+
+| Metric | Definition | Gate (D-09, proposed) |
+|---|---|---|
+| DesignSpec schema validity | Output parses against the versioned schema | ≥ 95% on supported held-out prompts |
+| Slot precision/recall/F1 | Structure, repeat, colour, material, constraints | Report overall/by class; no separate hard gate |
+| Exact spec match | Normalized DesignSpec fields exact on held-out examples | ≥ 85% |
+| DSL syntax validity | Generated programs accepted by parser | 100% deterministic emitter; ≥ 95% model-authored |
+| Semantic validity | Pass semantic checks | Same as syntax |
+| End-to-end compile success | Produces valid IR | ≥ 90% on supported requests |
+| Unsupported hallucination rate | Unsupported structures/params introduced | 0 accepted as supported (hard fail) |
+| Clarification precision | Requests judged necessary | ≥ 80%; recall reported |
+| Latency | Prompt → validated DSL on defined hardware | p95 ≤ 15 s (1.5B 4-bit), ≤ 8 s (0.5B), one repair; report model/quantization/hardware |
+
+Also required:
+
+- Error analysis by structure/parameter/ambiguity class.
+- Held-out prompts not used in training or template generation.
+- Dataset version, generation script, model/adapter version and decoding config
+  recorded for reproducibility.
+- Training config, seed, dataset hash, peak VRAM/RAM, hardware and training time
+  recorded; a short smoke run precedes the full run.
+- Dataset target: 2,500–5,000 synthetic, 300–600 human-reviewed and 150–300
+  held-out human-authored prompts (D-17); report actual counts.
+- A no-model baseline (deterministic/few-shot) for comparison.
+- No quality threshold is lowered to fit the local GPU; if the local adapter
+  misses the gate, use cloud compute/improve data or keep the fallback without
+  claiming the model gate passed.
+
+## 8. End-to-end acceptance scenarios
+
+From SRS §17.6, with concrete evidence:
+
+| Scenario | Expected result | Evidence |
+|---|---|---|
+| Valid plain weave request | DSL, IR, matrix, draft, simulation succeed; final matrix matches | E2E run + hashes |
+| Valid twill request | Correct progression/repeat; draft maps to dobby profile | Golden + E2E |
+| Excessive float request | Validator identifies exact run, status invalid | Validation report |
+| Ambiguous request | Clarification or explicit approved assumption | DesignSpec provenance |
+| Unsupported weave | Unsupported capability; no fabricated valid program | API error |
+| Incompatible loom profile | Draft fails with shaft/treadle diagnostic | Capability report |
+| Illegal simulation transition | Fault; no partial row (before beat-up: no new row; after beat-up: whole committed row remains, cycle incomplete) | Event/state diff |
+| Corrected pattern (`Should`) | Candidate passes hard constraints and is recompiled/revalidated | Correction report |
+
+Add R1 integration scenarios:
+
+- Reload an accepted design and re-simulate with recorded versions; hashes match.
+- Export `.weave`/JSON; re-import DSL and reproduce the IR/pattern.
+- 2D/3D views show the same phase/pick as the backend; reconnect mid-run.
+- Browser without WebGL still inspects matrix/draft/validation.
+
+## 9. Performance testing
+
+Benchmark against NFR-PERF-01..08 on the recorded reference environment:
+
+| ID | Workload | Target |
+|---|---|---|
+| PERF-01 | Parse/semantic ≤ 10 KB DSL | ≤ 500 ms |
+| PERF-02 | Pattern ≤ 64×64 repeat | ≤ 1 s |
+| PERF-03 | Validation ≤ 256×256 | ≤ 2 s |
+| PERF-04 | Draft within configured bound | ≤ 5 s |
+| PERF-05 | Simulation ≥ 100 picks step mode + accelerated | functional + timing |
+| PERF-06 | 2D 256×256 responsiveness | defined interaction threshold |
+| PERF-07 | 3D reference scene | 30 FPS target, documented scene |
+| PERF-08 | Model inference | reported separately |
+
+Also test worst-case configured limits, event volume, reconnect replay, and
+artifact load/save. Record medians/p95 and hardware; a single fast run is not a
+benchmark.
+
+## 10. Security and isolation testing
+
+- DSL parser receives shell/code/template/path-like content; no execution/I/O.
+- Model output contains invalid JSON, extra fields, giant payloads, prompt
+  injection; rejected/contained, no tool access.
+- Request/body/matrix/repeat/event limits enforced.
+- SQL injection attempts via IDs/names; ORM/parameterization holds.
+- Artifact hash mismatch/tampering detected; corrupted artifacts refused.
+- Rate limits on inference/simulation (if exposed).
+- Secrets absent from logs/errors/exports.
+- If auth enabled: project/artifact authorization boundaries tested.
+
+## 11. Visual and synchronization testing
+
+- 2D matrix/draft: deterministic screenshots for fixed data/viewport; pixel
+  tolerance documented; validation highlights at correct coordinates.
+- 3D: deterministic camera/scene fixture; screenshot comparison tolerant to GPU
+  variation, plus state assertions (phase, pick, shaft positions).
+- Sync: compare UI-displayed phase/pick to backend state after each event; pause/
+  step/resume; reconnect.
+- Accessibility: keyboard operation, text/symbol status, non-WebGL fallback,
+  colour-independent validation cues.
+- Performance: frame-rate sampling on the reference scene; document degradation.
+
+WebGL screenshot tests can be flaky. Prefer state/DOM assertions for correctness
+and screenshots for regression evidence, not as the sole acceptance criterion.
+
+## 12. Reliability/recovery testing
+
+- Failed model call leaves existing design/artifacts unchanged.
+- Failed compile creates no draft.
+- Failed validation is never reported as success.
+- Simulator fault preserves last committed state; no partial pick.
+- Process restart: reload persisted run/events or mark interrupted; replay from
+  snapshot; do not claim completion.
+- Backup/restore: restore DB + artifact store; reload accepted design; re-simulate
+  with recorded versions; compare hashes.
+- Concurrent commands to one simulation are serialized and deterministic.
+
+## 13. CI and definition of test completion
+
+Proposed CI stages:
+
+1. Lint/format/typecheck (backend + frontend).
+2. Unit + property tests (fast, no external services).
+3. Golden/regression tests.
+4. Integration tests with PostgreSQL/artifact store (containerized).
+5. Frontend build + unit + Playwright smoke/visual (where available).
+6. Optional model evaluation job (pinned model/adapter, not on every commit by
+   default).
+7. Performance/security jobs on a schedule or release branch.
+
+A phase is not complete until its required tests pass and the results are linked
+from `progress.md`/the phase plan. A test that cannot run in CI must have a
+documented manual procedure and evidence.
+
+## 14. Traceability to acceptance gates
+
+| Gate | Tests |
+|---|---|
+| A1 Language | Model evaluation, schema/negative, E2E prompts |
+| A2 Compiler | Grammar/golden IR/negative diagnostics |
+| A3 Pattern | Golden matrices, property/metamorphic, reproducibility |
+| A4 Validation | Positive/negative corpus, cyclic float, symmetry/repeat/conflict |
+| A5 Draft | Reconstruction, capability, shaft/treadle limits |
+| A6 Simulator | State machine, illegal transitions, completion/final matrix, replay |
+| A7 Visualization | UI/visual, state sync, accessibility, performance |
+| A8 Reproducibility | Hash stability, reload/re-simulate, version recording |
+| G9 Integration/data | API/DB/artifact/export E2E, recovery |
+| G10 Quality/ops | Performance, security, docs/release checklist |
+
+If a gate's criterion is numeric and still **Open** (D-09), the test reports the
+measured value and the phase remains conditionally complete; release cannot claim
+the gate until the threshold is approved.
