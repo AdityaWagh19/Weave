@@ -1,0 +1,62 @@
+// WEAVE grammar v1.0 (frozen by D-06).
+//
+// Lexical contract: lowercase keywords, // and /* */ comments, strict
+// unknown-field rejection in the semantic layer. The grammar accepts generic
+// `field: value` members so unknown names can produce a semantic diagnostic
+// with a source span instead of a generic syntax error.
+
+start: program
+
+program: "weave" STRING "version" STRING "{" declaration* "}"
+
+declaration: yarn_decl
+           | structure_decl
+           | constraints_decl
+           | transform_decl
+           | loom_decl
+           | metadata_decl
+
+yarn_decl: "yarn" YARN_SYSTEM "{" field* "}"
+YARN_SYSTEM: "warp" | "weft"
+
+structure_decl: "structure" IDENT "{" field* "}"
+constraints_decl: "constraints" "{" field* "}"
+transform_decl: "transform" "{" transform_op* "}"
+loom_decl: "loom" "dobby" "{" field* "}"
+metadata_decl: "metadata" "{" field* "}"
+
+transform_op: IDENT [":" value] [";"]
+
+field: IDENT ":" value [";"]
+
+value: STRING
+     | DIMENSION
+     | QUANTITY
+     | DECIMAL
+     | INTEGER
+     | BOOLEAN
+     | HEX
+     | IDENT
+     | list
+     | map
+
+list: "[" [value ("," value)*] "]"
+map: "{" [map_entry ("," map_entry)*] "}"
+map_entry: IDENT ":" value
+
+BOOLEAN.2: "true" | "false"
+STRING: /"([^"\\]|\\.)*"/
+DIMENSION: /[0-9]+x[0-9]+/
+QUANTITY: /[0-9]+[ \t]*(ends_per_cm|picks_per_cm|ends_per_inch|picks_per_inch|crossings|mm|cm|in|m)\b/
+DECIMAL: /[0-9]+\.[0-9]+/
+INTEGER: /[0-9]+/
+HEX: /#[0-9A-Fa-f]{6}/
+IDENT: /[A-Za-z_][A-Za-z0-9_]*/
+
+LINE_COMMENT: /\/\/[^\n]*/
+BLOCK_COMMENT: /\/\*[\s\S]*?\*\//
+WS: /[ \t\r\n]+/
+
+%ignore LINE_COMMENT
+%ignore BLOCK_COMMENT
+%ignore WS

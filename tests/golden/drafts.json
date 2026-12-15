@@ -1,0 +1,23 @@
+{
+  "id": "twill-2-2-4x4-draft",
+  "source_structure": "twill-2-2-4x4",
+  "conventions": {
+    "matrix": "rows=picks, columns=ends, 1=warp over weft",
+    "threading": "1-based shaft index per warp end",
+    "treadling": "1-based treadle index per pick",
+    "tie_up": "1-based treadle to 1-based shafts",
+    "lift_plan": "1-based shafts raised per pick"
+  },
+  "threading": [1, 2, 3, 4],
+  "lift_plan": [[1, 2], [2, 3], [3, 4], [4, 1]],
+  "tie_up": {
+    "1": [1, 2],
+    "2": [2, 3],
+    "3": [3, 4],
+    "4": [4, 1]
+  },
+  "treadling": [1, 2, 3, 4],
+  "expected_matrix": ["1100", "0110", "0011", "1001"],
+  "provenance": "D-05 signature grouping: distinct column signatures in first-occurrence order",
+  "provisional": true
+}

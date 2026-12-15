@@ -1,0 +1,146 @@
+"""Stable diagnostic and validation contracts (P0)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import StrEnum
+
+
+class Severity(StrEnum):
+    ERROR = "error"
+    WARNING = "warning"
+    INFO = "info"
+
+
+class Stage(StrEnum):
+    LEXICAL = "lexical"
+    SYNTAX = "syntax"
+    TYPE = "type"
+    SEMANTIC = "semantic"
+    CONFLICT = "conflict"
+    CAPABILITY = "capability"
+    VERSION = "version"
+    RUNTIME = "runtime"
+
+
+class ValidationStatus(StrEnum):
+    VALID = "valid"
+    INVALID = "invalid"
+    INCONCLUSIVE = "inconclusive"
+
+
+class ErrorCode(StrEnum):
+    DSL_LEXICAL_INVALID_CHARACTER = "DSL_LEXICAL_INVALID_CHARACTER"
+    DSL_LEXICAL_MALFORMED_NUMBER = "DSL_LEXICAL_MALFORMED_NUMBER"
+    DSL_LEXICAL_MALFORMED_DIMENSION = "DSL_LEXICAL_MALFORMED_DIMENSION"
+    DSL_SYNTAX_UNEXPECTED_TOKEN = "DSL_SYNTAX_UNEXPECTED_TOKEN"
+    DSL_TYPE_EXPECTED_INTEGER = "DSL_TYPE_EXPECTED_INTEGER"
+    DSL_TYPE_EXPECTED_BOOLEAN = "DSL_TYPE_EXPECTED_BOOLEAN"
+    DSL_TYPE_EXPECTED_DIMENSION = "DSL_TYPE_EXPECTED_DIMENSION"
+    DSL_TYPE_EXPECTED_QUANTITY = "DSL_TYPE_EXPECTED_QUANTITY"
+    DSL_TYPE_EXPECTED_IDENTIFIER = "DSL_TYPE_EXPECTED_IDENTIFIER"
+    DSL_SEMANTIC_UNKNOWN_FIELD = "DSL_SEMANTIC_UNKNOWN_FIELD"
+    DSL_SEMANTIC_UNKNOWN_STRUCTURE = "DSL_SEMANTIC_UNKNOWN_STRUCTURE"
+    DSL_SEMANTIC_UNKNOWN_TRANSFORM = "DSL_SEMANTIC_UNKNOWN_TRANSFORM"
+    DSL_SEMANTIC_DUPLICATE_DECLARATION = "DSL_SEMANTIC_DUPLICATE_DECLARATION"
+    DSL_SEMANTIC_DUPLICATE_FIELD = "DSL_SEMANTIC_DUPLICATE_FIELD"
+    DSL_SEMANTIC_MISSING_DECLARATION = "DSL_SEMANTIC_MISSING_DECLARATION"
+    DSL_SEMANTIC_INVALID_REPEAT = "DSL_SEMANTIC_INVALID_REPEAT"
+    DSL_SEMANTIC_INVALID_VALUE = "DSL_SEMANTIC_INVALID_VALUE"
+    DSL_CONFLICT_CONSTRAINTS = "DSL_CONFLICT_CONSTRAINTS"
+    DSL_CAPABILITY_SHAFTS = "DSL_CAPABILITY_SHAFTS"
+    DSL_CAPABILITY_TREADLES = "DSL_CAPABILITY_TREADLES"
+    DSL_VERSION_UNSUPPORTED = "DSL_VERSION_UNSUPPORTED"
+    ARTIFACT_HASH_MISMATCH = "ARTIFACT_HASH_MISMATCH"
+    ARTIFACT_SCHEMA_UNSUPPORTED = "ARTIFACT_SCHEMA_UNSUPPORTED"
+
+
+@dataclass(frozen=True, slots=True)
+class Position:
+    """One-based line/column; zero-based byte offset."""
+
+    line: int
+    column: int
+    offset: int
+
+
+@dataclass(frozen=True, slots=True)
+class Span:
+    start: Position
+    end: Position
+
+
+@dataclass(frozen=True, slots=True)
+class Diagnostic:
+    code: ErrorCode
+    severity: Severity
+    message: str
+    stage: Stage
+    span: Span | None = None
+    expected: tuple[str, ...] = ()
+    actual: str | None = None
+    artifact_hash: str | None = None
+
+    def sort_key(self) -> tuple[int, int, str]:
+        if self.span is None:
+            return (1 << 30, 1 << 30, self.code.value)
+        return (self.span.start.offset, self.span.end.offset, self.code.value)
+
+    def to_dict(self) -> dict[str, object]:
+        document: dict[str, object] = {
+            "code": self.code.value,
+            "severity": self.severity.value,
+            "message": self.message,
+            "stage": self.stage.value,
+            "expected": list(self.expected),
+            "actual": self.actual,
+            "artifact_hash": self.artifact_hash,
+        }
+        if self.span is not None:
+            document["span"] = {
+                "start": {
+                    "line": self.span.start.line,
+                    "column": self.span.start.column,
+                    "offset": self.span.start.offset,
+                },
+                "end": {
+                    "line": self.span.end.line,
+                    "column": self.span.end.column,
+                    "offset": self.span.end.offset,
+                },
+            }
+        else:
+            document["span"] = None
+        return document
+
+
+@dataclass(frozen=True, slots=True)
+class DiagnosticReport:
+    status: ValidationStatus
+    diagnostics: tuple[Diagnostic, ...] = ()
+    scope: str = "dsl"
+
+    def __post_init__(self) -> None:
+        ordered = tuple(sorted(self.diagnostics, key=Diagnostic.sort_key))
+        object.__setattr__(self, "diagnostics", ordered)
+
+    @property
+    def ok(self) -> bool:
+        return self.status == ValidationStatus.VALID and not any(
+            diagnostic.severity == Severity.ERROR for diagnostic in self.diagnostics
+        )
+
+    @property
+    def errors(self) -> tuple[Diagnostic, ...]:
+        return tuple(
+            diagnostic
+            for diagnostic in self.diagnostics
+            if diagnostic.severity == Severity.ERROR
+        )
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "scope": self.scope,
+            "status": self.status.value,
+            "diagnostics": [diagnostic.to_dict() for diagnostic in self.diagnostics],
+        }

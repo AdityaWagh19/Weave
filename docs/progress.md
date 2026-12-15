@@ -3,7 +3,8 @@
 Living status tracker. Update after each task/phase with evidence links. Status
 values: `Not started`, `In progress`, `Blocked`, `Done`, `Deferred`.
 
-Last updated: 2026-12-15 (decision register confirmed; implementation not started).
+Last updated: 2026-12-15 (P0 deterministic foundation implemented; model spike and
+domain review outstanding).
 
 ## 1. Current state
 
@@ -14,9 +15,10 @@ Last updated: 2026-12-15 (decision register confirmed; implementation not starte
 | Implementation plans | Done | Ten phase plans and roadmap. |
 | Decision register | Done | All 17 decisions confirmed by the project owner on 2026-12-15; Q-01..Q-19 resolved. |
 | Environment capability profile | Done | `environment-and-training-profile.md`; measured 8 GB RAM / GTX 1650 4 GB; local-only training confirmed. |
-| Application implementation | Not started | P0 is the entry point. |
+| Application implementation | In progress | P0 domain contract, golden corpus, artifact contract, parser and semantic checks implemented. |
 | Domain expert review | Not started | Required before textile formulas/golden data are claimed as validated; not an open decision. |
-| Repository/CI scaffold | In progress | Documentation repository initialized and pushed to GitHub (`main`); application scaffold/CI not started. |
+| Repository/CI scaffold | Done | Python workspace, `apps/web` shell, docs validator and GitHub Actions CI. |
+| Local model feasibility spike | Not started | P0 T0.8; local-only (D-17). |
 
 ## 2. Phase status
 
@@ -26,14 +28,14 @@ In particular, plan P5 is the simulator and plan P6 is the SLM; see
 
 | Phase | Status | Evidence | Blocker |
 |---|---|---|---|
-| P0 — Domain contract & foundation | Not started | — | Application scaffold; domain-review evidence for D-11. |
+| P0 — Domain contract & foundation | In progress | [`p0-foundation.md`](p0-foundation.md), [`parser-spike.md`](parser-spike.md), `tests/domain`, `tests/dsl`, `tests/golden` | Model spike; domain-review evidence for D-11. |
 | P1 — DSL, compiler & IR | Not started | — | P0. |
 | P2 — Pattern engine | Not started | — | P0/P1; domain-review evidence for the frozen D-11 formulas. |
 | P3 — Validation engine | Not started | — | P1/P2. |
 | P4 — Draft generation & loom mapping | Not started | — | P2/P3. |
 | P5 — Loom simulator | Not started | — | P4. |
 | P6 — NL intelligence & SLM | Not started | — | P1/P2; local-only compute (D-17); model/data availability. |
-| P7 — Visualization | Not started | — | P2/P3/P5; frontend scaffold. |
+| P7 — Visualization | Not started | — | P2/P3/P5; frontend shell exists. |
 | P8 — Integration, persistence, API & exports | Not started | — | P1–P7. |
 | P9 — Hardening, performance & acceptance | Not started | — | P8. |
 
@@ -83,17 +85,14 @@ All decisions are **Confirmed**; all questions are **Resolved**. See
 
 ## 5. Next actions
 
-1. Start P0: create the application/module skeleton, reproducible environments and
-   CI; keep the deterministic core independent of ML/API/DB.
-2. Build the domain convention card, golden corpus skeleton and reference matrices
-   for the frozen D-11 set; record provenance and mark unreviewed records
-   `provisional: true`.
-3. Implement the frozen D-06 grammar/parser spike (Lark LALR preferred) and the
-   canonical IR/canonicalization test vectors.
-4. Run the local-only model feasibility spike: 0.5B LoRA first, then a 1.5B QLoRA
-   smoke test; do not use cloud training.
-5. Keep domain review on the critical path for textile formulas; decisions are
+1. Finish P0: run the local-only model feasibility spike and record measured
+   memory/throughput; keep the golden corpus provisional until domain review.
+2. Start P1: normalized semantic model and canonical `WeaveIR`, building on the
+   tested parser and canonical artifact envelope.
+3. Keep domain review on the critical path for textile formulas; decisions are
    confirmed, but claims are not validated until the reviewer signs off.
+4. Run the CI suite on a clean checkout: docs validation, Ruff, mypy, pytest and
+   `pnpm build`.
 
 ## 6. Update rules
 

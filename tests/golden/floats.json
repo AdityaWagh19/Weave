@@ -1,0 +1,62 @@
+[
+  {
+    "id": "exactly-at-limit",
+    "matrix": ["1", "1", "0", "0"],
+    "limits": {"warp": 2, "weft": null},
+    "boundary": "both",
+    "expected": {
+      "ok": true,
+      "max_linear": {"warp": 2, "weft": 1},
+      "max_cyclic": {"warp": 2, "weft": 1},
+      "violations": []
+    },
+    "provenance": "K is legal; K+1 is the first violation (D-02)"
+  },
+  {
+    "id": "one-over-limit",
+    "matrix": ["1", "1", "1", "0"],
+    "limits": {"warp": 2, "weft": null},
+    "boundary": "both",
+    "expected": {
+      "ok": false,
+      "max_linear": {"warp": 3, "weft": 1},
+      "max_cyclic": {"warp": 3, "weft": 1},
+      "violations": [
+        {"boundary": "linear", "direction": "warp", "length": 3, "limit": 2, "wraps": false},
+        {"boundary": "cyclic", "direction": "warp", "length": 3, "limit": 2, "wraps": false}
+      ]
+    },
+    "provenance": "K+1 in both scopes; zero at the end prevents a wrap"
+  },
+  {
+    "id": "cyclic-wrap-only",
+    "matrix": ["1", "1", "0", "1"],
+    "limits": {"warp": 2, "weft": null},
+    "boundary": "both",
+    "expected": {
+      "ok": false,
+      "max_linear": {"warp": 2, "weft": 1},
+      "max_cyclic": {"warp": 3, "weft": 1},
+      "violations": [
+        {"boundary": "cyclic", "direction": "warp", "length": 3, "limit": 2, "wraps": true}
+      ]
+    },
+    "provenance": "Linear pass, cyclic violation across the repeat boundary"
+  },
+  {
+    "id": "weft-zero-run",
+    "matrix": ["100"],
+    "limits": {"warp": null, "weft": 1},
+    "boundary": "both",
+    "expected": {
+      "ok": false,
+      "max_linear": {"warp": 1, "weft": 2},
+      "max_cyclic": {"warp": 1, "weft": 2},
+      "violations": [
+        {"boundary": "linear", "direction": "weft", "length": 2, "limit": 1, "wraps": false},
+        {"boundary": "cyclic", "direction": "weft", "length": 2, "limit": 1, "wraps": false}
+      ]
+    },
+    "provenance": "Weft floats count consecutive zeros; warp and weft limits are independent"
+  }
+]

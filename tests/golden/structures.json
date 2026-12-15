@@ -1,0 +1,245 @@
+[
+  {
+    "id": "plain-2x2",
+    "structure": {"family": "plain", "variant": "plain"},
+    "declared_repeat": {"warp": 2, "weft": 2},
+    "dimensions": {"warp": 2, "weft": 2},
+    "matrix": ["10", "01"],
+    "expected": {
+      "fundamental_repeat": {"warp": 2, "weft": 2},
+      "max_linear": {"warp": 1, "weft": 1},
+      "max_cyclic": {"warp": 1, "weft": 1}
+    },
+    "provenance": {
+      "source": "docs/domain-model.md section 4.3",
+      "reference": "2x2 plain weave; convention check",
+      "review_status": "domain-review-pending"
+    },
+    "provisional": true
+  },
+  {
+    "id": "plain-4x4-expansion",
+    "structure": {"family": "plain", "variant": "plain"},
+    "declared_repeat": {"warp": 2, "weft": 2},
+    "dimensions": {"warp": 4, "weft": 4},
+    "matrix": ["1010", "0101", "1010", "0101"],
+    "expected": {
+      "fundamental_repeat": {"warp": 2, "weft": 2},
+      "max_linear": {"warp": 1, "weft": 1},
+      "max_cyclic": {"warp": 1, "weft": 1}
+    },
+    "provenance": {
+      "source": "docs/domain-model.md section 4.3",
+      "reference": "2x2 plain weave tiled to 4x4; declared repeat stays 2x2",
+      "review_status": "domain-review-pending"
+    },
+    "provisional": true
+  },
+  {
+    "id": "basket-2-2-4x4",
+    "structure": {"family": "basket", "variant": "2/2"},
+    "declared_repeat": {"warp": 4, "weft": 4},
+    "dimensions": {"warp": 4, "weft": 4},
+    "matrix": ["1100", "1100", "0011", "0011"],
+    "expected": {
+      "fundamental_repeat": {"warp": 4, "weft": 4},
+      "max_linear": {"warp": 2, "weft": 2},
+      "max_cyclic": {"warp": 2, "weft": 2}
+    },
+    "provenance": {
+      "source": "docs/domain-model.md section 4.4",
+      "reference": "fixed 2x2 block basket weave",
+      "review_status": "domain-review-pending"
+    },
+    "provisional": true
+  },
+  {
+    "id": "twill-2-2-4x4",
+    "structure": {"family": "twill", "variant": "2/2"},
+    "declared_repeat": {"warp": 4, "weft": 4},
+    "dimensions": {"warp": 4, "weft": 4},
+    "matrix": ["1100", "0110", "0011", "1001"],
+    "expected": {
+      "fundamental_repeat": {"warp": 4, "weft": 4},
+      "max_linear": {"warp": 2, "weft": 2},
+      "max_cyclic": {"warp": 2, "weft": 2}
+    },
+    "provenance": {
+      "source": "docs/domain-model.md section 4.5",
+      "reference": "n=4, s=1, k=2, right-hand 2/2 twill",
+      "review_status": "domain-review-pending"
+    },
+    "provisional": true
+  },
+  {
+    "id": "twill-2-2-8x8-region",
+    "structure": {"family": "twill", "variant": "2/2"},
+    "declared_repeat": {"warp": 4, "weft": 4},
+    "dimensions": {"warp": 8, "weft": 8},
+    "matrix": [
+      "11001100",
+      "01100110",
+      "00110011",
+      "10011001",
+      "11001100",
+      "01100110",
+      "00110011",
+      "10011001"
+    ],
+    "expected": {
+      "fundamental_repeat": {"warp": 4, "weft": 4},
+      "max_linear": {"warp": 2, "weft": 2},
+      "max_cyclic": {"warp": 2, "weft": 2}
+    },
+    "provenance": {
+      "source": "docs/domain-model.md section 4.5",
+      "reference": "4x4 2/2 twill tiled to an 8x8 generated region (Q-04)",
+      "review_status": "domain-review-pending"
+    },
+    "provisional": true
+  },
+  {
+    "id": "twill-2-1-3x3",
+    "structure": {"family": "twill", "variant": "2/1"},
+    "declared_repeat": {"warp": 3, "weft": 3},
+    "dimensions": {"warp": 3, "weft": 3},
+    "matrix": ["110", "011", "101"],
+    "expected": {
+      "fundamental_repeat": {"warp": 3, "weft": 3},
+      "max_linear": {"warp": 2, "weft": 1},
+      "max_cyclic": {"warp": 2, "weft": 1}
+    },
+    "provenance": {
+      "source": "docs/domain-model.md section 4.5",
+      "reference": "n=3, s=1, k=2, 2/1 twill",
+      "review_status": "domain-review-pending"
+    },
+    "provisional": true
+  },
+  {
+    "id": "twill-3-1-4x4",
+    "structure": {"family": "twill", "variant": "3/1"},
+    "declared_repeat": {"warp": 4, "weft": 4},
+    "dimensions": {"warp": 4, "weft": 4},
+    "matrix": ["1110", "0111", "1011", "1101"],
+    "expected": {
+      "fundamental_repeat": {"warp": 4, "weft": 4},
+      "max_linear": {"warp": 3, "weft": 1},
+      "max_cyclic": {"warp": 3, "weft": 1}
+    },
+    "provenance": {
+      "source": "docs/domain-model.md section 4.5",
+      "reference": "n=4, s=1, k=3, 3/1 twill",
+      "review_status": "domain-review-pending"
+    },
+    "provisional": true
+  },
+  {
+    "id": "satin-5-2-warp",
+    "structure": {"family": "satin", "variant": "5-end", "face": "warp", "move": 2},
+    "declared_repeat": {"warp": 5, "weft": 5},
+    "dimensions": {"warp": 5, "weft": 5},
+    "matrix": ["01111", "11011", "11110", "10111", "11101"],
+    "expected": {
+      "fundamental_repeat": {"warp": 5, "weft": 5},
+      "max_linear": {"warp": 4, "weft": 1},
+      "max_cyclic": {"warp": 4, "weft": 1}
+    },
+    "provenance": {
+      "source": "docs/domain-model.md section 4.6",
+      "reference": "5-end warp-faced satin, move 2; linear/cyclic difference is expected",
+      "review_status": "domain-review-pending"
+    },
+    "provisional": true
+  },
+  {
+    "id": "sateen-5-2-weft",
+    "structure": {"family": "satin", "variant": "5-end", "face": "weft", "move": 2},
+    "declared_repeat": {"warp": 5, "weft": 5},
+    "dimensions": {"warp": 5, "weft": 5},
+    "matrix": ["10000", "00100", "00001", "01000", "00010"],
+    "expected": {
+      "fundamental_repeat": {"warp": 5, "weft": 5},
+      "max_linear": {"warp": 1, "weft": 4},
+      "max_cyclic": {"warp": 1, "weft": 4}
+    },
+    "provenance": {
+      "source": "docs/domain-model.md section 4.6",
+      "reference": "weft-faced complement of the 5-end move-2 satin",
+      "review_status": "domain-review-pending"
+    },
+    "provisional": true
+  },
+  {
+    "id": "satin-8-3-warp",
+    "structure": {"family": "satin", "variant": "8-end", "face": "warp", "move": 3},
+    "declared_repeat": {"warp": 8, "weft": 8},
+    "dimensions": {"warp": 8, "weft": 8},
+    "matrix": [
+      "01111111",
+      "11101111",
+      "11111101",
+      "10111111",
+      "11110111",
+      "11111110",
+      "11011111",
+      "11111011"
+    ],
+    "expected": {
+      "fundamental_repeat": {"warp": 8, "weft": 8},
+      "max_linear": {"warp": 7, "weft": 1},
+      "max_cyclic": {"warp": 7, "weft": 1}
+    },
+    "provenance": {
+      "source": "docs/domain-model.md section 4.6",
+      "reference": "8-end warp-faced satin, move 3; binding points (j*3 mod 8)",
+      "review_status": "domain-review-pending"
+    },
+    "provisional": true
+  },
+  {
+    "id": "diamond-8x8-from-twill",
+    "structure": {"family": "diamond", "base": "twill", "variant": "2/2", "block": 4},
+    "declared_repeat": {"warp": 8, "weft": 8},
+    "dimensions": {"warp": 8, "weft": 8},
+    "matrix": [
+      "11000011",
+      "01100110",
+      "00111100",
+      "10011001",
+      "10011001",
+      "00111100",
+      "01100110",
+      "11000011"
+    ],
+    "expected": {
+      "fundamental_repeat": {"warp": 8, "weft": 8},
+      "max_linear": {"warp": 4, "weft": 4},
+      "max_cyclic": {"warp": 4, "weft": 4}
+    },
+    "provenance": {
+      "source": "docs/domain-model.md section 4.7",
+      "reference": "2n x 2n block mirror of 4x4 2/2 twill",
+      "review_status": "domain-review-pending"
+    },
+    "provisional": true
+  },
+  {
+    "id": "herringbone-8x4-from-twill",
+    "structure": {"family": "herringbone", "base": "twill", "variant": "2/2", "block": 4},
+    "declared_repeat": {"warp": 8, "weft": 4},
+    "dimensions": {"warp": 8, "weft": 4},
+    "matrix": ["11001100", "01101001", "00110011", "10010110"],
+    "expected": {
+      "fundamental_repeat": {"warp": 8, "weft": 4},
+      "max_linear": {"warp": 2, "weft": 2},
+      "max_cyclic": {"warp": 2, "weft": 2}
+    },
+    "provenance": {
+      "source": "docs/domain-model.md section 4.7",
+      "reference": "block width 4, height 4, alternating right/left 2/2 twill",
+      "review_status": "domain-review-pending"
+    },
+    "provisional": true
+  }
+]

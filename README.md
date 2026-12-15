@@ -163,9 +163,9 @@ data. Working thresholds and the full data/compute plan are in
 | SRS analysis and requirement extraction | Done |
 | Documentation baseline | Done |
 | Ten phase plans and roadmap | Done |
-| Application implementation | Not started; Phase 0 is the entry point |
+| Application implementation | In progress; P0 deterministic foundation implemented (domain, golden corpus, parser, CI) |
 | Domain expert review | Not started; required before textile claims are final |
-| Repository/CI scaffold | Documentation repository initialized and published; application scaffold/CI pending |
+| Repository/CI scaffold | Done; Python workspace, frontend shell, docs validation and CI |
 
 All 17 decisions and all 19 questions in the register were confirmed by the
 project owner on 2026-12-15. Grammar v1.0 and the R1 structure registry are
@@ -205,6 +205,8 @@ numbering. The mapping and dependency graph are in
 | [`docs/workflows.md`](docs/workflows.md) | End-to-end pipelines and simulation lifecycle. |
 | [`docs/testing.md`](docs/testing.md) | Test strategy, golden data, model evaluation, acceptance. |
 | [`docs/environment-and-training-profile.md`](docs/environment-and-training-profile.md) | Measured workstation, model/training envelope, fallback ladder. |
+| [`docs/parser-spike.md`](docs/parser-spike.md) | Grammar v1.0 parser implementation report and limitations. |
+| [`docs/p0-foundation.md`](docs/p0-foundation.md) | P0 evidence: domain contracts, golden corpus, artifacts, CI. |
 | [`docs/instructions.md`](docs/instructions.md) | Engineering conventions and definition of done. |
 | [`docs/progress.md`](docs/progress.md) | Living phase/gate/decision dashboard. |
 | [`docs/future-plans.md`](docs/future-plans.md) | Deferred capabilities and post-R1 evolution. |
