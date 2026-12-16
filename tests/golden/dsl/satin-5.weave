@@ -1,0 +1,29 @@
+weave "satin-5" version "1.0" {
+  yarn warp {
+    material: silk
+    colours: [gold]
+    density: 30 ends_per_cm
+  }
+
+  yarn weft {
+    material: silk
+    colours: [gold]
+    density: 28 picks_per_cm
+  }
+
+  structure satin {
+    variant: "5-end"
+    repeat: 5x5
+    move: 2
+    face: warp
+  }
+
+  constraints {
+    max_float_warp: 4 crossings
+    max_float_weft: 1 crossings
+  }
+
+  metadata {
+    notes: "5-end warp satin, move 2"
+  }
+}

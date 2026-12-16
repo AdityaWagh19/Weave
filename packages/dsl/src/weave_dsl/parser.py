@@ -65,8 +65,35 @@ _TOKEN_TYPES = {
 _DIMENSION_RE = re.compile(r"^(?P<warp>[0-9]+)x(?P<weft>[0-9]+)$")
 _QUANTITY_RE = re.compile(
     r"^(?P<amount>[0-9]+)\s*"
-    r"(?P<unit>ends_per_cm|picks_per_cm|ends_per_inch|picks_per_inch|crossings|mm|cm|in|m)$"
+    r"(?P<unit>ends_per_cm|picks_per_cm|crossings|tex|denier|cm)$"
 )
+
+# Boundary limits (DR-SEC-001, T1.5). They bound untrusted DSL input without
+# constraining any realistic R1 program (< 10 KB performance target).
+MAX_SOURCE_CHARS = 65_536
+MAX_VALUE_DEPTH = 8
+MAX_LIST_ITEMS = 256
+MAX_MAP_ENTRIES = 64
+
+
+def _limit_error(
+    message: str,
+    span: Span | None,
+    *,
+    expected: str,
+    actual: str,
+) -> DslParseError:
+    return DslParseError(
+        Diagnostic(
+            code=ErrorCode.DSL_LIMIT_EXCEEDED,
+            severity=Severity.ERROR,
+            message=message,
+            stage=Stage.SYNTAX,
+            span=span,
+            expected=(expected,),
+            actual=actual,
+        )
+    )
 
 
 class DslParseError(ValueError):
@@ -204,18 +231,48 @@ def _decode_string(token: Token) -> str:
     return decoded
 
 
-def _value(node: Token | Tree[Any]) -> Value:
+def _value(node: Token | Tree[Any], depth: int = 0) -> Value:
     if isinstance(node, Tree):
         if node.data == "value":
-            return _value(node.children[0])
+            return _value(node.children[0], depth)
         if node.data == "list":
+            if depth > MAX_VALUE_DEPTH:
+                raise _limit_error(
+                    "Value nesting exceeds the supported depth.",
+                    _span(node),
+                    expected=str(MAX_VALUE_DEPTH),
+                    actual=str(depth),
+                )
+            children = node.children
+            if len(children) > MAX_LIST_ITEMS:
+                raise _limit_error(
+                    "List exceeds the supported item count.",
+                    _span(node),
+                    expected=str(MAX_LIST_ITEMS),
+                    actual=str(len(children)),
+                )
             return ListValue(
-                items=tuple(_value(child) for child in node.children),
+                items=tuple(_value(child, depth + 1) for child in children),
                 span=_span(node),
             )
         if node.data == "map":
+            if depth > MAX_VALUE_DEPTH:
+                raise _limit_error(
+                    "Value nesting exceeds the supported depth.",
+                    _span(node),
+                    expected=str(MAX_VALUE_DEPTH),
+                    actual=str(depth),
+                )
+            children = node.children
+            if len(children) > MAX_MAP_ENTRIES:
+                raise _limit_error(
+                    "Map exceeds the supported entry count.",
+                    _span(node),
+                    expected=str(MAX_MAP_ENTRIES),
+                    actual=str(len(children)),
+                )
             entries: list[tuple[str, Value]] = []
-            for entry in node.children:
+            for entry in children:
                 if not isinstance(entry, Tree) or entry.data != "map_entry":
                     raise DslParseError(
                         Diagnostic(
@@ -227,7 +284,7 @@ def _value(node: Token | Tree[Any]) -> Value:
                         )
                     )
                 key = _token(entry.children[0], "IDENT")
-                entries.append((str(key), _value(entry.children[1])))
+                entries.append((str(key), _value(entry.children[1], depth + 1)))
             return MapValue(entries=tuple(entries), span=_span(node))
         raise DslParseError(
             Diagnostic(
@@ -367,6 +424,13 @@ def parse(source: str) -> Program:
     This function checks syntax only. Call :func:`weave_dsl.semantics.check` for
     version, unknown-field and typed-value diagnostics.
     """
+    if len(source) > MAX_SOURCE_CHARS:
+        raise _limit_error(
+            "DSL source exceeds the supported length.",
+            None,
+            expected=f"at most {MAX_SOURCE_CHARS} characters",
+            actual=str(len(source)),
+        )
     try:
         tree = _parser().parse(source)
     except UnexpectedInput as error:

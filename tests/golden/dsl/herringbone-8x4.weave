@@ -1,0 +1,24 @@
+weave "herringbone-8x4" version "1.0" {
+  yarn warp {
+    material: wool
+    colours: [navy]
+    density: 18 ends_per_cm
+  }
+
+  yarn weft {
+    material: wool
+    colours: [navy]
+    density: 16 picks_per_cm
+  }
+
+  structure herringbone {
+    base: twill
+    variant: "2/2"
+    repeat: 8x4
+    block: 4
+  }
+
+  metadata {
+    notes: "block width 4, height 4, alternating right/left 2/2 twill"
+  }
+}

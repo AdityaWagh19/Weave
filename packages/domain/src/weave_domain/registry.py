@@ -19,6 +19,27 @@ SUPPORTED_DIRECTIONS = ("left", "right")
 SUPPORTED_FACES = ("warp", "weft")
 SUPPORTED_TRANSFORMS = ("tile", "mirror", "rotate", "reverse", "offset")
 
+# Frozen R1 named colour palette (D-06/Q-08). Values are canonical lowercase
+# sRGB hex; palette keys are the canonical identifiers accepted by the DSL.
+COLOUR_PALETTE: Mapping[str, str] = MappingProxyType(
+    {
+        "black": "#000000",
+        "white": "#ffffff",
+        "grey": "#808080",
+        "red": "#ff0000",
+        "orange": "#ffa500",
+        "yellow": "#ffff00",
+        "green": "#008000",
+        "blue": "#0000ff",
+        "navy": "#000080",
+        "purple": "#800080",
+        "brown": "#8b4513",
+        "gold": "#ffd700",
+        "beige": "#f5f5dc",
+        "cream": "#fffdd0",
+    }
+)
+
 
 @dataclass(frozen=True, slots=True)
 class StructureSpec:

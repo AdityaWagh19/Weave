@@ -1,0 +1,62 @@
+[
+  {
+    "id": "plain-2x2",
+    "source": "dsl/plain-2x2.weave",
+    "grammar_version": "1.0",
+    "ir_version": "1.0",
+    "source_hash": "3d5b474a893ad4b5195542d8cda82b7785c6e95a0931934b572619e0beeba2cd",
+    "ir_hash": "bd73fd653a39f31684592ad73372b4b566349b10f8d85ed9c6b668c22df76033",
+    "rows": 2,
+    "columns": 2,
+    "family": "plain",
+    "variant": "plain"
+  },
+  {
+    "id": "twill-22",
+    "source": "dsl/twill-22.weave",
+    "grammar_version": "1.0",
+    "ir_version": "1.0",
+    "source_hash": "9ede42c94c7ebd1f5403842fae814b7d191b8e65dc727bba25d53efb43b38498",
+    "ir_hash": "864fc71096ce55c5523a47f649dc61c566f6d318ee5d8fc421f945fb36fbdc98",
+    "rows": 8,
+    "columns": 8,
+    "family": "twill",
+    "variant": "2/2"
+  },
+  {
+    "id": "satin-5",
+    "source": "dsl/satin-5.weave",
+    "grammar_version": "1.0",
+    "ir_version": "1.0",
+    "source_hash": "6ae88d61b69f9c49f96fcf15eb6e30fe7f05c32eea66b5df05a7c2e4003f36d3",
+    "ir_hash": "171c62c24d12a1e8ee27be2f7a290d1137f47165c542709f0583a466318432e7",
+    "rows": 5,
+    "columns": 5,
+    "family": "satin",
+    "variant": "5-end"
+  },
+  {
+    "id": "diamond-8x8",
+    "source": "dsl/diamond-8x8.weave",
+    "grammar_version": "1.0",
+    "ir_version": "1.0",
+    "source_hash": "abc4377c6c167af6fddad2b60f38c6ab720c5f167a918cf9e9afdb71049936fe",
+    "ir_hash": "fc1e7ce590734fdf8f3a0ddc8d05f9343e5ac626eda08f298cdb6941f2a5c5e4",
+    "rows": 8,
+    "columns": 8,
+    "family": "diamond",
+    "variant": "2/2"
+  },
+  {
+    "id": "herringbone-8x4",
+    "source": "dsl/herringbone-8x4.weave",
+    "grammar_version": "1.0",
+    "ir_version": "1.0",
+    "source_hash": "f3eb99729d054ba015f1d290a2209abb7dd17b6d37fb5a1707dd6cb56ef0a9e1",
+    "ir_hash": "a82673022e467a6d5c665f6a42dc03615efceeaa65ff419fca3122777d3d8736",
+    "rows": 4,
+    "columns": 8,
+    "family": "herringbone",
+    "variant": "2/2"
+  }
+]

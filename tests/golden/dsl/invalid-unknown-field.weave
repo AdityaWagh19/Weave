@@ -1,0 +1,12 @@
+weave "invalid-unknown-field" version "1.0" {
+  yarn warp { material: cotton }
+  yarn weft { material: cotton }
+
+  structure twill {
+    repeat: 4x4
+    warp_over: 2
+    weft_over: 2
+    step: 1
+    balance: "2/2"
+  }
+}

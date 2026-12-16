@@ -16,6 +16,7 @@ from weave_domain.diagnostics import (
     Stage,
 )
 from weave_domain.registry import (
+    COLOUR_PALETTE,
     STRUCTURE_SPECS,
     SUPPORTED_DIRECTIONS,
     SUPPORTED_FACES,
@@ -42,6 +43,7 @@ from weave_dsl.ast import (
     TransformDecl,
     TransformOp,
     YarnDecl,
+    field_map,
 )
 
 _VERSION_RE = re.compile(r"^(?P<major>[0-9]+)\.(?P<minor>[0-9]+)$")
@@ -69,6 +71,22 @@ LOOM_FIELDS = (
 METADATA_FIELDS = ("notes", "author", "source", "description", "tags")
 TRANSFORM_AXES = ("vertical", "horizontal", "both", "point")
 REVERSE_AXES = ("warp", "weft", "both")
+REQUIRED_STRUCTURE_FIELDS: dict[str, tuple[str, ...]] = {
+    "plain": ("repeat",),
+    "basket": ("repeat",),
+    "twill": ("repeat", "warp_over", "weft_over"),
+    "satin": ("repeat", "move"),
+    "diamond": ("repeat", "base"),
+    "herringbone": ("repeat", "base"),
+}
+TWILL_VARIANTS = {
+    (2, 2): "2/2",
+    (2, 1): "2/1",
+    (3, 1): "3/1",
+}
+TWILL_REPEAT = {"2/2": 4, "2/1": 3, "3/1": 4}
+SATIN_MOVE = {"5-end": 2, "8-end": 3}
+SATIN_REPEAT = {"5-end": 5, "8-end": 8}
 
 
 def _error(
@@ -168,6 +186,27 @@ def _check_integer(
     return None
 
 
+def _check_integer_bounds(
+    field: Field,
+    *,
+    minimum: int,
+    maximum: int,
+    expected: str,
+) -> Diagnostic | None:
+    if not isinstance(field.value, IntegerValue):
+        return _type_error(field, expected)
+    if not minimum <= field.value.number <= maximum:
+        return _error(
+            ErrorCode.DSL_SEMANTIC_INVALID_VALUE,
+            Stage.SEMANTIC,
+            f"Field {field.name!r} must be in {minimum}..{maximum}.",
+            field.span,
+            expected=(f"{minimum}..{maximum}",),
+            actual=str(field.value.number),
+        )
+    return None
+
+
 def _check_boolean(field: Field) -> Diagnostic | None:
     if not isinstance(field.value, BooleanValue):
         return _type_error(field, "true or false")
@@ -199,8 +238,19 @@ def _check_colour_list(field: Field) -> Diagnostic | None:
     if not isinstance(field.value, ListValue):
         return _type_error(field, "a list of colours")
     for item in field.value.items:
-        if not isinstance(item, (IdentifierValue, ColourValue)):
+        if isinstance(item, ColourValue):
+            continue
+        if not isinstance(item, IdentifierValue):
             return _type_error(field, "a list of palette names or #RRGGBB colours")
+        if item.name not in COLOUR_PALETTE:
+            return _error(
+                ErrorCode.DSL_SEMANTIC_INVALID_VALUE,
+                Stage.SEMANTIC,
+                f"Unknown colour palette key {item.name!r}.",
+                item.span,
+                expected=tuple(sorted(COLOUR_PALETTE)),
+                actual=item.name,
+            )
     return None
 
 
@@ -222,9 +272,9 @@ def _check_yarn(declaration: YarnDecl) -> list[Diagnostic]:
                     )
                 )
             expected_units = (
-                ("ends_per_cm", "ends_per_inch")
+                ("ends_per_cm",)
                 if declaration.system == "warp"
-                else ("picks_per_cm", "picks_per_inch")
+                else ("picks_per_cm",)
             )
             if quantity.unit not in expected_units:
                 diagnostics.append(
@@ -245,6 +295,43 @@ def _check_yarn(declaration: YarnDecl) -> list[Diagnostic]:
             field.value, (StringValue, IdentifierValue)
         ):
             diagnostics.append(_type_error(field, "a material name"))
+    diagnostics.extend(_check_yarn_colour_sequences(declaration))
+    return diagnostics
+
+
+def _check_yarn_colour_sequences(declaration: YarnDecl) -> list[Diagnostic]:
+    fields = field_map(declaration.fields)
+    colours = fields.get("colours")
+    declared: set[str] = set()
+    if colours is not None and isinstance(colours.value, ListValue):
+        for item in colours.value.items:
+            if isinstance(item, ColourValue):
+                declared.add(item.literal.lower())
+            elif isinstance(item, IdentifierValue):
+                declared.add(item.name)
+    diagnostics: list[Diagnostic] = []
+    for name in ("colour_repeat", "repeat_sequence"):
+        field = fields.get(name)
+        if field is None or not isinstance(field.value, ListValue):
+            continue
+        for item in field.value.items:
+            if isinstance(item, ColourValue):
+                reference = item.literal.lower()
+            elif isinstance(item, IdentifierValue):
+                reference = item.name
+            else:
+                continue
+            if reference not in declared:
+                diagnostics.append(
+                    _error(
+                        ErrorCode.DSL_SEMANTIC_INVALID_VALUE,
+                        Stage.SEMANTIC,
+                        f"{name} references colour {reference!r} not listed in colours.",
+                        item.span,
+                        expected=tuple(sorted(declared)),
+                        actual=reference,
+                    )
+                )
     return diagnostics
 
 
@@ -263,6 +350,20 @@ def _check_structure(declaration: StructureDecl) -> list[Diagnostic]:
         ]
 
     diagnostics = _check_fields(declaration.fields, spec.allowed_fields, "structure")
+    seen = {field.name for field in declaration.fields}
+    required = REQUIRED_STRUCTURE_FIELDS[declaration.family]
+    missing = tuple(name for name in required if name not in seen)
+    if missing:
+        diagnostics.append(
+            _error(
+                ErrorCode.DSL_SEMANTIC_MISSING_FIELD,
+                Stage.SEMANTIC,
+                f"Structure {declaration.family!r} is missing required fields.",
+                declaration.span,
+                expected=required,
+                actual=", ".join(missing),
+            )
+        )
     for field in declaration.fields:
         if field.name in ("repeat", "dimensions"):
             diagnostic = _check_positive_dimension(field)
@@ -308,6 +409,186 @@ def _check_structure(declaration: StructureDecl) -> list[Diagnostic]:
             diagnostic = _check_colour_list(field)
             if diagnostic is not None:
                 diagnostics.append(diagnostic)
+    diagnostics.extend(_check_structure_parameters(declaration))
+    return diagnostics
+
+
+def _field_text(field: Field | None) -> str | None:
+    if field is None:
+        return None
+    if isinstance(field.value, StringValue):
+        return field.value.text
+    if isinstance(field.value, IdentifierValue):
+        return field.value.name
+    return None
+
+
+def _check_structure_parameters(declaration: StructureDecl) -> list[Diagnostic]:
+    fields = field_map(declaration.fields)
+    variant_field = fields.get("variant")
+    step = fields.get("step")
+    repeat_field = fields.get("repeat")
+    diagnostics: list[Diagnostic] = []
+
+    if step is not None and isinstance(step.value, IntegerValue) and step.value.number != 1:
+        diagnostics.append(
+            _error(
+                ErrorCode.DSL_SEMANTIC_INVALID_VALUE,
+                Stage.SEMANTIC,
+                "R1 twill-derived structures require step 1; step is recorded "
+                "explicitly, not inferred.",
+                step.span,
+                expected=("1",),
+                actual=str(step.value.number),
+            )
+        )
+
+    if declaration.family in ("twill", "diamond", "herringbone"):
+        diagnostics.extend(_check_twill_parameters(declaration, fields))
+    elif declaration.family == "satin":
+        diagnostics.extend(
+            _check_satin_parameters(
+                variant_field=variant_field,
+                repeat_field=repeat_field,
+                fields=fields,
+            )
+        )
+    return diagnostics
+
+
+def _check_twill_parameters(
+    declaration: StructureDecl,
+    fields: dict[str, Field],
+) -> list[Diagnostic]:
+    diagnostics: list[Diagnostic] = []
+    warp_over = fields.get("warp_over")
+    weft_over = fields.get("weft_over")
+    variant_field = fields.get("variant")
+    expected_variant: str | None = None
+
+    if (
+        warp_over is not None
+        and weft_over is not None
+        and isinstance(warp_over.value, IntegerValue)
+        and isinstance(weft_over.value, IntegerValue)
+    ):
+        expected_variant = TWILL_VARIANTS.get(
+            (warp_over.value.number, weft_over.value.number)
+        )
+        if expected_variant is None:
+            diagnostics.append(
+                _error(
+                    ErrorCode.DSL_SEMANTIC_INVALID_VALUE,
+                    Stage.SEMANTIC,
+                    "The twill float counts do not form a supported R1 variant.",
+                    warp_over.span,
+                    expected=tuple(sorted(set(TWILL_VARIANTS.values()))),
+                    actual=f"{warp_over.value.number}/{weft_over.value.number}",
+                )
+            )
+        else:
+            declared_variant = _field_text(variant_field)
+            if declared_variant is not None and declared_variant != expected_variant:
+                diagnostics.append(
+                    _error(
+                        ErrorCode.DSL_SEMANTIC_INVALID_VALUE,
+                        Stage.SEMANTIC,
+                        "The declared variant conflicts with the twill float counts.",
+                        variant_field.span if variant_field is not None else warp_over.span,
+                        expected=(expected_variant,),
+                        actual=declared_variant,
+                    )
+                )
+
+    if declaration.family != "twill":
+        return diagnostics
+
+    variant = _field_text(variant_field) or expected_variant
+    if variant is None or variant not in TWILL_REPEAT:
+        return diagnostics
+    repeat_field = fields.get("repeat")
+    if repeat_field is None or not isinstance(repeat_field.value, DimensionValue):
+        return diagnostics
+    expected_repeat = TWILL_REPEAT[variant]
+    dimension = repeat_field.value.dimension
+    if dimension.warp != expected_repeat or dimension.weft != expected_repeat:
+        diagnostics.append(
+            _error(
+                ErrorCode.DSL_SEMANTIC_INVALID_REPEAT,
+                Stage.SEMANTIC,
+                f"Twill {variant} requires a {expected_repeat}x{expected_repeat} repeat.",
+                repeat_field.span,
+                expected=(f"{expected_repeat}x{expected_repeat}",),
+                actual=f"{dimension.warp}x{dimension.weft}",
+            )
+        )
+    return diagnostics
+
+
+def _check_satin_parameters(
+    *,
+    variant_field: Field | None,
+    repeat_field: Field | None,
+    fields: dict[str, Field],
+) -> list[Diagnostic]:
+    diagnostics: list[Diagnostic] = []
+    dimension = (
+        repeat_field.value.dimension
+        if repeat_field is not None and isinstance(repeat_field.value, DimensionValue)
+        else None
+    )
+    declared_variant = _field_text(variant_field)
+    inferred_variant: str | None = None
+    if dimension is not None:
+        if dimension.warp != dimension.weft or dimension.warp not in (5, 8):
+            diagnostics.append(
+                _error(
+                    ErrorCode.DSL_SEMANTIC_INVALID_REPEAT,
+                    Stage.SEMANTIC,
+                    "R1 satin requires a square 5x5 or 8x8 repeat.",
+                    repeat_field.span if repeat_field is not None else None,
+                    expected=("5x5", "8x8"),
+                    actual=f"{dimension.warp}x{dimension.weft}",
+                )
+            )
+        else:
+            inferred_variant = "5-end" if dimension.warp == 5 else "8-end"
+
+    variant = declared_variant or inferred_variant
+    if (
+        declared_variant is not None
+        and inferred_variant is not None
+        and declared_variant != inferred_variant
+    ):
+        diagnostics.append(
+            _error(
+                ErrorCode.DSL_SEMANTIC_INVALID_REPEAT,
+                Stage.SEMANTIC,
+                "The declared satin variant conflicts with the repeat size.",
+                variant_field.span if variant_field is not None else None,
+                expected=(inferred_variant,),
+                actual=declared_variant,
+            )
+        )
+
+    move_field = fields.get("move")
+    if (
+        move_field is not None
+        and isinstance(move_field.value, IntegerValue)
+        and variant in SATIN_MOVE
+    ):
+        expected_move = SATIN_MOVE[variant]
+        if move_field.value.number != expected_move:
+            diagnostics.append(
+                _error(
+                    ErrorCode.DSL_SEMANTIC_INVALID_VALUE,
+                    Stage.SEMANTIC,
+                    f"Satin {variant} requires move {expected_move}.",
+                    move_field.span,
+                    expected=(str(expected_move),),
+                    actual=str(move_field.value.number),
+                )
+            )
     return diagnostics
 
 
@@ -346,8 +627,22 @@ def _check_constraints(declaration: ConstraintsDecl) -> list[Diagnostic]:
             diagnostic = _check_boolean(field)
             if diagnostic is not None:
                 diagnostics.append(diagnostic)
-        elif field.name in ("max_shafts", "max_treadles"):
-            diagnostic = _check_integer(field)
+        elif field.name == "max_shafts":
+            diagnostic = _check_integer_bounds(
+                field,
+                minimum=2,
+                maximum=24,
+                expected="an integer from 2 to 24",
+            )
+            if diagnostic is not None:
+                diagnostics.append(diagnostic)
+        elif field.name == "max_treadles":
+            diagnostic = _check_integer_bounds(
+                field,
+                minimum=0,
+                maximum=24,
+                expected="an integer from 0 to 24",
+            )
             if diagnostic is not None:
                 diagnostics.append(diagnostic)
     return diagnostics
@@ -360,10 +655,40 @@ def _check_loom(declaration: LoomDecl) -> list[Diagnostic]:
             diagnostic = _check_string_or_identifier(field)
             if diagnostic is not None:
                 diagnostics.append(diagnostic)
+            elif isinstance(field.value, (StringValue, IdentifierValue)):
+                name = (
+                    field.value.text
+                    if isinstance(field.value, StringValue)
+                    else field.value.name
+                )
+                if name not in ("auto", "r1-default"):
+                    diagnostics.append(
+                        _error(
+                            ErrorCode.DSL_SEMANTIC_INVALID_VALUE,
+                            Stage.SEMANTIC,
+                            f"Unknown loom profile {name!r}.",
+                            field.span,
+                            expected=("auto", "r1-default"),
+                            actual=name,
+                        )
+                    )
         elif field.name in ("shafts", "treadles"):
             if isinstance(field.value, IdentifierValue) and field.value.name == "auto":
                 continue
-            diagnostic = _check_integer(field)
+            if field.name == "shafts":
+                diagnostic = _check_integer_bounds(
+                    field,
+                    minimum=2,
+                    maximum=24,
+                    expected="an integer from 2 to 24, or auto",
+                )
+            else:
+                diagnostic = _check_integer_bounds(
+                    field,
+                    minimum=0,
+                    maximum=24,
+                    expected="an integer from 0 to 24, or auto",
+                )
             if diagnostic is not None:
                 diagnostics.append(diagnostic)
         elif field.name in ("supports_direct_lift_plan", "supports_treadle_tie_up"):
@@ -385,14 +710,14 @@ def _check_loom(declaration: LoomDecl) -> list[Diagnostic]:
                 diagnostics.append(diagnostic)
         elif field.name == "reed_width":
             if isinstance(field.value, QuantityValue):
-                if field.value.quantity.unit not in ("mm", "cm", "in", "m"):
+                if field.value.quantity.unit != "cm":
                     diagnostics.append(
                         _error(
                             ErrorCode.DSL_SEMANTIC_INVALID_VALUE,
                             Stage.SEMANTIC,
-                            "Reed width requires a length unit.",
+                            "Reed width requires the 'cm' unit.",
                             field.span,
-                            expected=("mm", "cm", "in", "m"),
+                            expected=("cm",),
                             actual=field.value.quantity.unit,
                         )
                     )
@@ -405,12 +730,8 @@ def _check_loom(declaration: LoomDecl) -> list[Diagnostic]:
                             field.span,
                         )
                     )
-            elif isinstance(field.value, IntegerValue):
-                diagnostic = _check_integer(field)
-                if diagnostic is not None:
-                    diagnostics.append(diagnostic)
             else:
-                diagnostics.append(_type_error(field, "a length quantity or integer millimetres"))
+                diagnostics.append(_type_error(field, "a length quantity in cm"))
     return diagnostics
 
 
@@ -631,6 +952,48 @@ def check(program: Program) -> tuple[Diagnostic, ...]:
     return tuple(sorted(diagnostics, key=Diagnostic.sort_key))
 
 
+def _check_yarn_sequence_repeat(
+    program: Program,
+    repeat: Field | None,
+) -> list[Diagnostic]:
+    if repeat is None or not isinstance(repeat.value, DimensionValue):
+        return []
+    dimension = repeat.value.dimension
+    diagnostics: list[Diagnostic] = []
+    for system in ("warp", "weft"):
+        yarn = program.yarn(system)
+        if yarn is None:
+            continue
+        axis = dimension.warp if system == "warp" else dimension.weft
+        fields = field_map(yarn.fields)
+        for name in ("colour_repeat", "repeat_sequence"):
+            field = fields.get(name)
+            if field is None or not isinstance(field.value, ListValue):
+                continue
+            length = len(field.value.items)
+            if length == 0:
+                diagnostics.append(
+                    _error(
+                        ErrorCode.DSL_SEMANTIC_INVALID_REPEAT,
+                        Stage.SEMANTIC,
+                        f"Yarn {name} must not be empty.",
+                        field.span,
+                        actual=system,
+                    )
+                )
+            elif axis % length != 0 and length % axis != 0:
+                diagnostics.append(
+                    _error(
+                        ErrorCode.DSL_SEMANTIC_INVALID_REPEAT,
+                        Stage.SEMANTIC,
+                        f"Yarn {name} length must compose with the {system} repeat.",
+                        field.span,
+                        actual=str(length),
+                    )
+                )
+    return diagnostics
+
+
 def _check_pairs(program: Program) -> list[Diagnostic]:
     """Cross-declaration checks that need more than one declaration."""
     diagnostics: list[Diagnostic] = []
@@ -661,6 +1024,8 @@ def _check_pairs(program: Program) -> list[Diagnostic]:
                 )
             )
 
+    yarn_colour_repeat = _check_yarn_sequence_repeat(program, repeat)
+    diagnostics.extend(yarn_colour_repeat)
     constraints = program.constraints()
     if constraints is not None:
         max_shafts = _field(constraints, "max_shafts")

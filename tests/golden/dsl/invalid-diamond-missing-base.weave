@@ -1,0 +1,9 @@
+weave "invalid-diamond-missing-base" version "1.0" {
+  yarn warp { material: wool }
+  yarn weft { material: wool }
+
+  structure diamond {
+    variant: "2/2"
+    repeat: 8x8
+  }
+}

@@ -85,6 +85,9 @@ Notes:
 - `warp_over: 2` replaces the ambiguous `balance: 2/2`; `weft_over: 2` makes the
   float balance explicit. Both are required for twill in v1 and are not inferred
   from the generated dimensions.
+- Derived structures declare `base: twill`. Herringbone uses the DSL field
+  `block` for the D-11 `block_width` parameter (default 4 at generation time;
+  unstated optional parameters are not invented by the compiler).
 - Field names, comment syntax and the `WxH` token are frozen in D-06. Unknown
   fields are errors in v1.
 
@@ -114,11 +117,24 @@ Ambiguity rules:
   only if the identifier is in the supported unit vocabulary; otherwise it is a
   syntax error, not two tokens.
 
+Frozen unit vocabulary (D-06): `cm`, `ends_per_cm`, `picks_per_cm`, `tex`,
+`denier` (normalized to tex when a linear-density field uses it), `crossings`.
+Imperial units (`in`, `ends_per_inch`, ...) and other suffixes are syntax errors,
+and a bare integer is a type error where a quantity is required.
+
+Frozen palette keys (Q-08) live in `weave_domain.registry.COLOUR_PALETTE`:
+`black`, `white`, `grey`, `red`, `orange`, `yellow`, `green`, `blue`, `navy`,
+`purple`, `brown`, `gold`, `beige`, `cream`. `#RRGGBB` literals normalize to
+lowercase. Unknown palette keys are semantic errors.
+
 ## 4. Grammar sketch
 
-This is the implementation-oriented form of frozen grammar v1.0. P1 encodes it
-as the normative Lark grammar and publishes tested examples; any change requires a
-grammar-version bump.
+This is the implementation-oriented form of frozen grammar v1.0. The normative
+Lark grammar is `packages/dsl/src/weave_dsl/grammar.lark`; any change requires a
+grammar-version bump. It uses **LALR(1)** with zero conflicts (contextual lexer).
+`field: value` is parsed generically so that an unknown field can name itself in
+a `DSL_SEMANTIC_UNKNOWN_FIELD` diagnostic with a span and expected list; the
+semantic layer is the typed boundary, not the parser productions below.
 
 ```ebnf
 program          = "weave", string, "version", string, "{", declaration*, "}" ;
@@ -149,20 +165,16 @@ map              = "{", [ identifier, ":", value,
                      {",", identifier, ":", value} ], "}" ;
 ```
 
-The final grammar should use typed fields rather than a generic `value` where
-possible, so the parser can reject wrong types early. For example:
+A typed-field grammar would reject wrong types during parsing, but it would also
+turn unknown fields into generic syntax errors. Grammar v1.0 deliberately keeps
+`field: value` generic and rejects wrong types and unknown names in semantic
+analysis, where the diagnostic can carry `expected`, `actual` and exact spans.
 
-```ebnf
-repeat_field     = "repeat", ":", dimension ;
-dimensions_field = "dimensions", ":", dimension ;
-density_field    = "density", ":", number, density_unit ;
-```
-
-Lark guidance (SRS §5.4): prefer LALR(1) for deterministic, fast parsing. Use
-Earley only if the frozen grammar cannot be factored without conflicts; document
-the reason. Parser error recovery should synchronize at declaration boundaries and
-report multiple errors where safe. Do not rely on parser ambiguity resolution as a
-language feature.
+Lark guidance (SRS §5.4): LALR(1) is used for deterministic, fast parsing; no
+Earley fallback is needed. Parser error recovery stops at the first syntax error
+(P1 records the limitation); multiple semantic diagnostics are collected and
+sorted deterministically by source span then code. Parser ambiguity is never used
+as a language feature.
 
 ## 5. Declarations and semantics
 
@@ -179,11 +191,14 @@ language feature.
 
 - One each in R1. At least one colour/colour-repeat must resolve if rendering is
   requested; material/density are optional but typed.
-- Density requires a unit (`ends_per_cm`, `picks_per_cm`). Unitless density is an
-  error.
-- Colour references resolve to the palette or valid `#RRGGBB` literals.
-- A `colour_repeat`/`repeat_sequence` length must compose with the repeat; a
-  mismatch is a semantic error, not a silent truncation.
+- Density requires a unit (`ends_per_cm` for warp, `picks_per_cm` for weft).
+  Unitless density, wrong-system units and non-frozen units are errors.
+- Colour references resolve to the frozen palette or valid `#RRGGBB` literals;
+  hex values normalize to lowercase.
+- `colour_repeat` and `repeat_sequence` entries must reference colours listed in
+  `colours` (when `colours` is present). Their lengths must compose with the
+  declared repeat on that yarn's axis (one evenly divides the other); empty
+  sequences and mismatches are semantic errors, not silent truncation.
 - Unknown fields are errors in v1, including optional-looking metadata
   (D-06/Q-14). There is no "ignore unknown" mode.
 
@@ -202,6 +217,21 @@ language feature.
 - The generator may reject a parameter/repeat combination with a diagnostic; it
   must not silently resize (D-03).
 
+Implemented v1 structure rules:
+
+| Family | Required fields | Validation |
+|---|---|---|
+| `plain` | `repeat` | Optional `variant: plain`; optional `colour_sequence`/`colour_repeat`. |
+| `basket` | `repeat` | Variant `2/2`; optional `colour_sequence`. |
+| `twill` | `repeat`, `warp_over`, `weft_over` | Float counts must be one of `2/2`, `2/1`, `3/1`; optional `variant` must agree; `step`, when stated, must be `1`; `direction` is `left`/`right`; repeats are `4x4` (`2/2`, `3/1`) or `3x3` (`2/1`). |
+| `satin` | `repeat`, `move` | Square `5x5` with move `2`, or `8x8` with move `3`; `face` is `warp`/`weft`; optional `variant` must agree. |
+| `diamond` | `repeat`, `base` | `base: twill`; twill float/variant/step checks apply. Derived repeat dimensions are intentionally left to P2 pending textile review. |
+| `herringbone` | `repeat`, `base` | Same as diamond; `block` is the D-11 `block_width` parameter. |
+
+Optional fields are never inferred or invented by the compiler: the IR records
+only what the program states, plus the derived family/variant names. Generated
+dimensions default to the declared repeat and must be whole multiples of it.
+
 ### 5.4 `constraints`
 
 Typed constraints, each with a rule ID in the normalized IR. Frozen fields:
@@ -212,8 +242,8 @@ Typed constraints, each with a rule ID in the normalized IR. Frozen fields:
 | `max_float_weft` | quantity in crossings | Maximum weft-over run. |
 | `symmetry` | enum | `none`, `vertical`, `horizontal`, `both`, `point` (D-06/Q-15); matrix meaning in `domain-model.md` §4.8. |
 | `require_periodic_repeat` | boolean | Periodic/cyclic validation semantics. |
-| `max_shafts` | positive integer | Optional cap independent of profile. |
-| `max_treadles` | positive integer | Optional cap independent of profile. |
+| `max_shafts` | integer `2..24` | Optional cap independent of profile; conflicts with a larger explicit loom target. |
+| `max_treadles` | integer `0..24` | Optional cap independent of profile; `0` is valid for a lift-plan-only target. |
 
 The DSL does not accept a bare `symmetry: false`; the typed enum is the
 authoritative model (D-06/Q-15).
@@ -251,7 +281,8 @@ semantic analysis/validation; they are not resolved by declaration order.
 - Must not contain executable content or affect structural validity unless a
   documented rule says so.
 - Unknown metadata fields are errors in v1 (D-06/Q-14); metadata never affects
-  structural validity.
+  structural validity. Metadata is validated but excluded from the canonical IR
+  document and its hash.
 
 ## 6. Type system and semantic rules
 
@@ -262,6 +293,9 @@ semantic analysis/validation; they are not resolved by declaration order.
 - Enums: normalized aliases; unknown values error with valid choices.
 - Lists: homogeneous where the schema requires it; bounded length.
 - Colour refs: resolve to palette/hex; unknown names error.
+- Boundary limits (DR-SEC-001): source ≤ 65,536 characters; value nesting depth
+  ≤ 8; list length ≤ 256; map entries ≤ 64. Violations emit
+  `DSL_LIMIT_EXCEEDED` and are never partially executed.
 - Structure params: validated against the generator registry's schema.
 - Loom refs: resolve to a supported profile or explicit auto policy.
 - Constraints: typed, unit-valid, conflict-checked.
@@ -375,7 +409,7 @@ WeaveIR {
   },
   structure: {
     family: string,
-    variant: string,
+    variant: optional string,
     parameters: object,           # typed, canonicalized, parameter echo
     repeat: { warp: int, weft: int },   # declared repeat unit
     transformations: [Transformation]
@@ -385,8 +419,12 @@ WeaveIR {
     columns: int,
     encoding: "warp_over=1"
   },
-  constraints: [Constraint],
-  loom_target: LoomProfileReference | { auto: true },
+  constraints: [Constraint],      # sorted by name; duplicate names rejected
+  loom_target: {                  # omit the declaration => {auto: true}
+    profile: string | null,       # null when auto
+    auto: bool,
+    ...declared overrides         # e.g. shafts, treadles, reed_width
+  },
   provenance: {
     compiler_version: string,
     grammar_version: string,
@@ -447,13 +485,15 @@ diagnostic. Migration tooling is deferred.
 ## 12. Compiler CLI (R1 contract)
 
 ```text
-weave compile <file.weave> --out <dir> --format json
-weave validate <file.weave> --profile <profile-id>
-weave print-ir <file.weave>
+weave compile <file.weave> --out <dir>     # writes <design_id>.ir.json + hash
+weave validate <file.weave>                # prints the diagnostic report JSON
+weave print-ir <file.weave>                # prints canonical IR JSON
 ```
 
-The CLI is a development/verification surface, not a replacement for the API. It
-must use the same core packages and produce the same diagnostics as the API.
+The R1 CLI always emits JSON; a `--format` switch and capability-profile
+`--profile` validation arrive with the draft/loom phase. The CLI is a
+development/verification surface, not a replacement for the API. It must use the
+same core packages and produce the same diagnostics as the API.
 
 ## 13. Language risks
 

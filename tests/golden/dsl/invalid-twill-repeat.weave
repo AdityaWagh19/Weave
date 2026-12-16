@@ -1,0 +1,12 @@
+weave "invalid-twill-repeat" version "1.0" {
+  yarn warp { material: cotton }
+  yarn weft { material: cotton }
+
+  structure twill {
+    variant: "2/2"
+    repeat: 3x3
+    warp_over: 2
+    weft_over: 2
+    step: 1
+  }
+}

@@ -3,13 +3,18 @@ name = "weave"
 version = "0.1.0"
 description = "WEAVE deterministic design compiler and simulator workspace"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = ["weave-domain", "weave-dsl", "weave-compiler"]
 
 [tool.uv]
 package = false
 
 [tool.uv.workspace]
 members = ["packages/*"]
+
+[tool.uv.sources]
+weave-domain = { workspace = true }
+weave-dsl = { workspace = true }
+weave-compiler = { workspace = true }
 
 [dependency-groups]
 dev = [
@@ -22,7 +27,7 @@ dev = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["packages/domain/src", "packages/dsl/src"]
+pythonpath = ["packages/domain/src", "packages/dsl/src", "packages/compiler/src"]
 addopts = "-ra"
 
 [tool.ruff]
@@ -35,5 +40,5 @@ select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
-mypy_path = "packages/domain/src:packages/dsl/src"
-packages = ["weave_domain", "weave_dsl"]
+mypy_path = "packages/domain/src:packages/dsl/src:packages/compiler/src"
+packages = ["weave_domain", "weave_dsl", "weave_compiler"]

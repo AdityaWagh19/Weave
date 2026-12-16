@@ -3,8 +3,8 @@
 Living status tracker. Update after each task/phase with evidence links. Status
 values: `Not started`, `In progress`, `Blocked`, `Done`, `Deferred`.
 
-Last updated: 2026-12-15 (P0 deterministic foundation implemented; model spike and
-domain review outstanding).
+Last updated: 2026-12-16 (P1 DSL/compiler/IR implemented; P0 model spike in
+progress; domain review outstanding).
 
 ## 1. Current state
 
@@ -15,10 +15,10 @@ domain review outstanding).
 | Implementation plans | Done | Ten phase plans and roadmap. |
 | Decision register | Done | All 17 decisions confirmed by the project owner on 2026-12-15; Q-01..Q-19 resolved. |
 | Environment capability profile | Done | `environment-and-training-profile.md`; measured 8 GB RAM / GTX 1650 4 GB; local-only training confirmed. |
-| Application implementation | In progress | P0 domain contract, golden corpus, artifact contract, parser and semantic checks implemented. |
+| Application implementation | In progress | P0 domain contract, golden corpus, artifact contract, parser and semantic checks implemented; P1 immutable IR, compiler orchestration, CLI and golden IR vectors implemented. |
 | Domain expert review | Not started | Required before textile formulas/golden data are claimed as validated; not an open decision. |
 | Repository/CI scaffold | Done | Python workspace, `apps/web` shell, docs validator and GitHub Actions CI. |
-| Local model feasibility spike | Not started | P0 T0.8; local-only (D-17). |
+| Local model feasibility spike | In progress | P0 T0.8; 0.5B baseline captured, LoRA smoke/benchmark and 1.5B/SmolLM2 measurements in progress; local-only (D-17). |
 
 ## 2. Phase status
 
@@ -28,8 +28,8 @@ In particular, plan P5 is the simulator and plan P6 is the SLM; see
 
 | Phase | Status | Evidence | Blocker |
 |---|---|---|---|
-| P0 — Domain contract & foundation | In progress | [`p0-foundation.md`](p0-foundation.md), [`parser-spike.md`](parser-spike.md), `tests/domain`, `tests/dsl`, `tests/golden` | Model spike; domain-review evidence for D-11. |
-| P1 — DSL, compiler & IR | Not started | — | P0. |
+| P0 — Domain contract & foundation | In progress | [`p0-foundation.md`](p0-foundation.md), [`parser-spike.md`](parser-spike.md), `tests/domain`, `tests/dsl`, `tests/golden` | Model spike in progress; domain-review evidence for D-11. |
+| P1 — DSL, compiler & IR | Done | [`p1-compiler-ir.md`](p1-compiler-ir.md), [`language-and-ir.md`](language-and-ir.md), `tests/compiler`, `tests/golden/ir` | — |
 | P2 — Pattern engine | Not started | — | P0/P1; domain-review evidence for the frozen D-11 formulas. |
 | P3 — Validation engine | Not started | — | P1/P2. |
 | P4 — Draft generation & loom mapping | Not started | — | P2/P3. |
@@ -43,8 +43,8 @@ In particular, plan P5 is the simulator and plan P6 is the SLM; see
 
 | Gate | Status | Evidence |
 |---|---|---|
-| A1 Language | Not started | Thresholds confirmed (D-09); local-only model risk (D-17). |
-| A2 Compiler | Not started | — |
+| A1 Language | Not started | Thresholds confirmed (D-09); local-only model risk (D-17); P0 spike in progress. |
+| A2 Compiler | Evidence complete (local) | Golden DSL → canonical IR bytes/hash, negative diagnostics, limits and CLI tests; see [`p1-compiler-ir.md`](p1-compiler-ir.md). Textile claims remain provisional pending domain review. |
 | A3 Pattern engine | Not started | Definitions confirmed (D-11); golden matrices pending. |
 | A4 Validation | Not started | Float/repeat semantics confirmed (D-02/D-03); corpus pending. |
 | A5 Draft | Not started | Draft model confirmed (D-05); implementation pending. |
@@ -85,10 +85,11 @@ All decisions are **Confirmed**; all questions are **Resolved**. See
 
 ## 5. Next actions
 
-1. Finish P0: run the local-only model feasibility spike and record measured
-   memory/throughput; keep the golden corpus provisional until domain review.
-2. Start P1: normalized semantic model and canonical `WeaveIR`, building on the
-   tested parser and canonical artifact envelope.
+1. Finish P0: complete the local-only model feasibility spike (adapter
+   evaluation, 1.5B/SmolLM2 measurements, 1.5B QLoRA fit check), record results
+   in `p0-foundation.md`, and close the phase.
+2. Begin P2: pattern engine consuming the frozen IR; keep diamond/herringbone
+   repeat semantics and formulas provisional until domain review.
 3. Keep domain review on the critical path for textile formulas; decisions are
    confirmed, but claims are not validated until the reviewer signs off.
 4. Run the CI suite on a clean checkout: docs validation, Ruff, mypy, pytest and

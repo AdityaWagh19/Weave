@@ -1,0 +1,11 @@
+weave "invalid-satin-move" version "1.0" {
+  yarn warp { material: silk }
+  yarn weft { material: silk }
+
+  structure satin {
+    variant: "5-end"
+    repeat: 5x5
+    move: 3
+    face: warp
+  }
+}

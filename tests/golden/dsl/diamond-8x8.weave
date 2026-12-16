@@ -1,0 +1,23 @@
+weave "diamond-8x8" version "1.0" {
+  yarn warp {
+    material: wool
+    colours: [grey]
+    density: 18 ends_per_cm
+  }
+
+  yarn weft {
+    material: wool
+    colours: [grey]
+    density: 16 picks_per_cm
+  }
+
+  structure diamond {
+    base: twill
+    variant: "2/2"
+    repeat: 8x8
+  }
+
+  metadata {
+    notes: "8x8 block mirror of a 4x4 2/2 twill base"
+  }
+}

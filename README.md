@@ -207,6 +207,7 @@ numbering. The mapping and dependency graph are in
 | [`docs/environment-and-training-profile.md`](docs/environment-and-training-profile.md) | Measured workstation, model/training envelope, fallback ladder. |
 | [`docs/parser-spike.md`](docs/parser-spike.md) | Grammar v1.0 parser implementation report and limitations. |
 | [`docs/p0-foundation.md`](docs/p0-foundation.md) | P0 evidence: domain contracts, golden corpus, artifacts, CI. |
+| [`docs/p1-compiler-ir.md`](docs/p1-compiler-ir.md) | P1 evidence: compiler, immutable canonical IR, golden hashes, CLI. |
 | [`docs/instructions.md`](docs/instructions.md) | Engineering conventions and definition of done. |
 | [`docs/progress.md`](docs/progress.md) | Living phase/gate/decision dashboard. |
 | [`docs/future-plans.md`](docs/future-plans.md) | Deferred capabilities and post-R1 evolution. |

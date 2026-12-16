@@ -1,0 +1,43 @@
+weave "twill-22" version "1.0" {
+  yarn warp {
+    material: cotton
+    colours: [#112233, #445566]
+    density: 24 ends_per_cm
+  }
+
+  yarn weft {
+    material: cotton
+    colours: [#778899]
+    density: 22 picks_per_cm
+  }
+
+  structure twill {
+    variant: "2/2"
+    repeat: 4x4
+    dimensions: 8x8
+    warp_over: 2
+    weft_over: 2
+    step: 1
+    direction: right
+  }
+
+  constraints {
+    max_float_warp: 3 crossings
+    max_float_weft: 3 crossings
+    symmetry: none
+  }
+
+  transform {
+    rotate: 90
+  }
+
+  loom dobby {
+    profile: auto
+    shafts: 8
+    treadles: 8
+  }
+
+  metadata {
+    notes: "corrected R1 2/2 twill reference (D-11, Q-04)"
+  }
+}

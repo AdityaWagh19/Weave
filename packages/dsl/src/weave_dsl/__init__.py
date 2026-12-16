@@ -35,11 +35,23 @@ from weave_dsl.ast import (
     Value,
     ValueKind,
     YarnDecl,
+    field_map,
 )
-from weave_dsl.parser import DslParseError, parse
+from weave_dsl.parser import (
+    MAX_LIST_ITEMS,
+    MAX_MAP_ENTRIES,
+    MAX_SOURCE_CHARS,
+    MAX_VALUE_DEPTH,
+    DslParseError,
+    parse,
+)
 from weave_dsl.semantics import check
 
 __all__ = [
+    "MAX_LIST_ITEMS",
+    "MAX_MAP_ENTRIES",
+    "MAX_SOURCE_CHARS",
+    "MAX_VALUE_DEPTH",
     "BooleanValue",
     "ColourValue",
     "ConstraintsDecl",
@@ -67,6 +79,7 @@ __all__ = [
     "ValueKind",
     "YarnDecl",
     "check",
+    "field_map",
     "parse",
     "validate_source",
 ]

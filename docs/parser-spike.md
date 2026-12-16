@@ -49,32 +49,41 @@ semantic layer is the typed boundary.
 - Constraint types: `max_float_*` in crossings, typed symmetry enum, boolean
   periodic requirement, positive shaft/treadle caps.
 - Loom profile, auto-sizing tokens, optional capability fields and booleans.
+  `reed_width` requires a positive quantity in `cm`.
 - Transform operations: `tile`, `mirror`, `rotate`, `reverse`, `offset` with typed
   parameters.
 - Metadata fields are closed in v1; unknown metadata is an error.
+- Palette keys and `#RRGGBB` colours resolve against the frozen D-06/Q-08 palette;
+  `colour_repeat`/`repeat_sequence` entries and lengths are checked.
+- Frozen unit vocabulary only (`cm`, `ends_per_cm`, `picks_per_cm`, `crossings`,
+  `tex`, `denier`); wrong-system and unitless quantities are rejected.
+
+The full compiler/IR contract and golden hashes are recorded in
+[`p1-compiler-ir.md`](p1-compiler-ir.md).
 
 ## 4. Test evidence
 
 `tests/dsl/test_parser.py` covers the valid reference program, comments, string
 escapes, unknown fields, unknown structures, versions, missing/duplicate
 declarations, unitless density, symmetry typing, transforms, malformed dimensions,
-positive repeats and span positions.
+positive repeats and span positions. `tests/dsl/test_semantics.py` covers palette,
+structure and loom/constraint rules; `tests/dsl/test_properties.py` fuzzes the
+parser; `tests/compiler/` covers golden IR bytes/hashes, limits and the CLI.
 
 Run:
 
 ```text
-uv run pytest tests/dsl -q
+uv run pytest tests/dsl tests/compiler -q
 uv run ruff check .
-uv run mypy packages/domain/src packages/dsl/src
+uv run mypy packages/domain/src packages/dsl/src packages/compiler/src
 ```
 
-## 5. Known limitations / P1 work
+## 5. Known limitations and deferred items
 
-- The AST currently uses one `Value` union and a generic field list; P1 will add
-  the normalized IR and per-family parameter schemas.
-- Colour names are not yet resolved against a palette.
+- Syntax error recovery stops at the first syntax error; semantic diagnostics are
+  collected and sorted deterministically.
 - Transform semantics are type-checked here; matrix application and invariant
   checks belong to P2.
-- Error recovery stops at the first syntax error. P1 may add declaration-boundary
-  synchronization; it must not change accepted syntax.
+- Diamond/herringbone repeat dimensions remain a P2/domain-review item.
+- `tex`/`denier` are recognized units but no R1 field consumes linear density yet.
 - Any grammar change requires a version bump and a golden/parser corpus update.

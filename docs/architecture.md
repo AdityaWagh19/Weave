@@ -446,14 +446,17 @@ weave/
     migrations/
 ```
 
-The repository is currently documentation-only; this tree is the intended
-implementation layout, not generated code.
+The repository now contains the P0/P1 implementation: `packages/domain`
+(matrix, floats, repeat, canonical artifacts, registries), `packages/dsl`
+(grammar v1.0, parser, semantics), `packages/compiler` (immutable canonical
+`WeaveIR`, compiler orchestration, `weave` CLI), the `apps/web` shell, golden
+tests and CI. Later directories are added as their phases begin; the tree remains
+the intended target layout.
 
-## 14. What is not decided
+## 14. Decision and deferral status
 
-See `decisions.md`. Architecture-blocking open items: D-06 grammar, D-08
-model/deployment, D-11 structure definitions, D-15 correction scope. D-07 (SLM
-role), D-09 (thresholds), D-14 (single-user deployment), D-16 (export envelope)
-and D-17 (compute envelope) are proposed working choices; implement them behind
-interfaces until the P0/P6 benchmark and owner review confirm them. None should be
-hard-coded before their phase's decision gate.
+All R1 decisions are **confirmed** (project owner, 2026-12-15) and recorded in
+`decisions.md`; Q-01..Q-19 are resolved. No architecture-blocking decision is open.
+The correction engine is deferred under an explicit owner waiver (D-15), and
+multi-layer/Jacquard structures and migration tooling are outside R1. Implement
+against the frozen grammar, IR, artifact and threshold contracts.

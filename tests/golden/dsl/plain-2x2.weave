@@ -1,0 +1,35 @@
+weave "plain-2x2" version "1.0" {
+  yarn warp {
+    material: cotton
+    colours: [blue, white]
+    colour_repeat: [blue, white]
+    density: 24 ends_per_cm
+  }
+
+  yarn weft {
+    material: cotton
+    colours: [white]
+    density: 20 picks_per_cm
+  }
+
+  structure plain {
+    repeat: 2x2
+  }
+
+  constraints {
+    max_float_warp: 1 crossings
+    max_float_weft: 1 crossings
+    symmetry: none
+    require_periodic_repeat: true
+  }
+
+  loom dobby {
+    profile: auto
+    shafts: auto
+    treadles: auto
+  }
+
+  metadata {
+    notes: "plain weave reference"
+  }
+}
