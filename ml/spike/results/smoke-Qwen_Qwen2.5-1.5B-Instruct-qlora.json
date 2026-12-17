@@ -1,0 +1,57 @@
+{
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "device": "cuda",
+  "dtype": "float16",
+  "quantization": "nf4",
+  "lora": {
+    "r": 8,
+    "alpha": 16,
+    "dropout": 0.05,
+    "target_modules": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj"
+    ]
+  },
+  "gradient_checkpointing": true,
+  "steps": 5,
+  "batch_size": 1,
+  "grad_accum": 1,
+  "seq_len": 640,
+  "lr": 0.0002,
+  "trainable_parameters": 2179072,
+  "total_parameters": 890795520,
+  "trainable_fraction": 0.002446,
+  "adapter_dtype": "float32",
+  "grad_scaler": true,
+  "non_finite_steps": 0,
+  "non_finite_parameters": 0,
+  "tokens_seen": 3200,
+  "train_seconds": 134.16,
+  "steps_per_s": 0.0373,
+  "tokens_per_s": 23.85,
+  "peak_vram_gb": 4.275,
+  "reserved_vram_gb": 4.767,
+  "process_rss_gb": 1.483,
+  "final_loss": 0.0003,
+  "adapter_dir": "ml\\spike\\out\\lora-qwen_qwen2.5-1.5b-instruct",
+  "adapter_bytes": 8751513,
+  "load_seconds": 11.73,
+  "history": [
+    {
+      "step": 1,
+      "loss": 0.0003,
+      "lr": 0.0002,
+      "elapsed_s": 53.53,
+      "steps_per_s": 0.0187
+    },
+    {
+      "step": 5,
+      "loss": 0.0003,
+      "lr": 0.0,
+      "elapsed_s": 134.16,
+      "steps_per_s": 0.0373
+    }
+  ]
+}

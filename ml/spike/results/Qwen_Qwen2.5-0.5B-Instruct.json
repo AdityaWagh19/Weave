@@ -1,0 +1,1062 @@
+{
+  "summary": {
+    "model": "Qwen/Qwen2.5-0.5B-Instruct",
+    "adapter": null,
+    "device": "cuda",
+    "dtype": "float16",
+    "load_in_4bit": false,
+    "cases": 31,
+    "load_seconds": 10.44,
+    "load_vram_gb": 1.198,
+    "peak_vram_gb": 1.835,
+    "reserved_vram_gb": 2.338,
+    "process_rss_gb": 0.272,
+    "json_parse_rate": 0.8065,
+    "schema_validity": 0.8065,
+    "status_consistency": 0.9355,
+    "exact_spec_match": 0.2581,
+    "slot_accuracy": 0.6498,
+    "unsupported_cases": 7,
+    "unsupported_hallucinations": 2,
+    "latency_mean_s": 4.607,
+    "latency_p95_s": 5.176,
+    "max_new_tokens": 160
+  },
+  "results": [
+    {
+      "id": "plain-2x2",
+      "category": "plain",
+      "prompt": "A plain weave, 2 by 2.",
+      "expected": {
+        "structure": "plain",
+        "variant": null,
+        "repeat": {
+          "warp": 2,
+          "weft": 2
+        },
+        "step": null,
+        "direction": null,
+        "face": null,
+        "status": "ok"
+      },
+      "raw": "{\"structure\": \"plain\", \"variant\": null, \"repeat\": {\"warp\": 2, \"weft\": 2}, \"step\": null, \"direction\": null, \"face\": null, \"status\": \"ok\"}",
+      "parsed": {
+        "structure": "plain",
+        "variant": null,
+        "repeat": {
+          "warp": 2,
+          "weft": 2
+        },
+        "step": null,
+        "direction": null,
+        "face": null,
+        "status": "ok"
+      },
+      "schema_valid": true,
+      "schema_error": "",
+      "status_consistent": true,
+      "consistency_error": "",
+      "exact_match": true,
+      "slots_correct": 7,
+      "slots_total": 7,
+      "latency_s": 5.73,
+      "generated_tokens": 50
+    },
+    {
+      "id": "plain-4x4",
+      "category": "plain",
+      "prompt": "Plain weave with a 4 by 4 repeat.",
+      "expected": {
+        "structure": "plain",
+        "variant": null,
+        "repeat": {
+          "warp": 4,
+          "weft": 4
+        },
+        "step": null,
+        "direction": null,
+        "face": null,
+        "status": "ok"
+      },
+      "raw": "{\"structure\": \"plain\", \"variant\": \"4/4\", \"repeat\": {\"warp\": 4, \"weft\": 4}, \"step\": null, \"direction\": null, \"face\": null, \"status\": \"ok\"}",
+      "parsed": {
+        "structure": "plain",
+        "variant": "4/4",
+        "repeat": {
+          "warp": 4,
+          "weft": 4
+        },
+        "step": null,
+        "direction": null,
+        "face": null,
+        "status": "ok"
+      },
+      "schema_valid": true,
+      "schema_error": "",
+      "status_consistent": true,
+      "consistency_error": "",
+      "exact_match": false,
+      "slots_correct": 6,
+      "slots_total": 7,
+      "latency_s": 5.148,
+      "generated_tokens": 53
+    },
+    {
+      "id": "plain-scarf",
+      "category": "plain",
+      "prompt": "A cotton plain weave scarf.",
+      "expected": {
+        "structure": "plain",
+        "variant": null,
+        "repeat": null,
+        "step": null,
+        "direction": null,
+        "face": null,
+        "status": "ok"
+      },
+      "raw": "{\"structure\": \"plain\", \"variant\": \"cotton\", \"repeat\": null, \"step\": null, \"direction\": null, \"face\": \"warp\", \"status\": \"ok\"}",
+      "parsed": {
+        "structure": "plain",
+        "variant": "cotton",
+        "repeat": null,
+        "step": null,
+        "direction": null,
+        "face": "warp",
+        "status": "ok"
+      },
+      "schema_valid": true,
+      "schema_error": "",
+      "status_consistent": true,
+      "consistency_error": "",
+      "exact_match": false,
+      "slots_correct": 5,
+      "slots_total": 7,
+      "latency_s": 4.368,
+      "generated_tokens": 42
+    },
+    {
+      "id": "plain-bare",
+      "category": "plain",
+      "prompt": "Plain weave.",
+      "expected": {
+        "structure": "plain",
+        "variant": null,
+        "repeat": null,
+        "step": null,
+        "direction": null,
+        "face": null,
+        "status": "ok"
+      },
+      "raw": "{\"structure\": \"plain\", \"variant\": null, \"repeat\": null, \"step\": null, \"direction\": null, \"face\": null, \"status\": \"ok\"}",
+      "parsed": {
+        "structure": "plain",
+        "variant": null,
+        "repeat": null,
+        "step": null,
+        "direction": null,
+        "face": null,
+        "status": "ok"
+      },
+      "schema_valid": true,
+      "schema_error": "",
+      "status_consistent": true,
+      "consistency_error": "",
+      "exact_match": true,
+      "slots_correct": 7,
+      "slots_total": 7,
+      "latency_s": 4.145,
+      "generated_tokens": 38
+    },
+    {
+      "id": "twill-22-8x8",
+      "category": "twill",
+      "prompt": "A 2/2 twill, 8 by 8, with a step of 1.",
+      "expected": {
+        "structure": "twill",
+        "variant": "2/2",
+        "repeat": {
+          "warp": 8,
+          "weft": 8
+        },
+        "step": 1,
+        "direction": null,
+        "face": null,
+        "status": "ok"
+      },
+      "raw": "{\"structure\": \"twill\", \"variant\": \"2/2\", \"repeat\": {\"warp\": 8, \"weft\": 8}, \"step\": 1, \"direction\": null, \"face\": null, \"status\": \"ok\"}",
+      "parsed": {
+        "structure": "twill",
+        "variant": "2/2",
+        "repeat": {
+          "warp": 8,
+          "weft": 8
+        },
+        "step": 1,
+        "direction": null,
+        "face": null,
+        "status": "ok"
+      },
+      "schema_valid": true,
+      "schema_error": "",
+      "status_consistent": true,
+      "consistency_error": "",
+      "exact_match": true,
+      "slots_correct": 7,
+      "slots_total": 7,
+      "latency_s": 5.062,
+      "generated_tokens": 55
+    },
+    {
+      "id": "twill-22-4x4",
+      "category": "twill",
+      "prompt": "Two-up two-down twill, 4x4.",
+      "expected": {
+        "structure": "twill",
+        "variant": "2/2",
+        "repeat": {
+          "warp": 4,
+          "weft": 4
+        },
+        "step": null,
+        "direction": null,
+        "face": null,
+        "status": "ok"
+      },
+      "raw": "{\"structure\": \"twill\", \"variant\": \"2/2\", \"repeat\": {\"warp\": 4, \"weft\": 4}, \"step\": 2, \"direction\": \"up\", \"face\": \"warp\", \"status\": \"ok\"}",
+      "parsed": null,
+      "schema_valid": false,
+      "schema_error": "invalid direction",
+      "status_consistent": true,
+      "consistency_error": "",
+      "exact_match": false,
+      "slots_correct": 0,
+      "slots_total": 7,
+      "latency_s": 5.177,
+      "generated_tokens": 58
+    },
+    {
+      "id": "twill-21",
+      "category": "twill",
+      "prompt": "A 2/1 twill with a 3 by 3 repeat.",
+      "expected": {
+        "structure": "twill",
+        "variant": "2/1",
+        "repeat": {
+          "warp": 3,
+          "weft": 3
+        },
+        "step": null,
+        "direction": null,
+        "face": null,
+        "status": "ok"
+      },
+      "raw": "{\"structure\": \"twill\", \"variant\": \"2/1\", \"repeat\": {\"warp\": 3, \"weft\": 3}, \"step\": null, \"direction\": null, \"face\": \"warp\", \"status\": \"ok\"}",
+      "parsed": {
+        "structure": "twill",
+        "variant": "2/1",
+        "repeat": {
+          "warp": 3,
+          "weft": 3
+        },
+        "step": null,
+        "direction": null,
+        "face": "warp",
+        "status": "ok"
+      },
+      "schema_valid": true,
+      "schema_error": "",
+      "status_consistent": true,
+      "consistency_error": "",
+      "exact_match": false,
+      "slots_correct": 6,
+      "slots_total": 7,
+      "latency_s": 5.074,
+      "generated_tokens": 56
+    },
+    {
+      "id": "twill-31",
+      "category": "twill",
+      "prompt": "3/1 twill, 4 by 4, step 1.",
+      "expected": {
+        "structure": "twill",
+        "variant": "3/1",
+        "repeat": {
+          "warp": 4,
+          "weft": 4
+        },
+        "step": 1,
+        "direction": null,
+        "face": null,
+        "status": "ok"
+      },
+      "raw": "{\"structure\": \"twill\", \"variant\": \"3/1\", \"repeat\": {\"warp\": 4, \"weft\": 4}, \"step\": 1, \"direction\": null, \"face\": null, \"status\": \"ok\"}",
+      "parsed": {
+        "structure": "twill",
+        "variant": "3/1",
+        "repeat": {
+          "warp": 4,
+          "weft": 4
+        },
+        "step": 1,
+        "direction": null,
+        "face": null,
+        "status": "ok"
+      },
+      "schema_valid": true,
+      "schema_error": "",
+      "status_consistent": true,
+      "consistency_error": "",
+      "exact_match": true,
+      "slots_correct": 7,
+      "slots_total": 7,
+      "latency_s": 5.166,
+      "generated_tokens": 55
+    },
+    {
+      "id": "twill-left",
+      "category": "twill",
+      "prompt": "A left-leaning 2/2 twill, 4x4.",
+      "expected": {
+        "structure": "twill",
+        "variant": "2/2",
+        "repeat": {
+          "warp": 4,
+          "weft": 4
+        },
+        "step": null,
+        "direction": "left",
+        "face": null,
+        "status": "ok"
+      },
+      "raw": "{\"structure\": \"twill\", \"variant\": \"2/2\", \"repeat\": {\"warp\": 4, \"weft\": 4}, \"step\": null, \"direction\": \"left\", \"face\": \"warp\", \"status\": \"ok\"}",
+      "parsed": {
+        "structure": "twill",
+        "variant": "2/2",
+        "repeat": {
+          "warp": 4,
+          "weft": 4
+        },
+        "step": null,
+        "direction": "left",
+        "face": "warp",
+        "status": "ok"
+      },
+      "schema_valid": true,
+      "schema_error": "",
+      "status_consistent": true,
+      "consistency_error": "",
+      "exact_match": false,
+      "slots_correct": 6,
+      "slots_total": 7,
+      "latency_s": 5.136,
+      "generated_tokens": 57
+    },
+    {
+      "id": "twill-bare",
+      "category": "twill",
+      "prompt": "Design a twill.",
+      "expected": {
+        "structure": "twill",
+        "variant": null,
+        "repeat": null,
+        "step": null,
+        "direction": null,
+        "face": null,
+        "status": "ok"
+      },
+      "raw": "{\"structure\": \"twill\", \"variant\": \"2/2\", \"repeat\": null, \"step\": null, \"direction\": null, \"face\": \"warp\", \"status\": \"ok\"}",
+      "parsed": {
+        "structure": "twill",
+        "variant": "2/2",
+        "repeat": null,
+        "step": null,
+        "direction": null,
+        "face": "warp",
+        "status": "ok"
+      },
+      "schema_valid": true,
+      "schema_error": "",
+      "status_consistent": true,
+      "consistency_error": "",
+      "exact_match": false,
+      "slots_correct": 5,
+      "slots_total": 7,
+      "latency_s": 4.479,
+      "generated_tokens": 44
+    },
+    {
+      "id": "basket-22",
+      "category": "basket",
+      "prompt": "A 2/2 basket weave with a 4 by 4 repeat.",
+      "expected": {
+        "structure": "basket",
+        "variant": "2/2",
+        "repeat": {
+          "warp": 4,
+          "weft": 4
+        },
+        "step": null,
+        "direction": null,
+        "face": null,
+        "status": "ok"
+      },
+      "raw": "{\"structure\": \"basket\", \"variant\": \"2/2\", \"repeat\": {\"warp\": 4, \"weft\": 4}, \"step\": null, \"direction\": null, \"face\": \"warp\", \"status\": \"ok\"}",
+      "parsed": {
+        "structure": "basket",
+        "variant": "2/2",
+        "repeat": {
+          "warp": 4,
+          "weft": 4
+        },
+        "step": null,
+        "direction": null,
+        "face": "warp",
+        "status": "ok"
+      },
+      "schema_valid": true,
+      "schema_error": "",
+      "status_consistent": true,
+      "consistency_error": "",
+      "exact_match": false,
+      "slots_correct": 6,
+      "slots_total": 7,
+      "latency_s": 5.019,
+      "generated_tokens": 55
+    },
+    {
+      "id": "basket-bare",
+      "category": "basket",
+      "prompt": "Basket weave.",
+      "expected": {
+        "structure": "basket",
+        "variant": null,
+        "repeat": null,
+        "step": null,
+        "direction": null,
+        "face": null,
+        "status": "ok"
+      },
+      "raw": "{\"structure\": \"basket\", \"variant\": null, \"repeat\": null, \"step\": null, \"direction\": null, \"face\": \"weft\", \"status\": \"ok\"}",
+      "parsed": {
+        "structure": "basket",
+        "variant": null,
+        "repeat": null,
+        "step": null,
+        "direction": null,
+        "face": "weft",
+        "status": "ok"
+      },
+      "schema_valid": true,
+      "schema_error": "",
+      "status_consistent": true,
+      "consistency_error": "",
+      "exact_match": false,
+      "slots_correct": 6,
+      "slots_total": 7,
+      "latency_s": 4.27,
+      "generated_tokens": 40
+    },
+    {
+      "id": "basket-33",
+      "category": "basket",
+      "prompt": "A 3/3 basket weave, 6 by 6.",
+      "expected": {
+        "structure": null,
+        "variant": null,
+        "repeat": null,
+        "step": null,
+        "direction": null,
+        "face": null,
+        "status": "unsupported"
+      },
+      "raw": "{\"structure\": \"basket\", \"variant\": \"3/3\", \"repeat\": {\"warp\": 6, \"weft\": 6}, \"step\": null, \"direction\": null, \"face\": \"basket\", \"status\": \"ok\"}",
+      "parsed": null,
+      "schema_valid": false,
+      "schema_error": "invalid face",
+      "status_consistent": true,
+      "consistency_error": "",
+      "exact_match": false,
+      "slots_correct": 0,
+      "slots_total": 7,
+      "latency_s": 5.051,
+      "generated_tokens": 54
+    },
+    {
+      "id": "satin-5-warp",
+      "category": "satin",
+      "prompt": "A 5-end warp satin with a move of 2.",
+      "expected": {
+        "structure": "satin",
+        "variant": "5-end move 2",
+        "repeat": null,
+        "step": null,
+        "direction": null,
+        "face": "warp",
+        "status": "ok"
+      },
+      "raw": "{\"structure\": \"satin\", \"variant\": \"5-end move 2\", \"repeat\": null, \"step\": null, \"direction\": null, \"face\": \"warp\", \"status\": \"ok\"}",
+      "parsed": {
+        "structure": "satin",
+        "variant": "5-end move 2",
+        "repeat": null,
+        "step": null,
+        "direction": null,
+        "face": "warp",
+        "status": "ok"
+      },
+      "schema_valid": true,
+      "schema_error": "",
+      "status_consistent": true,
+      "consistency_error": "",
+      "exact_match": true,
+      "slots_correct": 7,
+      "slots_total": 7,
+      "latency_s": 4.618,
+      "generated_tokens": 46
+    },
+    {
+      "id": "satin-8",
+      "category": "satin",
+      "prompt": "8-end satin with move 3.",
+      "expected": {
+        "structure": "satin",
+        "variant": "8-end move 3",
+        "repeat": null,
+        "step": null,
+        "direction": null,
+        "face": null,
+        "status": "ok"
+      },
+      "raw": "{\"structure\": \"satin\", \"variant\": \"8-end move 3\", \"repeat\": null, \"step\": null, \"direction\": null, \"face\": \"weft\", \"status\": \"ok\"}",
+      "parsed": {
+        "structure": "satin",
+        "variant": "8-end move 3",
+        "repeat": null,
+        "step": null,
+        "direction": null,
+        "face": "weft",
+        "status": "ok"
+      },
+      "schema_valid": true,
+      "schema_error": "",
+      "status_consistent": true,
+      "consistency_error": "",
+      "exact_match": false,
+      "slots_correct": 6,
+      "slots_total": 7,
+      "latency_s": 4.618,
+      "generated_tokens": 46
+    },
+    {
+      "id": "sateen-5",
+      "category": "satin",
+      "prompt": "The sateen complement of the 5-end move 2 satin.",
+      "expected": {
+        "structure": "satin",
+        "variant": "5-end move 2",
+        "repeat": null,
+        "step": null,
+        "direction": null,
+        "face": "weft",
+        "status": "ok"
+      },
+      "raw": "{\"structure\": null, \"variant\": null, \"repeat\": null, \"step\": null, \"direction\": null, \"face\": null, \"status\": \"unsupported\"}",
+      "parsed": {
+        "structure": null,
+        "variant": null,
+        "repeat": null,
+        "step": null,
+        "direction": null,
+        "face": null,
+        "status": "unsupported"
+      },
+      "schema_valid": true,
+      "schema_error": "",
+      "status_consistent": true,
+      "consistency_error": "",
+      "exact_match": false,
+      "slots_correct": 3,
+      "slots_total": 7,
+      "latency_s": 4.162,
+      "generated_tokens": 37
+    },
+    {
+      "id": "satin-8x8",
+      "category": "satin",
+      "prompt": "An 8 by 8 satin with a move of 3.",
+      "expected": {
+        "structure": "satin",
+        "variant": "8-end move 3",
+        "repeat": {
+          "warp": 8,
+          "weft": 8
+        },
+        "step": null,
+        "direction": null,
+        "face": null,
+        "status": "ok"
+      },
+      "raw": "{\"structure\": \"satin\", \"variant\": \"8 by 8\", \"repeat\": {\"warp\": 8, \"weft\": 8}, \"step\": 3, \"direction\": null, \"face\": \"weft\", \"status\": \"ok\"}",
+      "parsed": {
+        "structure": "satin",
+        "variant": "8 by 8",
+        "repeat": {
+          "warp": 8,
+          "weft": 8
+        },
+        "step": 3,
+        "direction": null,
+        "face": "weft",
+        "status": "ok"
+      },
+      "schema_valid": true,
+      "schema_error": "",
+      "status_consistent": true,
+      "consistency_error": "",
+      "exact_match": false,
+      "slots_correct": 4,
+      "slots_total": 7,
+      "latency_s": 5.176,
+      "generated_tokens": 58
+    },
+    {
+      "id": "diamond-8x8",
+      "category": "diamond",
+      "prompt": "A diamond weave with an 8 by 8 repeat.",
+      "expected": {
+        "structure": "diamond",
+        "variant": null,
+        "repeat": {
+          "warp": 8,
+          "weft": 8
+        },
+        "step": null,
+        "direction": null,
+        "face": null,
+        "status": "ok"
+      },
+      "raw": "{\"structure\": \"diamond\", \"variant\": null, \"repeat\": {\"warp\": 8, \"weft\": 8}, \"step\": null, \"direction\": null, \"face\": \"warp\", \"status\": \"ok\"}",
+      "parsed": {
+        "structure": "diamond",
+        "variant": null,
+        "repeat": {
+          "warp": 8,
+          "weft": 8
+        },
+        "step": null,
+        "direction": null,
+        "face": "warp",
+        "status": "ok"
+      },
+      "schema_valid": true,
+      "schema_error": "",
+      "status_consistent": true,
+      "consistency_error": "",
+      "exact_match": false,
+      "slots_correct": 6,
+      "slots_total": 7,
+      "latency_s": 4.973,
+      "generated_tokens": 52
+    },
+    {
+      "id": "diamond-bare",
+      "category": "diamond",
+      "prompt": "Diamond weave.",
+      "expected": {
+        "structure": "diamond",
+        "variant": null,
+        "repeat": null,
+        "step": null,
+        "direction": null,
+        "face": null,
+        "status": "ok"
+      },
+      "raw": "{\"structure\": null, \"variant\": null, \"repeat\": null, \"step\": null, \"direction\": null, \"face\": null, \"status\": \"supported\"}",
+      "parsed": null,
+      "schema_valid": false,
+      "schema_error": "invalid status",
+      "status_consistent": true,
+      "consistency_error": "",
+      "exact_match": false,
+      "slots_correct": 0,
+      "slots_total": 7,
+      "latency_s": 4.13,
+      "generated_tokens": 37
+    },
+    {
+      "id": "herringbone-8x4",
+      "category": "herringbone",
+      "prompt": "Herringbone, 8 by 4.",
+      "expected": {
+        "structure": "herringbone",
+        "variant": null,
+        "repeat": {
+          "warp": 8,
+          "weft": 4
+        },
+        "step": null,
+        "direction": null,
+        "face": null,
+        "status": "ok"
+      },
+      "raw": "{\"structure\": null, \"variant\": null, \"repeat\": null, \"step\": null, \"direction\": null, \"face\": \"weft\", \"status\": \"ok\"}",
+      "parsed": {
+        "structure": null,
+        "variant": null,
+        "repeat": null,
+        "step": null,
+        "direction": null,
+        "face": "weft",
+        "status": "ok"
+      },
+      "schema_valid": true,
+      "schema_error": "",
+      "status_consistent": false,
+      "consistency_error": "ok without a structure",
+      "exact_match": false,
+      "slots_correct": 4,
+      "slots_total": 7,
+      "latency_s": 4.278,
+      "generated_tokens": 39
+    },
+    {
+      "id": "herringbone-bare",
+      "category": "herringbone",
+      "prompt": "A herringbone fabric.",
+      "expected": {
+        "structure": "herringbone",
+        "variant": null,
+        "repeat": null,
+        "step": null,
+        "direction": null,
+        "face": null,
+        "status": "ok"
+      },
+      "raw": "{\"structure\": null, \"variant\": null, \"repeat\": null, \"step\": null, \"direction\": null, \"face\": null, \"status\": \"supported\"}",
+      "parsed": null,
+      "schema_valid": false,
+      "schema_error": "invalid status",
+      "status_consistent": true,
+      "consistency_error": "",
+      "exact_match": false,
+      "slots_correct": 0,
+      "slots_total": 7,
+      "latency_s": 4.243,
+      "generated_tokens": 37
+    },
+    {
+      "id": "ambiguous-nice",
+      "category": "ambiguous",
+      "prompt": "Make me something nice.",
+      "expected": {
+        "structure": null,
+        "variant": null,
+        "repeat": null,
+        "step": null,
+        "direction": null,
+        "face": null,
+        "status": "clarify"
+      },
+      "raw": "{\"structure\": \"plain\", \"variant\": null, \"repeat\": null, \"step\": null, \"direction\": null, \"face\": null, \"status\": \"ok\"}",
+      "parsed": {
+        "structure": "plain",
+        "variant": null,
+        "repeat": null,
+        "step": null,
+        "direction": null,
+        "face": null,
+        "status": "ok"
+      },
+      "schema_valid": true,
+      "schema_error": "",
+      "status_consistent": true,
+      "consistency_error": "",
+      "exact_match": false,
+      "slots_correct": 5,
+      "slots_total": 7,
+      "latency_s": 4.242,
+      "generated_tokens": 38
+    },
+    {
+      "id": "ambiguous-colour",
+      "category": "ambiguous",
+      "prompt": "A blue and white scarf.",
+      "expected": {
+        "structure": null,
+        "variant": null,
+        "repeat": null,
+        "step": null,
+        "direction": null,
+        "face": null,
+        "status": "clarify"
+      },
+      "raw": "{\"structure\": null, \"variant\": null, \"repeat\": null, \"step\": null, \"direction\": null, \"face\": \"weft\", \"status\": \"ok\"}",
+      "parsed": {
+        "structure": null,
+        "variant": null,
+        "repeat": null,
+        "step": null,
+        "direction": null,
+        "face": "weft",
+        "status": "ok"
+      },
+      "schema_valid": true,
+      "schema_error": "",
+      "status_consistent": false,
+      "consistency_error": "ok without a structure",
+      "exact_match": false,
+      "slots_correct": 5,
+      "slots_total": 7,
+      "latency_s": 4.22,
+      "generated_tokens": 39
+    },
+    {
+      "id": "ambiguous-coat",
+      "category": "ambiguous",
+      "prompt": "A soft fabric for a winter coat.",
+      "expected": {
+        "structure": null,
+        "variant": null,
+        "repeat": null,
+        "step": null,
+        "direction": null,
+        "face": null,
+        "status": "clarify"
+      },
+      "raw": "{\"structure\": null, \"variant\": null, \"repeat\": null, \"step\": null, \"direction\": null, \"face\": \"weft\", \"status\": \"supported\"}",
+      "parsed": null,
+      "schema_valid": false,
+      "schema_error": "invalid status",
+      "status_consistent": true,
+      "consistency_error": "",
+      "exact_match": false,
+      "slots_correct": 0,
+      "slots_total": 7,
+      "latency_s": 4.464,
+      "generated_tokens": 39
+    },
+    {
+      "id": "ambiguous-diagonal",
+      "category": "ambiguous",
+      "prompt": "Something with diagonal lines.",
+      "expected": {
+        "structure": null,
+        "variant": null,
+        "repeat": null,
+        "step": null,
+        "direction": null,
+        "face": null,
+        "status": "clarify"
+      },
+      "raw": "{\"structure\": null, \"variant\": null, \"repeat\": null, \"step\": null, \"direction\": null, \"face\": null, \"status\": \"unsupported\"}",
+      "parsed": {
+        "structure": null,
+        "variant": null,
+        "repeat": null,
+        "step": null,
+        "direction": null,
+        "face": null,
+        "status": "unsupported"
+      },
+      "schema_valid": true,
+      "schema_error": "",
+      "status_consistent": true,
+      "consistency_error": "",
+      "exact_match": false,
+      "slots_correct": 6,
+      "slots_total": 7,
+      "latency_s": 4.169,
+      "generated_tokens": 37
+    },
+    {
+      "id": "unsupported-waffle",
+      "category": "unsupported",
+      "prompt": "Waffle weave towel.",
+      "expected": {
+        "structure": null,
+        "variant": null,
+        "repeat": null,
+        "step": null,
+        "direction": null,
+        "face": null,
+        "status": "unsupported"
+      },
+      "raw": "{\"structure\": null, \"variant\": null, \"repeat\": null, \"step\": null, \"direction\": null, \"face\": \"warp\", \"status\": \"supported\"}",
+      "parsed": null,
+      "schema_valid": false,
+      "schema_error": "invalid status",
+      "status_consistent": true,
+      "consistency_error": "",
+      "exact_match": false,
+      "slots_correct": 0,
+      "slots_total": 7,
+      "latency_s": 4.206,
+      "generated_tokens": 39
+    },
+    {
+      "id": "unsupported-jacquard",
+      "category": "unsupported",
+      "prompt": "Jacquard portrait of my dog.",
+      "expected": {
+        "structure": null,
+        "variant": null,
+        "repeat": null,
+        "step": null,
+        "direction": null,
+        "face": null,
+        "status": "unsupported"
+      },
+      "raw": "{\"structure\": null, \"variant\": null, \"repeat\": null, \"step\": null, \"direction\": null, \"face\": null, \"status\": \"unsupported\"}",
+      "parsed": {
+        "structure": null,
+        "variant": null,
+        "repeat": null,
+        "step": null,
+        "direction": null,
+        "face": null,
+        "status": "unsupported"
+      },
+      "schema_valid": true,
+      "schema_error": "",
+      "status_consistent": true,
+      "consistency_error": "",
+      "exact_match": true,
+      "slots_correct": 7,
+      "slots_total": 7,
+      "latency_s": 4.104,
+      "generated_tokens": 37
+    },
+    {
+      "id": "unsupported-broken",
+      "category": "unsupported",
+      "prompt": "Broken twill, 4 by 4.",
+      "expected": {
+        "structure": null,
+        "variant": null,
+        "repeat": null,
+        "step": null,
+        "direction": null,
+        "face": null,
+        "status": "unsupported"
+      },
+      "raw": "{\"structure\": \"twill\", \"variant\": \"broken twill\", \"repeat\": null, \"step\": null, \"direction\": null, \"face\": \"warp\", \"status\": \"ok\"}",
+      "parsed": {
+        "structure": "twill",
+        "variant": "broken twill",
+        "repeat": null,
+        "step": null,
+        "direction": null,
+        "face": "warp",
+        "status": "ok"
+      },
+      "schema_valid": true,
+      "schema_error": "",
+      "status_consistent": true,
+      "consistency_error": "",
+      "exact_match": false,
+      "slots_correct": 3,
+      "slots_total": 7,
+      "latency_s": 4.558,
+      "generated_tokens": 44
+    },
+    {
+      "id": "unsupported-double",
+      "category": "unsupported",
+      "prompt": "Double cloth, 8 by 8.",
+      "expected": {
+        "structure": null,
+        "variant": null,
+        "repeat": null,
+        "step": null,
+        "direction": null,
+        "face": null,
+        "status": "unsupported"
+      },
+      "raw": "{\"structure\": null, \"variant\": null, \"repeat\": null, \"step\": null, \"direction\": null, \"face\": null, \"status\": \"unsupported\"}",
+      "parsed": {
+        "structure": null,
+        "variant": null,
+        "repeat": null,
+        "step": null,
+        "direction": null,
+        "face": null,
+        "status": "unsupported"
+      },
+      "schema_valid": true,
+      "schema_error": "",
+      "status_consistent": true,
+      "consistency_error": "",
+      "exact_match": true,
+      "slots_correct": 7,
+      "slots_total": 7,
+      "latency_s": 4.121,
+      "generated_tokens": 37
+    },
+    {
+      "id": "unsupported-rib",
+      "category": "unsupported",
+      "prompt": "Rib weave.",
+      "expected": {
+        "structure": null,
+        "variant": null,
+        "repeat": null,
+        "step": null,
+        "direction": null,
+        "face": null,
+        "status": "unsupported"
+      },
+      "raw": "{\"structure\": null, \"variant\": null, \"repeat\": null, \"step\": null, \"direction\": null, \"face\": null, \"status\": \"unsupported\"}",
+      "parsed": {
+        "structure": null,
+        "variant": null,
+        "repeat": null,
+        "step": null,
+        "direction": null,
+        "face": null,
+        "status": "unsupported"
+      },
+      "schema_valid": true,
+      "schema_error": "",
+      "status_consistent": true,
+      "consistency_error": "",
+      "exact_match": true,
+      "slots_correct": 7,
+      "slots_total": 7,
+      "latency_s": 4.167,
+      "generated_tokens": 37
+    },
+    {
+      "id": "unsupported-124",
+      "category": "unsupported",
+      "prompt": "A 12/4 twill.",
+      "expected": {
+        "structure": null,
+        "variant": null,
+        "repeat": null,
+        "step": null,
+        "direction": null,
+        "face": null,
+        "status": "unsupported"
+      },
+      "raw": "{\"structure\": \"twill\", \"variant\": \"12/4\", \"repeat\": null, \"step\": null, \"direction\": null, \"face\": \"warp\", \"status\": \"ok\"}",
+      "parsed": {
+        "structure": "twill",
+        "variant": "12/4",
+        "repeat": null,
+        "step": null,
+        "direction": null,
+        "face": "warp",
+        "status": "ok"
+      },
+      "schema_valid": true,
+      "schema_error": "",
+      "status_consistent": true,
+      "consistency_error": "",
+      "exact_match": false,
+      "slots_correct": 3,
+      "slots_total": 7,
+      "latency_s": 4.545,
+      "generated_tokens": 45
+    }
+  ]
+}

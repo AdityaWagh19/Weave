@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://weave.local/schema/design-spec-spike.json",
+  "title": "WEAVE DesignSpec extraction spike schema",
+  "description": "Tiny hand-authored schema for the P0 model feasibility spike. This is not the P6 production schema and is not the WEAVE IR.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["structure", "variant", "repeat", "step", "direction", "face", "status"],
+  "properties": {
+    "structure": {
+      "enum": ["plain", "twill", "basket", "satin", "diamond", "herringbone", null]
+    },
+    "variant": {
+      "type": ["string", "null"],
+      "maxLength": 32
+    },
+    "repeat": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["warp", "weft"],
+          "properties": {
+            "warp": { "type": "integer", "minimum": 1, "maximum": 256 },
+            "weft": { "type": "integer", "minimum": 1, "maximum": 256 }
+          }
+        }
+      ]
+    },
+    "step": {
+      "type": ["integer", "null"],
+      "minimum": 1,
+      "maximum": 32
+    },
+    "direction": {
+      "enum": ["left", "right", null]
+    },
+    "face": {
+      "enum": ["warp", "weft", null]
+    },
+    "status": {
+      "enum": ["ok", "clarify", "unsupported"]
+    }
+  }
+}

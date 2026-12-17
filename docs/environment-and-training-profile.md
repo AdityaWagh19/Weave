@@ -31,8 +31,14 @@ All performance and training measurements must run in a clean session, and the
 
 ## 2. Capability boundary
 
-These are planning estimates, not measured benchmarks. They must be validated by
-the P0 model spike before P6 commits to a configuration.
+These are planning estimates; the P0 model spike measured the actual runs and
+records them in [`model-spike.md`](model-spike.md). Measured summary: 0.5B
+fp16 LoRA fits comfortably (2.812 GB peak, 112.85 tokens/s); 1.5B NF4 inference
+peaks at 2.408 GB; SmolLM2-1.7B NF4 peaks at 1.603 GB but first load took
+271.8 s; 1.5B QLoRA 5-step smoke peaks at 4.275 GB with 4.767 GB reserved
+(exceeds physical VRAM, shared-memory spill) at 23.85 tokens/s. No model yet
+meets D-09 on the spike set; P6 must benchmark on the held-out corpus before
+committing to a configuration.
 
 | Workload | Local feasibility | Notes |
 |---|---|---|
@@ -126,8 +132,9 @@ before any scope or hardware change; do not silently lower thresholds.
 | 1.5B, FP16 LoRA | ~3 GB | >3 GB | No |
 | 7B, 4-bit inference | ~4 GB | KV/context overhead | No |
 
-These are rough estimates. The P0 spike must record actual peak VRAM/RAM, tokens/s
-and failure modes. Do not use these numbers as benchmark evidence.
+These are rough estimates; use the measured P0 spike numbers in
+[`model-spike.md`](model-spike.md) for actual peak VRAM/RAM, tokens/s and failure
+modes. Do not use these planning numbers as benchmark evidence.
 
 ## 5. Environment actions
 

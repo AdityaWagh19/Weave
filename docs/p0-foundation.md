@@ -1,10 +1,12 @@
 # P0 — Foundation evidence
 
-Status: **In progress**. The deterministic foundation is implemented and tested;
-the local model feasibility spike and textile-domain review are still open
-evidence items. This page records what exists, where it lives and what remains.
+Status: **Done** (2026-12-17). The deterministic foundation is implemented and
+tested, and the local model feasibility spike is measured and recorded. Textile
+domain review remains an evidence obligation owned for P2/P3 exit (see
+[`domain-review-checklist.md`](domain-review-checklist.md)), not an open
+software task. This page records what exists, where it lives and what remains.
 
-Last updated: 2026-12-15.
+Last updated: 2026-12-17.
 
 ## 1. Decision baseline (T0.1)
 
@@ -91,20 +93,40 @@ Evidence: `tests/domain/test_artifacts.py`, `tests/domain/test_canonical.py`.
 
 ## 8. Local model feasibility (T0.8)
 
-Not yet measured. The P6 plan remains bounded by D-08/D-17: benchmark the three
-candidate models, run the 0.5B LoRA/QLoRA smoke test first and the 1.5B 4-bit
-QLoRA smoke test only if it fits. No cloud/remote training is approved.
+Completed locally on the reference workstation (GTX 1650, 4 GB VRAM, 8 GB RAM;
+no cloud/remote compute, D-17/Q-19). Harness and 31-case hand-authored prompt/spec
+set live in `ml/spike/`; measurements and failure analysis are in
+[`model-spike.md`](model-spike.md) and `ml/spike/results/`.
 
-The spike must record peak VRAM/RAM, throughput, schema validity, slot accuracy,
-latency and failure modes for the hand-authored prompt/spec set. Until it runs,
-P6's model gate is unproven; the deterministic DSL emitter remains the reliable
-path.
+| Candidate / run | Schema | Exact | Unsupported hallucinations | Latency p95 | Peak VRAM |
+|---|---|---|---|---|---|
+| Qwen2.5-0.5B fp16 baseline | 80.65% | 25.81% | 2/7 | 5.176 s | 1.835 GB |
+| Qwen2.5-0.5B + 60-step LoRA (in-sample) | 100% | 61.29% | 1/7 | 5.709 s | 1.972 GB |
+| Qwen2.5-1.5B NF4 baseline | 100% | 41.94% | 7/7 | 11.985 s | 2.408 GB |
+| SmolLM2-1.7B NF4 baseline | 100% | 48.39% | 2/7 | 13.667 s | 1.603 GB |
+| Qwen2.5-1.5B QLoRA 5-step smoke | — (fit check only) | — | — | — | 4.275 GB peak / 4.767 GB reserved (spill) |
+
+- An initial 0.5B fp16-adapter smoke produced NaNs; the fixed fp32-adapter +
+  `GradScaler` run was finite (0 non-finite steps/parameters, 112.85 tokens/s).
+- The 0.5B adapter evaluation is in-sample (the 31 examples were also the smoke
+  training examples), so it is not a held-out quality result.
+- The rule baseline scores 100% on the hand-authored set (harness sanity check
+  only); it is not evidence of generalization.
+- None of the measured runs meets D-09; the 0.5B adapter numbers are in-sample
+  only and the held-out P6 evaluation has not happened yet. The 0.5B model is the comfortable
+  local adaptation target; the 1.5B QLoRA smoke has no memory margin and
+  26.8 s/step; SmolLM2's first load took 271.8 s. P6 must build the grouped
+  held-out corpus and re-evaluate. **Go for local-only P6 with the 0.5B first;
+  no cloud, no 7B, no lowering of thresholds.**
+- The deterministic DSL emitter/compiler/validator remains the authoritative
+  path; model output is untrusted until schema/grammar/capability validation.
 
 ## 9. Residual risks
 
 | Risk | Owner | Blocks |
 |---|---|---|
-| Textile formulas and golden matrices not domain-reviewed | Project owner/domain reviewer | Certified textile claims, not code start |
-| Model spike not run | ML workstream | P6 model selection/threshold evidence |
-| Frontend/API integration not started | Application workstream | P7/P8 |
-| Error recovery stops at first syntax error | DSL workstream | P1 refinement |
+| Textile formulas and golden matrices not domain-reviewed (`domain-review-checklist.md` DR-01..DR-10) | Project owner/domain reviewer | Certified textile claims and P2/P3 exit evidence, not code start |
+| No candidate yet meets D-09 thresholds | ML workstream (P6) | A1 quality gate; requires larger held-out corpus and adaptation |
+| 1.5B QLoRA lacks memory margin; 0.5B is primary training target | ML workstream | Full 1.5B training on this workstation |
+| Frontend/API integration paused pending user design MD | Application workstream | P7/P8 |
+| Error recovery stops at first syntax error | DSL workstream | P1 refinement (non-blocking) |
