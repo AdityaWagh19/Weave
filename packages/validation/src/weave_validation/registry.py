@@ -10,7 +10,7 @@ from weave_domain.diagnostics import Severity
 from weave_patterns.artifact import Frozen, freeze_data, thaw_data
 
 from weave_validation.errors import ValidationConfigError
-from weave_validation.rules import default_pattern_rules
+from weave_validation.rules import default_draft_rules, default_pattern_rules
 from weave_validation.rules.base import ValidationRule
 from weave_validation.types import (
     RULE_SET_VERSION,
@@ -110,7 +110,12 @@ def _parameters_document(parameters: Mapping[str, Frozen]) -> dict[str, Any]:
 
 
 DEFAULT_REGISTRY = RuleRegistry(default_pattern_rules())
+DEFAULT_DRAFT_REGISTRY = RuleRegistry(default_draft_rules())
 
 
 def default_registry() -> RuleRegistry:
     return DEFAULT_REGISTRY
+
+
+def default_draft_registry() -> RuleRegistry:
+    return DEFAULT_DRAFT_REGISTRY

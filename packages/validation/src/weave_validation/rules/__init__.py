@@ -13,6 +13,17 @@ from weave_validation.rules.draft import (
     DraftArtifactView,
     RuleContract,
 )
+from weave_validation.rules.draft_checks import (
+    DraftLiftSetRule,
+    DraftReconstructionRule,
+    DraftShaftReferenceRule,
+    DraftThreadingRule,
+    DraftTreadleReferenceRule,
+    LoomLimitsRule,
+    LoomMechanismRule,
+    LoomShaftCapacityRule,
+    LoomTreadleCapacityRule,
+)
 from weave_validation.rules.floats import CyclicFloatRule, WarpFloatRule, WeftFloatRule
 from weave_validation.rules.matrix import (
     MatrixDimensionsRule,
@@ -30,6 +41,21 @@ from weave_validation.rules.symmetry import (
     PointSymmetryRule,
     VerticalSymmetryRule,
 )
+
+
+def default_draft_rules() -> tuple[ValidationRule, ...]:
+    """Return fresh, stateless instances of every built-in draft/loom rule."""
+    return (
+        DraftShaftReferenceRule(),
+        DraftTreadleReferenceRule(),
+        DraftThreadingRule(),
+        DraftLiftSetRule(),
+        DraftReconstructionRule(),
+        LoomShaftCapacityRule(),
+        LoomTreadleCapacityRule(),
+        LoomMechanismRule(),
+        LoomLimitsRule(),
+    )
 
 
 def default_pattern_rules() -> tuple[ValidationRule, ...]:
@@ -62,8 +88,17 @@ __all__ = [
     "ConstraintConflictRule",
     "CyclicFloatRule",
     "DraftArtifactView",
+    "DraftLiftSetRule",
+    "DraftReconstructionRule",
+    "DraftShaftReferenceRule",
+    "DraftThreadingRule",
+    "DraftTreadleReferenceRule",
     "FundamentalRepeatRule",
     "HorizontalSymmetryRule",
+    "LoomLimitsRule",
+    "LoomMechanismRule",
+    "LoomShaftCapacityRule",
+    "LoomTreadleCapacityRule",
     "MatrixDimensionsRule",
     "MatrixEncodingRule",
     "MatrixValuesRule",
@@ -76,6 +111,7 @@ __all__ = [
     "VerticalSymmetryRule",
     "WarpFloatRule",
     "WeftFloatRule",
+    "default_draft_rules",
     "default_pattern_rules",
     "options_for",
 ]

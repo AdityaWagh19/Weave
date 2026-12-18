@@ -12,7 +12,13 @@ from weave_validation.errors import (
     ValidationError,
     ValidationReportError,
 )
-from weave_validation.registry import DEFAULT_REGISTRY, RuleRegistry, default_registry
+from weave_validation.registry import (
+    DEFAULT_DRAFT_REGISTRY,
+    DEFAULT_REGISTRY,
+    RuleRegistry,
+    default_draft_registry,
+    default_registry,
+)
 from weave_validation.render import render_human_summary
 from weave_validation.report import ValidationReport, create_report
 from weave_validation.rules import (
@@ -25,8 +31,17 @@ from weave_validation.rules import (
     ConstraintConflictRule,
     CyclicFloatRule,
     DraftArtifactView,
+    DraftLiftSetRule,
+    DraftReconstructionRule,
+    DraftShaftReferenceRule,
+    DraftThreadingRule,
+    DraftTreadleReferenceRule,
     FundamentalRepeatRule,
     HorizontalSymmetryRule,
+    LoomLimitsRule,
+    LoomMechanismRule,
+    LoomShaftCapacityRule,
+    LoomTreadleCapacityRule,
     MatrixDimensionsRule,
     MatrixEncodingRule,
     MatrixValuesRule,
@@ -39,6 +54,7 @@ from weave_validation.rules import (
     VerticalSymmetryRule,
     WarpFloatRule,
     WeftFloatRule,
+    default_draft_rules,
     default_pattern_rules,
 )
 from weave_validation.types import (
@@ -63,6 +79,7 @@ from weave_validation.types import (
 )
 
 __all__ = [
+    "DEFAULT_DRAFT_REGISTRY",
     "DEFAULT_REGISTRY",
     "DRAFT_RULE_CONTRACTS",
     "DRAFT_RULE_IDS",
@@ -80,10 +97,19 @@ __all__ = [
     "Coordinate",
     "CyclicFloatRule",
     "DraftArtifactView",
+    "DraftLiftSetRule",
+    "DraftReconstructionRule",
+    "DraftShaftReferenceRule",
+    "DraftThreadingRule",
+    "DraftTreadleReferenceRule",
     "Finding",
     "FindingSpan",
     "FundamentalRepeatRule",
     "HorizontalSymmetryRule",
+    "LoomLimitsRule",
+    "LoomMechanismRule",
+    "LoomShaftCapacityRule",
+    "LoomTreadleCapacityRule",
     "MatrixDimensionsRule",
     "MatrixEncodingRule",
     "MatrixValuesRule",
@@ -110,6 +136,8 @@ __all__ = [
     "WeftFloatRule",
     "aggregate_status",
     "create_report",
+    "default_draft_registry",
+    "default_draft_rules",
     "default_pattern_rules",
     "default_registry",
     "is_rule_id",

@@ -3,9 +3,9 @@
 Living status tracker. Update after each task/phase with evidence links. Status
 values: `Not started`, `In progress`, `Blocked`, `Done`, `Deferred`.
 
-Last updated: 2026-12-18 (P0 foundation + local model spike complete; P1
+Last updated: 2026-12-19 (P0 foundation + local model spike complete; P1
 DSL/compiler/IR complete; P2 pattern engine complete; P3 validation engine
-complete; domain review outstanding).
+complete; P4 draft generation/loom mapping complete; domain review outstanding).
 
 ## 1. Current state
 
@@ -16,7 +16,7 @@ complete; domain review outstanding).
 | Implementation plans | Done | Ten phase plans and roadmap. |
 | Decision register | Done | All 17 decisions confirmed by the project owner on 2026-12-15; Q-01..Q-19 resolved. |
 | Environment capability profile | Done | `environment-and-training-profile.md`; measured 8 GB RAM / GTX 1650 4 GB; local-only training confirmed. |
-| Application implementation | In progress | P0 domain contract, golden corpus, artifact contract, parser and semantic checks implemented; P1 immutable IR, compiler orchestration, CLI and golden IR vectors implemented; P2 deterministic generators, transforms, immutable artifacts, golden/performance tests and evidence implemented; P3 deterministic validation rules, report/hash contract, draft/loom/simulation rule interfaces, golden validation corpus and performance evidence implemented. |
+| Application implementation | In progress | P0 domain contract, golden corpus, artifact contract, parser and semantic checks implemented; P1 immutable IR, compiler orchestration, CLI and golden IR vectors implemented; P2 deterministic generators, transforms, immutable artifacts, golden/performance tests and evidence implemented; P3 deterministic validation rules, report/hash contract, draft/loom/simulation rule interfaces, golden validation corpus and performance evidence implemented; P4 deterministic signature-grouping drafts, versioned loom profiles, `VAL-DRF-*`/`VAL-LOOM-*` rules, golden+capability corpus, CLI and performance evidence implemented. |
 | Domain expert review | Not started | Required before textile formulas/golden data are claimed as validated; checklist `domain-review-checklist.md` DR-01..DR-10 pending; not an open decision. |
 | Repository/CI scaffold | Done | Python workspace, `apps/web` shell, docs validator and GitHub Actions CI. |
 | Local model feasibility spike | Done | P0 T0.8; 0.5B baseline/LoRA smoke+benchmark, 1.5B/SmolLM2 NF4 benchmarks and 1.5B QLoRA smoke measured locally; see [`model-spike.md`](model-spike.md). No candidate meets D-09 yet; deterministic emitter remains authoritative; local-only (D-17). |
@@ -48,7 +48,7 @@ In particular, plan P5 is the simulator and plan P6 is the SLM; see
 | A2 Compiler | Evidence complete (local) | Golden DSL → canonical IR bytes/hash, negative diagnostics, limits and CLI tests; see [`p1-compiler-ir.md`](p1-compiler-ir.md). Textile claims remain provisional pending domain review. |
 | A3 Pattern engine | Evidence complete (local) | Definitions implemented (D-11); 12 golden structure records, 5 golden DSL artifacts, 215 pattern test cases and 64×64 performance evidence in [`p2-pattern-engine.md`](p2-pattern-engine.md). Textile claims remain provisional pending domain review. |
 | A4 Validation | Evidence complete (local) | 14 pattern-scope rules (`VAL-MAT/REP/FLT/SYM/CON`) implemented with immutable hash-linked/versioned reports, bounded findings, inconclusive-not-valid behavior, 15 golden positive/negative/inconclusive reports, property/negative tests and 256×256 performance (median ≈ 0.63 s, p95 ≈ 0.64 s ≤ 2 s) in [`p3-validation-engine.md`](p3-validation-engine.md). Textile claims remain provisional pending domain review. |
-| A5 Draft | Not started | Draft model confirmed (D-05); implementation pending. |
+| A5 Draft | Evidence complete (local) | D-05 signature grouping, heddle splitting, canonical 1-based lift plan and one-treadle-per-pick realization, immutable hash-linked `DraftArtifact`, versioned bounded profiles/auto selection, reconstruction + `VAL-DRF-*`/`VAL-LOOM-*` verification, actionable capability errors, golden/capability corpus and 256?256 performance (median ? 0.19 s, p95 ? 0.19 s ? 5 s) in [`p4-draft-generation.md`](p4-draft-generation.md). Textile claims remain provisional pending domain review. |
 | A6 Simulator | Not started | — |
 | A7 Visualization | Not started | Reference scene confirmed (D-12); thresholds D-09. |
 | A8 Reproducibility | Not started | Canonicalization confirmed (D-10). |

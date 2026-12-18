@@ -1,0 +1,636 @@
+{
+  "schema_version": "1.0",
+  "compiler_version": "0.1.0",
+  "algorithm": "signature-grouping",
+  "algorithm_version": "1.0",
+  "provisional": true,
+  "provenance": {
+    "source": "docs/p4-draft-generation.md",
+    "review_status": "domain-review-pending",
+    "note": "Deterministic signature-grouping draft outputs; textile claims remain provisional pending domain review."
+  },
+  "cases": [
+    {
+      "id": "plain-2x2",
+      "structure": {
+        "family": "plain",
+        "variant": "plain",
+        "parameters": {},
+        "repeat": {
+          "warp": 2,
+          "weft": 2
+        },
+        "dimensions": {
+          "warp": 2,
+          "weft": 2
+        }
+      },
+      "profile": "auto",
+      "expected": {
+        "profile_id": "dobby-4",
+        "profile_version": "1.0",
+        "profile_hash": "4540690eb5ced994538cd504a2cb0e5f0c60776612f55d5fa4389a7e1b2a7208",
+        "profile_selection": "auto",
+        "realization": "direct_lift_plan+treadle_tie_up",
+        "shaft_count": 2,
+        "treadle_count": 2,
+        "threading": [
+          1,
+          2
+        ],
+        "lift_plan": [
+          [
+            1
+          ],
+          [
+            2
+          ]
+        ],
+        "tie_up": {
+          "1": [
+            1
+          ],
+          "2": [
+            2
+          ]
+        },
+        "treadling": [
+          1,
+          2
+        ],
+        "reed": {
+          "beat_up_enabled": true,
+          "pick_progression": "sequential",
+          "reed_width_mm": null
+        },
+        "draft_id": "drf_2d98a344b039d58e719e0574",
+        "draft_hash": "2d98a344b039d58e719e05749a7ed923f290f587dcb54acff245e11e7ef7237c",
+        "verification": {
+          "status": "valid",
+          "scope": "draft",
+          "artifact_hash": "2d98a344b039d58e719e05749a7ed923f290f587dcb54acff245e11e7ef7237c",
+          "report_id": "val_e5d3fc81afaeb00f974b2485",
+          "report_hash": "e5d3fc81afaeb00f974b248524d52d9759b0fd31814716ab1933493904784496",
+          "rule_set_hash": "6f15846a53d00b8e05a1e4d90b7bf8c13372f7323c1450cb823f2ba140e1281f",
+          "rules_evaluated": [
+            "VAL-DRF-001",
+            "VAL-DRF-002",
+            "VAL-DRF-003",
+            "VAL-DRF-004",
+            "VAL-DRF-005",
+            "VAL-LOOM-001",
+            "VAL-LOOM-002",
+            "VAL-LOOM-003",
+            "VAL-LOOM-004"
+          ],
+          "summary": {
+            "errors": 0,
+            "warnings": 0,
+            "info": 0,
+            "inconclusive": 0,
+            "total": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "twill-2-2-4x4",
+      "structure": {
+        "family": "twill",
+        "variant": "2/2",
+        "parameters": {},
+        "repeat": {
+          "warp": 4,
+          "weft": 4
+        },
+        "dimensions": {
+          "warp": 4,
+          "weft": 4
+        }
+      },
+      "profile": "auto",
+      "expected": {
+        "profile_id": "dobby-4",
+        "profile_version": "1.0",
+        "profile_hash": "4540690eb5ced994538cd504a2cb0e5f0c60776612f55d5fa4389a7e1b2a7208",
+        "profile_selection": "auto",
+        "realization": "direct_lift_plan+treadle_tie_up",
+        "shaft_count": 4,
+        "treadle_count": 4,
+        "threading": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "lift_plan": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            1,
+            4
+          ]
+        ],
+        "tie_up": {
+          "1": [
+            1,
+            2
+          ],
+          "2": [
+            2,
+            3
+          ],
+          "3": [
+            3,
+            4
+          ],
+          "4": [
+            1,
+            4
+          ]
+        },
+        "treadling": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "reed": {
+          "beat_up_enabled": true,
+          "pick_progression": "sequential",
+          "reed_width_mm": null
+        },
+        "draft_id": "drf_455c4b8ea222419aa6f9dd62",
+        "draft_hash": "455c4b8ea222419aa6f9dd62219315319cb769a8b331f6a66fea0c20b6f55ef2",
+        "verification": {
+          "status": "valid",
+          "scope": "draft",
+          "artifact_hash": "455c4b8ea222419aa6f9dd62219315319cb769a8b331f6a66fea0c20b6f55ef2",
+          "report_id": "val_2f781495d2f66ee24e8a5edb",
+          "report_hash": "2f781495d2f66ee24e8a5edb7c22ead13c51b91defbf33dae5129021f156e79f",
+          "rule_set_hash": "6f15846a53d00b8e05a1e4d90b7bf8c13372f7323c1450cb823f2ba140e1281f",
+          "rules_evaluated": [
+            "VAL-DRF-001",
+            "VAL-DRF-002",
+            "VAL-DRF-003",
+            "VAL-DRF-004",
+            "VAL-DRF-005",
+            "VAL-LOOM-001",
+            "VAL-LOOM-002",
+            "VAL-LOOM-003",
+            "VAL-LOOM-004"
+          ],
+          "summary": {
+            "errors": 0,
+            "warnings": 0,
+            "info": 0,
+            "inconclusive": 0,
+            "total": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "basket-2-2-4x4",
+      "structure": {
+        "family": "basket",
+        "variant": "2/2",
+        "parameters": {},
+        "repeat": {
+          "warp": 4,
+          "weft": 4
+        },
+        "dimensions": {
+          "warp": 4,
+          "weft": 4
+        }
+      },
+      "profile": "auto",
+      "expected": {
+        "profile_id": "dobby-4",
+        "profile_version": "1.0",
+        "profile_hash": "4540690eb5ced994538cd504a2cb0e5f0c60776612f55d5fa4389a7e1b2a7208",
+        "profile_selection": "auto",
+        "realization": "direct_lift_plan+treadle_tie_up",
+        "shaft_count": 2,
+        "treadle_count": 2,
+        "threading": [
+          1,
+          1,
+          2,
+          2
+        ],
+        "lift_plan": [
+          [
+            1
+          ],
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            2
+          ]
+        ],
+        "tie_up": {
+          "1": [
+            1
+          ],
+          "2": [
+            2
+          ]
+        },
+        "treadling": [
+          1,
+          1,
+          2,
+          2
+        ],
+        "reed": {
+          "beat_up_enabled": true,
+          "pick_progression": "sequential",
+          "reed_width_mm": null
+        },
+        "draft_id": "drf_98f30fa8ec1944d381b9973d",
+        "draft_hash": "98f30fa8ec1944d381b9973d3d2471b6735dd67b3289a209ffc79049ec44e695",
+        "verification": {
+          "status": "valid",
+          "scope": "draft",
+          "artifact_hash": "98f30fa8ec1944d381b9973d3d2471b6735dd67b3289a209ffc79049ec44e695",
+          "report_id": "val_3c127ed1e07eaa7270cfd0e7",
+          "report_hash": "3c127ed1e07eaa7270cfd0e78e961da914d4bd888e94664956dfd55db909a31f",
+          "rule_set_hash": "6f15846a53d00b8e05a1e4d90b7bf8c13372f7323c1450cb823f2ba140e1281f",
+          "rules_evaluated": [
+            "VAL-DRF-001",
+            "VAL-DRF-002",
+            "VAL-DRF-003",
+            "VAL-DRF-004",
+            "VAL-DRF-005",
+            "VAL-LOOM-001",
+            "VAL-LOOM-002",
+            "VAL-LOOM-003",
+            "VAL-LOOM-004"
+          ],
+          "summary": {
+            "errors": 0,
+            "warnings": 0,
+            "info": 0,
+            "inconclusive": 0,
+            "total": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "satin-5-end-5x5",
+      "structure": {
+        "family": "satin",
+        "variant": "5-end",
+        "parameters": {
+          "move": 2,
+          "face": "warp"
+        },
+        "repeat": {
+          "warp": 5,
+          "weft": 5
+        },
+        "dimensions": {
+          "warp": 5,
+          "weft": 5
+        }
+      },
+      "profile": "auto",
+      "expected": {
+        "profile_id": "dobby-8",
+        "profile_version": "1.0",
+        "profile_hash": "e1a83e67cfbf43b49e4ea016ba179c01c0bcb73fbfcf7fde6d4883f81b4b79ca",
+        "profile_selection": "auto",
+        "realization": "direct_lift_plan+treadle_tie_up",
+        "shaft_count": 5,
+        "treadle_count": 5,
+        "threading": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "lift_plan": [
+          [
+            2,
+            3,
+            4,
+            5
+          ],
+          [
+            1,
+            2,
+            4,
+            5
+          ],
+          [
+            1,
+            2,
+            3,
+            4
+          ],
+          [
+            1,
+            3,
+            4,
+            5
+          ],
+          [
+            1,
+            2,
+            3,
+            5
+          ]
+        ],
+        "tie_up": {
+          "1": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "2": [
+            1,
+            2,
+            4,
+            5
+          ],
+          "3": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "4": [
+            1,
+            3,
+            4,
+            5
+          ],
+          "5": [
+            1,
+            2,
+            3,
+            5
+          ]
+        },
+        "treadling": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "reed": {
+          "beat_up_enabled": true,
+          "pick_progression": "sequential",
+          "reed_width_mm": null
+        },
+        "draft_id": "drf_e9765be92e7862ea2f26c2b0",
+        "draft_hash": "e9765be92e7862ea2f26c2b0117eea976125ed5570fcb58fa0346fb28e1316be",
+        "verification": {
+          "status": "valid",
+          "scope": "draft",
+          "artifact_hash": "e9765be92e7862ea2f26c2b0117eea976125ed5570fcb58fa0346fb28e1316be",
+          "report_id": "val_341d9028b97a6d8a870ee53d",
+          "report_hash": "341d9028b97a6d8a870ee53dcd572260be2faef7fa62904d2deb6d2fdc026188",
+          "rule_set_hash": "6f15846a53d00b8e05a1e4d90b7bf8c13372f7323c1450cb823f2ba140e1281f",
+          "rules_evaluated": [
+            "VAL-DRF-001",
+            "VAL-DRF-002",
+            "VAL-DRF-003",
+            "VAL-DRF-004",
+            "VAL-DRF-005",
+            "VAL-LOOM-001",
+            "VAL-LOOM-002",
+            "VAL-LOOM-003",
+            "VAL-LOOM-004"
+          ],
+          "summary": {
+            "errors": 0,
+            "warnings": 0,
+            "info": 0,
+            "inconclusive": 0,
+            "total": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "twill-2-2-8x8-expansion",
+      "structure": {
+        "family": "twill",
+        "variant": "2/2",
+        "parameters": {},
+        "repeat": {
+          "warp": 4,
+          "weft": 4
+        },
+        "dimensions": {
+          "warp": 8,
+          "weft": 8
+        }
+      },
+      "profile": "auto",
+      "expected": {
+        "profile_id": "dobby-4",
+        "profile_version": "1.0",
+        "profile_hash": "4540690eb5ced994538cd504a2cb0e5f0c60776612f55d5fa4389a7e1b2a7208",
+        "profile_selection": "auto",
+        "realization": "direct_lift_plan+treadle_tie_up",
+        "shaft_count": 4,
+        "treadle_count": 4,
+        "threading": [
+          1,
+          2,
+          3,
+          4,
+          1,
+          2,
+          3,
+          4
+        ],
+        "lift_plan": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            1,
+            4
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            1,
+            4
+          ]
+        ],
+        "tie_up": {
+          "1": [
+            1,
+            2
+          ],
+          "2": [
+            2,
+            3
+          ],
+          "3": [
+            3,
+            4
+          ],
+          "4": [
+            1,
+            4
+          ]
+        },
+        "treadling": [
+          1,
+          2,
+          3,
+          4,
+          1,
+          2,
+          3,
+          4
+        ],
+        "reed": {
+          "beat_up_enabled": true,
+          "pick_progression": "sequential",
+          "reed_width_mm": null
+        },
+        "draft_id": "drf_eab98abb68611e9858018fbb",
+        "draft_hash": "eab98abb68611e9858018fbb9b5cecf79688e58920d593731c5016adf11c01cd",
+        "verification": {
+          "status": "valid",
+          "scope": "draft",
+          "artifact_hash": "eab98abb68611e9858018fbb9b5cecf79688e58920d593731c5016adf11c01cd",
+          "report_id": "val_f3775bbefed1eb8a181f5122",
+          "report_hash": "f3775bbefed1eb8a181f512245aad49b1f05fefdaf77c439acd2bad610b82898",
+          "rule_set_hash": "6f15846a53d00b8e05a1e4d90b7bf8c13372f7323c1450cb823f2ba140e1281f",
+          "rules_evaluated": [
+            "VAL-DRF-001",
+            "VAL-DRF-002",
+            "VAL-DRF-003",
+            "VAL-DRF-004",
+            "VAL-DRF-005",
+            "VAL-LOOM-001",
+            "VAL-LOOM-002",
+            "VAL-LOOM-003",
+            "VAL-LOOM-004"
+          ],
+          "summary": {
+            "errors": 0,
+            "warnings": 0,
+            "info": 0,
+            "inconclusive": 0,
+            "total": 0
+          }
+        }
+      }
+    }
+  ],
+  "capability_failures": [
+    {
+      "id": "twill-2-2-4x4-dobby-2-shaft-shortage",
+      "structure": {
+        "family": "twill",
+        "variant": "2/2",
+        "parameters": {},
+        "repeat": {
+          "warp": 4,
+          "weft": 4
+        },
+        "dimensions": {
+          "warp": 4,
+          "weft": 4
+        }
+      },
+      "profile": {
+        "profile_id": "dobby-2",
+        "profile_version": "1.0",
+        "loom_type": "dobby",
+        "min_shafts": 2,
+        "max_shafts": 2,
+        "min_treadles": 0,
+        "max_treadles": 2,
+        "heddle_capacity": null,
+        "reed_width_mm": null,
+        "max_picks": 4096,
+        "max_repeat_warp": 256,
+        "max_repeat_weft": 256,
+        "supports_direct_lift_plan": true,
+        "supports_treadle_tie_up": true,
+        "supports_empty_lift_sets": false,
+        "supported_operations": [
+          "direct_lift_plan",
+          "treadle_tie_up"
+        ]
+      },
+      "expected": {
+        "status": "capability_error",
+        "code": "DRAFT_CAPABILITY_SHAFTS",
+        "resource": "shafts",
+        "required": 4,
+        "available": 2,
+        "required_shafts": 4,
+        "available_shafts": 2,
+        "required_treadles": null,
+        "available_treadles": null,
+        "distinct_signatures": 4,
+        "signature_count": 4,
+        "profile_id": "dobby-2",
+        "expected": [
+          "2..2 shafts"
+        ],
+        "actual": "4 shaft(s) required",
+        "details": {
+          "profile_id": "dobby-2",
+          "required_shafts": 4,
+          "min_shafts": 2,
+          "max_shafts": 2,
+          "distinct_signatures": 4,
+          "signature_count": 4,
+          "heddle_capacity": null,
+          "heddle_splits": 0,
+          "group_count": 4
+        }
+      }
+    }
+  ]
+}

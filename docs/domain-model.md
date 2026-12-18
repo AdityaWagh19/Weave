@@ -563,33 +563,83 @@ distinct lift sets. If the profile has fewer treadles, report a capability error
 do not silently drop lifts or merge distinct sets. Multiple simultaneous treadles
 and conventional tie-up minimization are deferred post-R1 (D-05/Q-03).
 
+The direct lift plan is the canonical execution form and is always produced.
+Treadle tie-up/treadling is an additional realization produced when the profile
+supports it (or when requested); a direct-only draft is valid when the profile
+supports direct lift. The draft records the realization actually produced
+(`direct_lift_plan` or `direct_lift_plan+treadle_tie_up`).
+
 ### 7.5 Loom profile (R1 extension of Appendix B.3)
+
+The P4 schema extends Appendix B.3 with the Q-09 bounds. `to_document()` emits
+all fields; seeded profile documents also include derived `supported_operations`
+(`["direct_lift_plan"]`, `["treadle_tie_up"]`, or both).
 
 ```text
 LoomProfile {
-  profile_id: string,
+  profile_id: stable string,
+  profile_version: non-empty string,
   loom_type: "dobby",
-  shaft_count: integer,
-  treadle_count: integer,
-  heddle_capacity_per_shaft: optional integer,
-  reed_width: optional value+unit,
-  max_picks: optional integer,
+  min_shafts: integer (>= 1),            # defaults 2
+  max_shafts: integer (<= 24),           # defaults 24
+  min_treadles: integer (>= 0),          # defaults 0
+  max_treadles: integer (<= 24),         # defaults 24
+  heddle_capacity: optional positive integer per shaft,
+  reed_width_mm: optional positive integer (canonical mm),
+  max_picks: integer 1..4096,            # default 4096
+  max_repeat_warp: integer 1..256,       # default 256
+  max_repeat_weft: integer 1..256,       # default 256
   supports_direct_lift_plan: boolean,
   supports_treadle_tie_up: boolean,
-  supported_operations: [string],
-  profile_version: string
+  supports_empty_lift_sets: boolean,     # default false
+  supported_operations: derived subset of the two realization names
 }
 ```
 
-The first four fields are from SRS Appendix B.3; heddle capacity, reed width and
-max picks make the "heddle/reed abstractions" in SRS §1.2 meaningful. The R1
-default bounds are 2–24 shafts, 0–24 treadles, at most 4096 picks and a 256x256
-maximum repeat (D-05/Q-09). Do not enforce optional fields unless configured; do
-not silently clamp values outside a configured profile.
+At least one realization must be supported. Seeded R1 profiles (version `1.0`)
+are `r1-default` (2..24 shafts, 0..24 treadles), `dobby-4` (2..4, 0..4),
+`dobby-8` (2..8, 0..8) and `dobby-16` (2..16, 0..16); all have up to 4096 picks,
+256?256 repeat, both realization flags true, no heddle/reed limit and no empty
+lift support. These are software capability bounds for tests/demo, not claims
+about specific hardware.
 
-## 8. Draft worked example — 2/2 twill
+Optional limits are enforced only when configured; values outside a configured
+profile are capability errors, never silently clamped. `from_document()` requires
+the core fields, rejects unknown fields, and checks `supported_operations`
+consistency; `content_hash()` is `sha256(canonical_json(to_document()))`.
 
-Source matrix (4×4):
+### 7.6 Draft artifact and minimal reed metadata
+
+P4 `DraftArtifact` is immutable and hash-linked to its source pattern and
+profile. Its canonical document records `draft_id` (`drf_<24 hex>`),
+`pattern_id`/`pattern_hash`, full `loom_profile` plus `loom_profile_ref`
+(`profile_id`, `profile_version`, `profile_hash`), `profile_selection`
+(`auto`/`explicit`), `realization`, dimensions/shaft and treadle counts,
+1-based `threading`, canonical ascending `lift_plan`, optional `tie_up`
+(1-based string treadle keys to ascending shaft sets) and `treadling`, optional
+`reed`, `compiler_version`/`algorithm`/`algorithm_version`, `warnings`, and
+provenance. Shaft/treadle IDs are 1-based (matching `tests/golden/drafts.json`);
+columns/ends and picks remain zero-based when referenced as coordinates.
+
+Provenance records the signature-grouping algorithm/version, profile selection
+and reference, pattern reference, distinct signatures, group memberships with
+heddle split indices, and per-pick records `{pick, source_pick, source_row,
+lift_set, treadle}` linking each lift operation to the source matrix row, plus
+warnings/version block and `domain_review_status = "domain-review-pending"`.
+`draft_hash = sha256(canonical_json(identity))` excludes `draft_id`/`draft_hash`
+and contains no volatile timestamps; `draft_id = "drf_" + draft_hash[:24]`.
+Tie-up/treadling when present must agree with `lift_plan` and every treadle must
+be used (one treadle per distinct lift set, D-05).
+
+Minimal reed metadata (`ReedMetadata`) contains only simulator control fields:
+`beat_up_enabled` (boolean, default true), `pick_progression` (`"sequential"`
+only in R1), and optional positive integer `reed_width_mm`. Generated drafts
+default to `ReedMetadata()`; R1 does not model physical beat-up mechanics, reed
+width geometry or warp tension.
+
+## 8. Draft worked example ? 2/2 twill
+
+Source matrix (4?4):
 
 ```text
 1100
@@ -598,37 +648,41 @@ Source matrix (4×4):
 1001
 ```
 
-Column signatures:
+Column signatures (first occurrence order):
 
 ```text
-end0: 1001  → shaft S0
-end1: 1100  → shaft S1
-end2: 0110  → shaft S2
-end3: 0011  → shaft S3
+end0: 1001  ? shaft 1
+end1: 1100  ? shaft 2
+end2: 0110  ? shaft 3
+end3: 0011  ? shaft 4
 ```
 
-Threading: `[S0, S1, S2, S3]` (one end per shaft in this example).
+Threading: `[1, 2, 3, 4]` (one end per shaft in this example).
 
-Lift plan:
+Lift plan (canonical ascending shaft sets):
 
 ```text
-pick0: {S0, S1}   because ends 0,1 are over
-pick1: {S1, S2}
-pick2: {S2, S3}
-pick3: {S3, S0}
+pick0: [1, 2]   because ends 0,1 are over
+pick1: [2, 3]
+pick2: [3, 4]
+pick3: [1, 4]
 ```
 
 Distinct lift sets = 4; a 4-treadle profile can realize them with tie-up
-`U0={S0,S1}`, `U1={S1,S2}`, `U2={S2,S3}`, `U3={S3,S0}` and treadling
-`[0,1,2,3]`. Reconstruction yields the source matrix exactly.
+`{"1": [1,2], "2": [2,3], "3": [3,4], "4": [1,4]}` and treadling
+`[1, 2, 3, 4]`. Reconstruction yields the source matrix exactly. The P3
+reference record `tests/golden/drafts.json` writes the same fourth set as
+`[4, 1]`; P4 serializes all sets in ascending order.
 
-For an 8×8 generated region, the same 4 shafts and 4 treadles suffice; the lift
-plan repeats every 4 picks, and the artifact reports a 4×4 fundamental repeat
-inside the 8×8 expansion of the 4×4 declared repeat.
+For an 8?8 generated region, the same 4 shafts and 4 treadles suffice; the lift
+plan and treadling repeat every 4 picks, and the artifact reports a 4?4
+fundamental repeat inside the 8?8 expansion of the 4?4 declared repeat.
 
 If a profile has only 2 shafts, this matrix is not realizable; the draft compiler
-must return a capability error stating that 4 distinct column signatures are
-required, not attempt an invalid compression.
+must return a capability error stating that 4 shafts are required (4 distinct
+column signatures), with `required = 4` and `available = 2`, not attempt an
+invalid compression. With `auto`, the smallest fitting seeded profile for this
+example is `dobby-4`.
 
 ## 9. Units and normalization (D-10)
 
@@ -673,6 +727,14 @@ parameter echo, ordered transforms, yarn systems and warnings),
 linear and cyclic max floats, limitations, convention notes and
 `domain-review-pending` status) are derived deterministically by `describe()`
 and do not claim textile validity.
+
+P4 applies the same canonical rule to drafts: `DraftArtifact.hashed_document()`
+is the identity document (type/schema, pattern id/hash, profile document and
+ref/hash, selection, realization, dimensions, counts, threading, lift plan,
+tie-up/treadling, reed, versions, warnings, provenance),
+`draft_hash = sha256(canonical_json(identity))`, and
+`draft_id = "drf_" + draft_hash[:24]`. Identical pattern/profile/options/version
+inputs produce identical draft bytes and hashes.
 
 ## 11. Domain review checklist
 

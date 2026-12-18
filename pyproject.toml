@@ -3,7 +3,7 @@ name = "weave"
 version = "0.1.0"
 description = "WEAVE deterministic design compiler and simulator workspace"
 requires-python = ">=3.12"
-dependencies = ["weave-domain", "weave-dsl", "weave-compiler", "weave-patterns", "weave-validation"]
+dependencies = ["weave-domain", "weave-dsl", "weave-compiler", "weave-patterns", "weave-validation", "weave-drafts"]
 
 [tool.uv]
 package = false
@@ -17,6 +17,7 @@ weave-dsl = { workspace = true }
 weave-compiler = { workspace = true }
 weave-patterns = { workspace = true }
 weave-validation = { workspace = true }
+weave-drafts = { workspace = true }
 
 [dependency-groups]
 dev = [
@@ -29,7 +30,7 @@ dev = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["packages/domain/src", "packages/dsl/src", "packages/compiler/src", "packages/patterns/src", "packages/validation/src"]
+pythonpath = ["packages/domain/src", "packages/dsl/src", "packages/compiler/src", "packages/patterns/src", "packages/validation/src", "packages/drafts/src"]
 addopts = "-ra"
 
 [tool.ruff]
@@ -42,5 +43,5 @@ select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
-mypy_path = "packages/domain/src:packages/dsl/src:packages/compiler/src:packages/patterns/src:packages/validation/src"
-packages = ["weave_domain", "weave_dsl", "weave_compiler", "weave_patterns", "weave_validation"]
+mypy_path = "packages/domain/src:packages/dsl/src:packages/compiler/src:packages/patterns/src:packages/validation/src:packages/drafts/src"
+packages = ["weave_domain", "weave_dsl", "weave_compiler", "weave_patterns", "weave_validation", "weave_drafts"]
