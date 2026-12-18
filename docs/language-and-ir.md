@@ -221,16 +221,20 @@ Implemented v1 structure rules:
 
 | Family | Required fields | Validation |
 |---|---|---|
-| `plain` | `repeat` | Optional `variant: plain`; optional `colour_sequence`/`colour_repeat`. |
-| `basket` | `repeat` | Variant `2/2`; optional `colour_sequence`. |
-| `twill` | `repeat`, `warp_over`, `weft_over` | Float counts must be one of `2/2`, `2/1`, `3/1`; optional `variant` must agree; `step`, when stated, must be `1`; `direction` is `left`/`right`; repeats are `4x4` (`2/2`, `3/1`) or `3x3` (`2/1`). |
-| `satin` | `repeat`, `move` | Square `5x5` with move `2`, or `8x8` with move `3`; `face` is `warp`/`weft`; optional `variant` must agree. |
-| `diamond` | `repeat`, `base` | `base: twill`; twill float/variant/step checks apply. Derived repeat dimensions are intentionally left to P2 pending textile review. |
-| `herringbone` | `repeat`, `base` | Same as diamond; `block` is the D-11 `block_width` parameter. |
+| `plain` | `repeat` | Optional `variant: plain`; optional `colour_sequence`/`colour_repeat`; repeat must be even on both axes and at least `2x2`. |
+| `basket` | `repeat` | Variant `2/2`; optional `colour_sequence`; repeat must be a whole multiple of `4x4` (block size fixed at 2×2). |
+| `twill` | `repeat`, `warp_over`, `weft_over` | Float counts must be one of `2/2`, `2/1`, `3/1`; optional `variant` must agree; `step`, when stated, must be `1`; `direction` is `left`/`right`; declared repeat must be a whole multiple of the structural period `n×n` (`4x4` for `2/2` and `3/1`, `3x3` for `2/1`). |
+| `satin` | `repeat`, `move` | Declared repeat must be exactly `5x5` with move `2`, or `8x8` with move `3`; `face` is `warp`/`weft`; optional `variant` must agree. |
+| `diamond` | `repeat`, `base` | `base: twill`; twill float/variant/step checks apply; declared repeat must be a whole multiple of `2n×2n` (`8x8` for base `2/2`/`3/1`, `6x6` for `2/1`); optional `block` must equal the base twill period `n` (default `n`). |
+| `herringbone` | `repeat`, `base` | Same twill base checks; `block` is the D-11 `block_width` parameter `b` (positive integer, default 4); declared repeat must be a whole multiple of `2b×n` on warp/weft axes (e.g. `8x4` for base `2/2` with `block: 4`). |
 
 Optional fields are never inferred or invented by the compiler: the IR records
 only what the program states, plus the derived family/variant names. Generated
 dimensions default to the declared repeat and must be whole multiples of it.
+The pattern engine enforces the same repeat rules as the semantic analyser and
+reports `DSL_SEMANTIC_INVALID_REPEAT` / `PATTERN_INVALID_REPEAT` instead of
+silently resizing. The P2 implementation conventions and golden evidence are in
+[`p2-pattern-engine.md`](p2-pattern-engine.md).
 
 ### 5.4 `constraints`
 
@@ -254,14 +258,35 @@ semantic analysis/validation; they are not resolved by declaration order.
 
 ### 5.5 `transform`
 
-- Ordered list of named operations with typed parameters.
+- Ordered list of named operations with typed parameters. Repeated operations
+  are valid and ordered (for example two `mirror: vertical` steps or four
+  `rotate: 90` steps); duplicate-name rejection applies to fields inside a
+  declaration, not to ordered transform operations.
 - R1 operations: `tile`, `mirror`, `rotate`, `reverse`, `offset` with typed
   parameters. Block composition is deferred to v1.1 (D-06).
-- Each operation records axis/parameters in provenance.
+- Frozen P2 semantics (normative details in `domain-model.md` §5):
+  - `tile: WxH` (or `{warp, weft}`) repeats the matrix by integer factors ≥ 1;
+  - `mirror: vertical|horizontal|both|point` follows the symmetry table:
+    `vertical` reverses columns, `horizontal` reverses rows, `both`/`point`
+    reverse both;
+  - `rotate: 90|180|270` rotates clockwise in matrix coordinates; 90°/270°
+    swap declared-repeat axes and warp/weft yarn systems, and density units
+    convert between `ends_per_cm` and `picks_per_cm`;
+  - `reverse: warp|weft|both` reverses columns/rows and the affected yarn
+    sequence metadata;
+  - `offset: WxH` or a bare integer shifts content right/down with wrap-around
+    and shifts sequence metadata by the same index mapping.
+- Each operation records its axis/value in ordered provenance.
 - A transform that cannot preserve declared repeat/symmetry/yarn-sequence
-  invariants produces a diagnostic.
-- Rotations/mirrors that swap or reverse yarn systems must update the metadata,
-  not just the matrix.
+  invariants produces a structured diagnostic (`PATTERN_INVALID_TRANSFORM` or
+  `DSL_SEMANTIC_INVALID_*`), never silent clipping or resizing.
+- Rotations/mirrors that swap or reverse yarn systems update the artifact's yarn
+  metadata (`colours` palette is unchanged; `colour_repeat`/`repeat_sequence`
+  follow the index mapping), not just the matrix.
+- Post-transform sequence metadata must compose with the declared repeat axis:
+  non-empty `colour_repeat`/`repeat_sequence` length divides the axis length or
+  the axis length divides the sequence length; otherwise artifact creation
+  raises a pattern contract error.
 
 ### 5.6 `loom dobby`
 
@@ -434,10 +459,14 @@ WeaveIR {
 }
 ```
 
-`PatternArtifact` (separate, immutable) carries the generated matrix, repeat,
-fundamental repeat, generator/transform provenance and `ir_hash`. `DraftArtifact`
-and `ValidationReport` link by artifact hash. A `DesignBundle` manifest links the
-accepted version set.
+`PatternArtifact` (separate, immutable) carries the generated matrix, declared
+repeat, generated dimensions, fundamental repeat, effective parameter echo,
+ordered transformation provenance, transformed yarn metadata, warnings,
+generator/version and `ir_hash`, plus deterministic `pattern_id` and
+`artifact_hash`. The exact canonical document and hash contract is recorded in
+[`p2-pattern-engine.md`](p2-pattern-engine.md) and `domain-model.md` §2.2.
+`DraftArtifact` and `ValidationReport` link by artifact hash. A `DesignBundle`
+manifest links the accepted version set.
 
 ### IR invariants
 

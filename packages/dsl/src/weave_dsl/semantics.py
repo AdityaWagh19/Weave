@@ -453,7 +453,60 @@ def _check_structure_parameters(declaration: StructureDecl) -> list[Diagnostic]:
                 fields=fields,
             )
         )
+    elif declaration.family in ("plain", "basket"):
+        diagnostics.extend(
+            _check_plain_basket_parameters(
+                family=declaration.family,
+                repeat_field=repeat_field,
+            )
+        )
     return diagnostics
+
+
+def _check_plain_basket_parameters(
+    *,
+    family: str,
+    repeat_field: Field | None,
+) -> list[Diagnostic]:
+    if repeat_field is None or not isinstance(repeat_field.value, DimensionValue):
+        return []
+    dimension = repeat_field.value.dimension
+    if family == "plain":
+        if (
+            dimension.warp < 2
+            or dimension.weft < 2
+            or dimension.warp % 2
+            or dimension.weft % 2
+        ):
+            return [
+                _error(
+                    ErrorCode.DSL_SEMANTIC_INVALID_REPEAT,
+                    Stage.SEMANTIC,
+                    "Plain weave requires a declared repeat of at least 2x2 with "
+                    "even warp and weft dimensions.",
+                    repeat_field.span,
+                    expected=("even dimensions >= 2x2",),
+                    actual=f"{dimension.warp}x{dimension.weft}",
+                )
+            ]
+    elif (
+        dimension.warp % 4
+        or dimension.weft % 4
+        or dimension.warp < 4
+        or dimension.weft < 4
+    ):
+        return [
+            _error(
+                ErrorCode.DSL_SEMANTIC_INVALID_REPEAT,
+                Stage.SEMANTIC,
+                "2/2 basket weave requires a declared repeat that is a whole "
+                "multiple of 4x4.",
+                repeat_field.span,
+                expected=("multiple of 4x4",),
+                actual=f"{dimension.warp}x{dimension.weft}",
+            )
+        ]
+    return []
 
 
 def _check_twill_parameters(
@@ -500,28 +553,93 @@ def _check_twill_parameters(
                     )
                 )
 
-    if declaration.family != "twill":
+    if declaration.family == "twill":
+        variant = _field_text(variant_field) or expected_variant
+        if variant is None or variant not in TWILL_REPEAT:
+            return diagnostics
+        repeat_field = fields.get("repeat")
+        if repeat_field is None or not isinstance(repeat_field.value, DimensionValue):
+            return diagnostics
+        expected_repeat = TWILL_REPEAT[variant]
+        dimension = repeat_field.value.dimension
+        if (
+            dimension.warp % expected_repeat != 0
+            or dimension.weft % expected_repeat != 0
+        ):
+            diagnostics.append(
+                _error(
+                    ErrorCode.DSL_SEMANTIC_INVALID_REPEAT,
+                    Stage.SEMANTIC,
+                    f"Twill {variant} requires a declared repeat that is a whole "
+                    f"multiple of {expected_repeat}x{expected_repeat}.",
+                    repeat_field.span,
+                    expected=(
+                        f"whole multiple of {expected_repeat}x{expected_repeat}",
+                    ),
+                    actual=f"{dimension.warp}x{dimension.weft}",
+                )
+            )
         return diagnostics
 
-    variant = _field_text(variant_field) or expected_variant
-    if variant is None or variant not in TWILL_REPEAT:
-        return diagnostics
-    repeat_field = fields.get("repeat")
-    if repeat_field is None or not isinstance(repeat_field.value, DimensionValue):
-        return diagnostics
-    expected_repeat = TWILL_REPEAT[variant]
-    dimension = repeat_field.value.dimension
-    if dimension.warp != expected_repeat or dimension.weft != expected_repeat:
-        diagnostics.append(
-            _error(
-                ErrorCode.DSL_SEMANTIC_INVALID_REPEAT,
-                Stage.SEMANTIC,
-                f"Twill {variant} requires a {expected_repeat}x{expected_repeat} repeat.",
-                repeat_field.span,
-                expected=(f"{expected_repeat}x{expected_repeat}",),
-                actual=f"{dimension.warp}x{dimension.weft}",
+    if declaration.family in ("diamond", "herringbone"):
+        variant = _field_text(variant_field) or expected_variant
+        repeat_field = fields.get("repeat")
+        if (
+            variant is None
+            or variant not in TWILL_REPEAT
+            or repeat_field is None
+            or not isinstance(repeat_field.value, DimensionValue)
+        ):
+            return diagnostics
+        period = TWILL_REPEAT[variant]
+        dimension = repeat_field.value.dimension
+        block_field = fields.get("block")
+        if declaration.family == "diamond":
+            block = period
+            if (
+                block_field is not None
+                and isinstance(block_field.value, IntegerValue)
+                and block_field.value.number != period
+            ):
+                diagnostics.append(
+                    _error(
+                        ErrorCode.DSL_SEMANTIC_INVALID_VALUE,
+                        Stage.SEMANTIC,
+                        f"Diamond block must equal the base twill period {period}.",
+                        block_field.span,
+                        expected=(str(period),),
+                        actual=str(block_field.value.number),
+                    )
+                )
+            unit_warp = 2 * period
+            unit_weft = 2 * period
+            label = f"multiple of {unit_warp}x{unit_weft} (2n x 2n)"
+        else:
+            block = 4
+            if (
+                block_field is not None
+                and isinstance(block_field.value, IntegerValue)
+                and block_field.value.number > 0
+            ):
+                block = block_field.value.number
+            unit_warp = 2 * block
+            unit_weft = period
+            label = f"multiple of {unit_warp}x{unit_weft} (2b x n)"
+        if (
+            dimension.warp % unit_warp != 0
+            or dimension.weft % unit_weft != 0
+        ):
+            diagnostics.append(
+                _error(
+                    ErrorCode.DSL_SEMANTIC_INVALID_REPEAT,
+                    Stage.SEMANTIC,
+                    f"{declaration.family.capitalize()} {variant} requires a "
+                    f"declared repeat that is a whole {label}.",
+                    repeat_field.span,
+                    expected=(f"whole {label}",),
+                    actual=f"{dimension.warp}x{dimension.weft}",
+                )
             )
-        )
     return diagnostics
 
 
@@ -753,8 +871,10 @@ def _check_metadata(declaration: MetadataDecl) -> list[Diagnostic]:
 
 
 def _check_transform(declaration: TransformDecl) -> list[Diagnostic]:
+    # Operations form an ordered list: repeating an operation (for example
+    # mirror twice or rotate four times) is valid and intentional. Duplicate
+    # detection applies to named fields inside declarations, not list items.
     diagnostics: list[Diagnostic] = []
-    seen: set[str] = set()
     for operation in declaration.operations:
         if operation.name not in SUPPORTED_TRANSFORMS:
             diagnostics.append(
@@ -768,17 +888,6 @@ def _check_transform(declaration: TransformDecl) -> list[Diagnostic]:
                 )
             )
             continue
-        if operation.name in seen:
-            diagnostics.append(
-                _error(
-                    ErrorCode.DSL_SEMANTIC_DUPLICATE_FIELD,
-                    Stage.SEMANTIC,
-                    f"Duplicate transform {operation.name!r}.",
-                    operation.span,
-                    actual=operation.name,
-                )
-            )
-        seen.add(operation.name)
         diagnostics.extend(_check_transform_value(operation))
     return diagnostics
 

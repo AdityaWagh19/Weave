@@ -17,7 +17,7 @@ jobs:
       - run: uv sync --all-groups
       - run: uv run python scripts/check_docs.py
       - run: uv run ruff check .
-      - run: uv run mypy packages/domain/src packages/dsl/src packages/compiler/src
+      - run: uv run mypy packages/domain/src packages/dsl/src packages/compiler/src packages/patterns/src
       - run: uv run pytest -q
 
   frontend:

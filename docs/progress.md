@@ -3,8 +3,8 @@
 Living status tracker. Update after each task/phase with evidence links. Status
 values: `Not started`, `In progress`, `Blocked`, `Done`, `Deferred`.
 
-Last updated: 2026-12-17 (P0 foundation + local model spike complete; P1
-DSL/compiler/IR complete; P2 not started; domain review outstanding).
+Last updated: 2026-12-18 (P0 foundation + local model spike complete; P1
+DSL/compiler/IR complete; P2 pattern engine complete; domain review outstanding).
 
 ## 1. Current state
 
@@ -15,7 +15,7 @@ DSL/compiler/IR complete; P2 not started; domain review outstanding).
 | Implementation plans | Done | Ten phase plans and roadmap. |
 | Decision register | Done | All 17 decisions confirmed by the project owner on 2026-12-15; Q-01..Q-19 resolved. |
 | Environment capability profile | Done | `environment-and-training-profile.md`; measured 8 GB RAM / GTX 1650 4 GB; local-only training confirmed. |
-| Application implementation | In progress | P0 domain contract, golden corpus, artifact contract, parser and semantic checks implemented; P1 immutable IR, compiler orchestration, CLI and golden IR vectors implemented; P2 not started. |
+| Application implementation | In progress | P0 domain contract, golden corpus, artifact contract, parser and semantic checks implemented; P1 immutable IR, compiler orchestration, CLI and golden IR vectors implemented; P2 deterministic generators, transforms, immutable artifacts, golden/performance tests and evidence implemented. |
 | Domain expert review | Not started | Required before textile formulas/golden data are claimed as validated; checklist `domain-review-checklist.md` DR-01..DR-10 pending; not an open decision. |
 | Repository/CI scaffold | Done | Python workspace, `apps/web` shell, docs validator and GitHub Actions CI. |
 | Local model feasibility spike | Done | P0 T0.8; 0.5B baseline/LoRA smoke+benchmark, 1.5B/SmolLM2 NF4 benchmarks and 1.5B QLoRA smoke measured locally; see [`model-spike.md`](model-spike.md). No candidate meets D-09 yet; deterministic emitter remains authoritative; local-only (D-17). |
@@ -30,11 +30,11 @@ In particular, plan P5 is the simulator and plan P6 is the SLM; see
 |---|---|---|---|
 | P0 — Domain contract & foundation | Done | [`p0-foundation.md`](p0-foundation.md), [`model-spike.md`](model-spike.md), [`parser-spike.md`](parser-spike.md), [`domain-review-checklist.md`](domain-review-checklist.md), `tests/domain`, `tests/dsl`, `tests/golden`, `ml/spike` | — (textile domain review remains an evidence risk for P2/P3 exit) |
 | P1 — DSL, compiler & IR | Done | [`p1-compiler-ir.md`](p1-compiler-ir.md), [`language-and-ir.md`](language-and-ir.md), `tests/compiler`, `tests/golden/ir` | — |
-| P2 — Pattern engine | Not started | — | P0/P1 complete; domain-review evidence for the frozen D-11 formulas remains pending. |
-| P3 — Validation engine | Not started | — | P1/P2. |
+| P2 — Pattern engine | Done | [`p2-pattern-engine.md`](p2-pattern-engine.md), `tests/patterns`, `tests/golden/structures.json`, `packages/patterns` | — (textile domain-review evidence for the frozen D-11 formulas remains pending) |
+| P3 — Validation engine | Not started | — | — (P2 complete; textile domain-review evidence remains pending for claims) |
 | P4 — Draft generation & loom mapping | Not started | — | P2/P3. |
 | P5 — Loom simulator | Not started | — | P4. |
-| P6 — NL intelligence & SLM | Not started | — | P1/P2; local-only compute (D-17); model/data availability. |
+| P6 — NL intelligence & SLM | Not started | — | P1/P2 complete; local-only compute (D-17); model/data availability. |
 | P7 — Visualization | Not started | — | P2/P3/P5; frontend shell exists. |
 | P8 — Integration, persistence, API & exports | Not started | — | P1–P7. |
 | P9 — Hardening, performance & acceptance | Not started | — | P8. |
@@ -45,7 +45,7 @@ In particular, plan P5 is the simulator and plan P6 is the SLM; see
 |---|---|---|
 | A1 Language | In progress | Thresholds confirmed (D-09); P0 local spike complete ([`model-spike.md`](model-spike.md)) but no candidate meets quality on the hand-authored set; held-out P6 corpus/evaluation required; local-only (D-17). |
 | A2 Compiler | Evidence complete (local) | Golden DSL → canonical IR bytes/hash, negative diagnostics, limits and CLI tests; see [`p1-compiler-ir.md`](p1-compiler-ir.md). Textile claims remain provisional pending domain review. |
-| A3 Pattern engine | Not started | Definitions confirmed (D-11); golden matrices pending. |
+| A3 Pattern engine | Evidence complete (local) | Definitions implemented (D-11); 12 golden structure records, 5 golden DSL artifacts, 215 pattern test cases and 64×64 performance evidence in [`p2-pattern-engine.md`](p2-pattern-engine.md). Textile claims remain provisional pending domain review. |
 | A4 Validation | Not started | Float/repeat semantics confirmed (D-02/D-03); corpus pending. |
 | A5 Draft | Not started | Draft model confirmed (D-05); implementation pending. |
 | A6 Simulator | Not started | — |
@@ -85,12 +85,12 @@ All decisions are **Confirmed**; all questions are **Resolved**. See
 
 ## 5. Next actions
 
-1. Start P2 when scheduled: pattern engine consuming the frozen IR; keep
-   diamond/herringbone repeat semantics and formulas provisional until domain
-   review.
-2. Continue P6 after P2: build the grouped held-out corpus, adapt the 0.5B model
-   first locally, and re-evaluate against D-09 (no cloud/7B; do not lower
-   thresholds). See [`model-spike.md`](model-spike.md) §4.
+1. Start P3 when scheduled: consume `PatternArtifact` matrices/metrics for
+   float, repeat, symmetry, conflict and capability validation; keep textile
+   claims provisional until domain review.
+2. Continue P6 after the deterministic phases: build the grouped held-out
+   corpus, adapt the 0.5B model first locally, and re-evaluate against D-09 (no
+   cloud/7B; do not lower thresholds). See [`model-spike.md`](model-spike.md) §4.
 3. Keep domain review on the critical path for textile formulas; decisions are
    confirmed, but claims are not validated until the reviewer signs off on
    [`domain-review-checklist.md`](domain-review-checklist.md).

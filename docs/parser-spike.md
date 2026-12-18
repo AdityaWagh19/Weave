@@ -83,7 +83,8 @@ uv run mypy packages/domain/src packages/dsl/src packages/compiler/src
 - Syntax error recovery stops at the first syntax error; semantic diagnostics are
   collected and sorted deterministically.
 - Transform semantics are type-checked here; matrix application and invariant
-  checks belong to P2.
-- Diamond/herringbone repeat dimensions remain a P2/domain-review item.
+  checks were implemented in P2 (see [`p2-pattern-engine.md`](p2-pattern-engine.md)).
+- Diamond/herringbone repeat rules were frozen in P2; textile-domain review
+  remains pending.
 - `tex`/`denier` are recognized units but no R1 field consumes linear density yet.
 - Any grammar change requires a version bump and a golden/parser corpus update.

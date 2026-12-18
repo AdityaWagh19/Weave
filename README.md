@@ -163,7 +163,7 @@ data. Working thresholds and the full data/compute plan are in
 | SRS analysis and requirement extraction | Done |
 | Documentation baseline | Done |
 | Ten phase plans and roadmap | Done |
-| Application implementation | In progress; P0 foundation and P1 compiler/IR implemented; P2 not started |
+| Application implementation | In progress; P0 foundation, P1 compiler/IR and P2 pattern engine implemented; P3 not started |
 | Local model feasibility spike (P0) | Done; all three candidates and the 0.5B/1.5B smoke tests measured locally; no candidate meets D-09 yet, deterministic emitter remains authoritative ([report](docs/model-spike.md)) |
 | Domain expert review | Not started; required before textile claims are final ([checklist](docs/domain-review-checklist.md)) |
 | Repository/CI scaffold | Done; Python workspace, frontend shell, docs validation and CI |
@@ -211,6 +211,7 @@ numbering. The mapping and dependency graph are in
 | [`docs/model-spike.md`](docs/model-spike.md) | P0 local model feasibility spike: measurements, failure modes, P6 recommendation. |
 | [`docs/domain-review-checklist.md`](docs/domain-review-checklist.md) | Textile-domain review claims DR-01..DR-10 pending expert sign-off. |
 | [`docs/p1-compiler-ir.md`](docs/p1-compiler-ir.md) | P1 evidence: compiler, immutable canonical IR, golden hashes, CLI. |
+| [`docs/p2-pattern-engine.md`](docs/p2-pattern-engine.md) | P2 evidence: generators, transforms, artifacts/hashes, golden matrices, performance. |
 | [`ml/spike/README.md`](ml/spike/README.md) | Local-only model spike harness, 31-case prompt/spec set, result reports. |
 | [`docs/instructions.md`](docs/instructions.md) | Engineering conventions and definition of done. |
 | [`docs/progress.md`](docs/progress.md) | Living phase/gate/decision dashboard. |

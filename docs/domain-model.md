@@ -10,6 +10,12 @@ Read this document before implementing the DSL, generators, validator or draft
 compiler. The model is not the authority for correctness; deterministic modules
 are, and they must share exactly these conventions.
 
+P2 implementation conventions (repeat compatibility, transform axis mapping and
+the concrete artifact/hash contract) are recorded in
+[`p2-pattern-engine.md`](p2-pattern-engine.md) and reflected in §2.2, §4 and §5
+below. Structure formulas remain provisional textile claims until the domain
+review in §11 is signed off.
+
 ## 1. Canonical conventions (D-01)
 
 | Aspect | Convention |
@@ -65,31 +71,59 @@ new design.
 
 ### 2.2 Canonical artifact form (D-04/D-10)
 
-For R1 sizes (≤ 256×256), a readable JSON form is sufficient:
+For R1 sizes (≤ 256×256), the canonical readable JSON form is the
+`PatternArtifact.to_document()` shape. A complete golden example
+(`tests/golden/dsl/plain-2x2.weave`):
 
 ```json
 {
   "artifact_type": "pattern",
   "schema_version": "1.0",
-  "pattern_id": "pat_...",
-  "ir_hash": "sha256:...",
-  "rows": 4,
-  "columns": 4,
+  "ir_hash": "bd73fd653a39f31684592ad73372b4b566349b10f8d85ed9c6b668c22df76033",
+  "rows": 2,
+  "columns": 2,
+  "dimensions": {"warp": 2, "weft": 2},
   "encoding": "warp_over=1",
-  "repeat": {"warp": 4, "weft": 4},
-  "fundamental_repeat": {"warp": 4, "weft": 4},
-  "matrix": ["1100", "0110", "0011", "1001"],
-  "generator": {"family": "twill", "variant": "2/2", "version": "1.0"},
+  "repeat": {"warp": 2, "weft": 2},
+  "fundamental_repeat": {"warp": 2, "weft": 2},
+  "matrix": ["10", "01"],
+  "generator": {"family": "plain", "variant": "plain", "version": "1.0"},
+  "parameters": {},
   "transformations": [],
+  "yarn_systems": {
+    "warp": {
+      "material": "cotton",
+      "colours": ["blue", "white"],
+      "colour_repeat": ["blue", "white"],
+      "repeat_sequence": [],
+      "density": {"amount": 24, "unit": "ends_per_cm"}
+    },
+    "weft": {
+      "material": "cotton",
+      "colours": ["white"],
+      "colour_repeat": [],
+      "repeat_sequence": [],
+      "density": {"amount": 20, "unit": "picks_per_cm"}
+    }
+  },
   "warnings": [],
-  "artifact_hash": "sha256:..."
+  "pattern_id": "pat_185e323dfb2e353670e30e3d",
+  "artifact_hash": "185e323dfb2e353670e30e3d0d3ca396fbf03761904bcfe8bf53ae5b64c56d81"
 }
 ```
 
-Rows are strings of `0`/`1` in column order. Raw numeric arrays may be used
-internally (NumPy `uint8`); the canonical serialized form is what gets hashed.
-Large matrices may use a documented binary container later, but the header and
-hash rules must remain canonical.
+Rows are strings of `0`/`1` in column order. Hashes are lowercase 64-character
+SHA-256 hex digests without an algorithm prefix. The identity document is the
+canonical JSON of every field above except `pattern_id` and `artifact_hash`
+(including `dimensions`, `parameters`, `yarn_systems` and `transformations`).
+`artifact_hash = sha256(canonical_json(identity))` and
+`pattern_id = "pat_" + artifact_hash[:24]`. `from_document` accepts
+`declared_repeat` as a read alias for `repeat` (never both), validates the
+recorded rows/columns/dimensions/encoding, recomputes the identity/hash and
+rejects unknown fields or tampering. Raw numeric arrays may be used internally;
+the canonical serialized form is what gets hashed. Large matrices may use a
+documented binary container later, but the header and hash rules must remain
+canonical.
 
 ### 2.3 Matrix invariants
 
@@ -161,6 +195,26 @@ Rib, broken twill, arbitrary satin moves, 1/3 and 3/3 twills and multi-layer
 structures are deferred and are not R1 acceptance claims. Do not implement a
 structure name that is not in this registry; unknown names must produce a
 semantic error.
+
+**P2 repeat compatibility (frozen implementation rules).** Declared repeats must
+be whole multiples of the structural unit on each axis, and requested generated
+dimensions must be whole multiples of the declared repeat (defaults to one
+repeat). The default repeat/dimension bound is 256×256.
+
+| Family | Structural unit | Accepted declared repeat | Notes |
+|---|---|---|---|
+| Plain | 2×2 | even warp and weft, ≥ 2×2 | `M[j,i] = 1` iff `(i+j) mod 2 == 0`; expanded by exact tiling. |
+| Basket 2/2 | 4×4 | whole multiple of 4×4 | Block size is fixed at 2×2; rib and other block sizes are unsupported. |
+| Twill 2/2, 2/1, 3/1 | `n` = 4, 3, 4 | whole multiple of `n×n` | `step` must be 1; `direction` defaults to `right`; unknown variants/params rejected. |
+| Satin 5-end move 2; 8-end move 3 | `n` = 5, 8 | exactly `n×n` | Only the two named move/end combinations; `face` is `warp` or `weft`. |
+| Diamond | 2n×2n | whole multiple of 2n×2n | Derived from base twill; `base: twill`; `block` if stated must equal `n` (default `n`). |
+| Herringbone | 2b×n | whole multiple of 2b×n | Derived from base twill; `base: twill`; `block` = `b` (default 4, positive integer). |
+
+The compiler's semantic checks and the pattern engine enforce the same repeat
+rules, so a program rejected by one is rejected by the other with a structured
+`DSL_SEMANTIC_INVALID_*` or `PATTERN_INVALID_*` diagnostic (never silent
+resizing). D-11 names the herringbone parameter `block_width`; the frozen DSL
+field is `block`, and the artifact parameter echo uses `block`.
 
 ### 4.3 Plain weave
 
@@ -268,6 +322,16 @@ declared repeat) is a valid 2×2 tiling and must report
 These are illustrative; the registry must include direction/axis notes and
 golden tests reviewed against a textile reference.
 
+**P2 implementation notes.** The three frozen variants are `2/2 = (n4, s1, k2)`,
+`2/1 = (n3, s1, k2)` and `3/1 = (n4, s1, k3)`; `step` is fixed at 1 in R1, so
+`gcd(n, s) = 1` for every supported variant (the gcd discussion above documents
+the general formula family, not an accepted R1 variant). `direction: right`
+uses `((i - s*j) mod n) < k`; `direction: left` uses `((i + s*j) mod n) < k`;
+the default direction is `right`. A declared repeat that is a whole multiple of
+`n×n` is accepted and tiled from the structural `n×n` block; an 8×8 region with
+a 4×4 declared repeat reports `fundamental_repeat = 4×4`. The SRS
+`repeat: 8x8, step: 2` form is rejected (`step` must be 1; `n` is 4 for 2/2).
+
 ### 4.6 Satin / sateen (frozen variants)
 
 A warp-faced satin with `n` ends/picks and move `s` (coprime to `n`) has one
@@ -295,6 +359,15 @@ domain expert; some references use the complementary convention or different
 move sets. R1 bounds the registry to the named 5-end move 2 and 8-end move 3
 variants rather than accepting arbitrary `n/s`.
 
+**P2 implementation notes.** The warp-faced formula above (`M[j,i] = 0` iff
+`(i - s*j) mod n == 0`, else 1) is the frozen convention; weft-faced sateen is
+its bitwise complement. `face` defaults to `warp` when omitted at generation
+time; the DSL records it when stated and rejects values other than `warp` or
+`weft`. The declared repeat must be exactly `n×n` (5×5 with move 2, or 8×8 with
+move 3); larger repeats or other moves are rejected rather than approximated.
+Long floats (up to `n-1`) are intrinsic and must be reported by metrics; this
+does not assert they satisfy any particular validation constraint.
+
 ### 4.7 Diamond and herringbone (transformation-based)
 
 The SRS requires these as derived structures but does not define the
@@ -310,6 +383,22 @@ subject to domain-review evidence:
 Both must preserve transformation provenance and be validated for seam
 discontinuities. A mirrored pattern is not automatically a valid diamond or
 herringbone; naming and construction require domain sign-off.
+
+**P2 implementation notes.** Diamond uses the explicit `2n×2n` block
+`[[T, mirror_cols(T)], [mirror_rows(T), mirror_rows(mirror_cols(T))]]` where
+`T` is the base twill's `n×n` right/left block; the declared repeat must be a
+whole multiple of `2n×2n`, `base` must be `twill`, and `block` (D-11
+`block_width`) defaults to and must equal `n` when stated. Herringbone builds a
+`2b×n` block: column `i` belongs to block `i // b` with local column `i mod b`;
+even blocks use the base direction and odd blocks the opposite direction, with
+the same right/left twill formulas applied to `(local, j)` modulo `n`. The
+declared repeat must be a whole multiple of `2b×n`; `block` is `b` and defaults
+to 4. `base` must be `twill`, and the optional base twill parameters
+(`warp_over`, `weft_over`, `step`, `direction`) follow the twill rules. Both
+generators echo their effective parameters (`base`, `block`, `direction`,
+`step`, `warp_over`, `weft_over`) and keep explicit repeat-derived provenance.
+Golden matrices are in `tests/golden/structures.json` and remain
+`domain-review-pending`.
 
 ### 4.8 Symmetry semantics (D-06/Q-15)
 
@@ -331,27 +420,53 @@ is authoritative.
 
 ## 5. Transformations
 
-| Operation | R1 semantics | Validation concerns |
-|---|---|---|
-| Tile | Repeat base `R` by integer factors along warp/weft. | Exact tiling; no seam discontinuity; declared vs fundamental repeat. |
-| Mirror | Reflect across a named axis: reverse rows (`warp` axis) or reverse columns (`weft` axis). | Axis naming; odd/even centre; repeat preservation; yarn colour sequence reversal. |
-| Rotate | Quarter-turn rotation(s); rows/columns and warp/weft dimensions swap. | Axis meaning; yarn systems swap; repeat compatibility; draft orientation. |
-| Reverse | Reverse progression direction (twill direction or sequence order). | Direction metadata consistency; float boundaries. |
-| Offset | Modular shift by `(dw, dp)`; wrap within the repeat. | Repeat/float boundaries; provenance. |
-| Block composition | Compose sub-patterns into a larger design with declared block grid. | Block dimensions, join compatibility, seam validation. |
+P2 freezes the following axis and metadata meanings. All operations return a
+new immutable artifact, record their ordered provenance in `transformations`,
+and leave the prior artifact unchanged. Matrix coordinates are always rows =
+weft picks (`j`), columns = warp ends (`i`).
+
+| Operation | Value | R1 semantics | Metadata/repeat effects |
+|---|---|---|---|
+| Tile | `{warp: W, weft: H}`, each ≥ 1 | Tile the current matrix by `W` columns and `H` rows. | Declared repeat unchanged; yarn metadata unchanged; dimensions grow and must stay within limits. |
+| Mirror | `vertical`, `horizontal`, `both`, `point` | Reverse columns (`vertical`), reverse rows (`horizontal`), or reverse both (`both`/`point`). This matches the symmetry table §4.8. | Declared repeat unchanged; affected `colour_repeat`/`repeat_sequence` entries are reversed; palette `colours` unchanged. |
+| Rotate | `90`, `180`, `270` | Clockwise rotation in matrix coordinates. `90`/`270` swap rows and columns; `180` keeps shape. | `90`/`270` swap declared-repeat warp/weft axes and swap warp/weft yarn systems (materials/colours/density); density units convert `ends_per_cm`↔`picks_per_cm`. Yarn mapping: `90°` new warp = reversed old weft, new weft = old warp; `180°` both systems reversed; `270°` new warp = old weft, new weft = reversed old warp. |
+| Reverse | `warp`, `weft`, `both` | Reverse column order for `warp`, row order for `weft`, or both. | Declared repeat unchanged; sequence metadata for the reversed system(s) is reversed. Matrix effect equals mirror on the same axis, but the operation is recorded separately. |
+| Offset | `{warp: W, weft: H}` (non-negative ints) or a bare non-negative int applied to both axes | Shift content right by `W` ends and down by `H` picks with wrap-around modulo generated dimensions. | Declared repeat/dimensions unchanged; sequence metadata shifts by the same index mapping (axis wrap applied before sequence lookup modulo its length). |
+| Block composition | — | Deferred to v1.1; rejected as an unsupported transform. | — |
+
+Mirroring axis names follow §4.8 (`vertical` reverses columns, `horizontal`
+reverses rows), resolving the earlier wording that described mirror axes using
+warp/weft labels. `reverse` uses yarn-system names (`warp`/`weft`) for the same
+column/row reversal. Sequence metadata follows the matrix index map: `colours`
+is the available palette and does not move, while `colour_repeat` and
+`repeat_sequence` are reversed or shifted for the affected yarn system.
 
 Rules:
 
 - Transformations operate on the pattern plus its axis metadata, not just a raw
-  array. Rotating a pattern swaps warp/weft yarn systems and colour sequences;
-  mirroring reverses the affected sequence when the structure is directional.
-- The transformation history is ordered and recorded in the artifact. The
-  validator/renderer can explain how the final matrix was formed.
-- A transformation that cannot preserve declared invariants must return a
-  diagnostic, not silently clip or resize.
-- R1 operations are `tile`, `mirror`, `rotate`, `reverse` and `offset`, with the
-  semantics in this table. Block composition is deferred to v1.1. A transform
-  with ambiguous axis/parameter semantics is rejected rather than guessed.
+  array; rotating swaps and converts warp/weft yarn metadata as above.
+- The transformation history is ordered and recorded in the artifact, and
+  repeated operations are allowed (for example `mirror: vertical` twice or four
+  `rotate: 90` steps) because the list order is meaningful. Duplicate detection
+  applies to named fields inside declarations, not operation list items.
+- A transformation must preserve the declared repeat exact-tiling contract
+  (`M[j,i] = R[j mod p, i mod e]`) after applying its matrix change. Otherwise
+  it returns a structured `PATTERN_INVALID_TRANSFORM` diagnostic and no
+  artifact; it never silently clips or resizes.
+- `tile` factors and `offset` values must be non-negative integers (tile factors
+  ≥ 1); `rotate` accepts only `90`/`180`/`270`; mirror/reverse axes must be in
+  their frozen vocabularies. Unknown operations or malformed values produce
+  `PATTERN_INVALID_TRANSFORM`.
+- Non-empty `colour_repeat`/`repeat_sequence` must compose with the declared
+  repeat axis: the sequence length divides the axis length or the axis length
+  divides the sequence length. The artifact constructor enforces this on every
+  transformation result.
+- Default limits: declared repeat and generated dimensions ≤ 256×256;
+  transformation history ≤ 16 steps. Oversized requests produce
+  `PATTERN_LIMIT_EXCEEDED`.
+- R1 operations are `tile`, `mirror`, `rotate`, `reverse` and `offset`. Block
+  composition is deferred to v1.1; an ambiguous transform is rejected rather
+  than guessed.
 
 ## 6. Float definition (D-02)
 
@@ -547,6 +662,17 @@ A pattern artifact is reproducible when the following are recorded:
 Given identical inputs and versions, the canonical serialized artifact and hash
 must be identical across runs and supported platforms. Rendering, timestamps,
 cache paths and event timing are not part of the matrix hash.
+
+P2 implements this with `PatternArtifact.hashed_document()` (the identity
+document: artifact type, schema version, `ir_hash`, dimensions/rows/columns,
+encoding, declared and fundamental repeat, matrix, generator, effective
+parameter echo, ordered transforms, yarn systems and warnings),
+`artifact_hash = sha256(canonical_json(identity))`, and
+`pattern_id = "pat_" + artifact_hash[:24]`. Structure metadata/metrics
+(`distinct_column_signatures`, `distinct_lift_sets`, estimated shafts/treadles,
+linear and cyclic max floats, limitations, convention notes and
+`domain-review-pending` status) are derived deterministically by `describe()`
+and do not claim textile validity.
 
 ## 11. Domain review checklist
 

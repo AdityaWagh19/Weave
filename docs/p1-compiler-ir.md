@@ -39,9 +39,10 @@ returns `ir = None` with a `DiagnosticReport`; it never emits a partial artifact
   lengths must compose with the repeat axis (one evenly divides the other).
 - **Structure parameter validation.** Plain/basket/twill/satin rules and
   `base: twill` for diamond/herringbone are enforced per
-  `language-and-ir.md` §5.3. Diamond/herringbone repeat dimensions stay
-  unconstrained until P2/textile review. Herringbone's block parameter is
-  `block` (D-11 calls it `block_width`).
+  `language-and-ir.md` §5.3. P1 intentionally left diamond/herringbone repeat
+  dimensions unconstrained; P2 later froze those rules (see
+  [`p2-pattern-engine.md`](p2-pattern-engine.md)). Herringbone's block parameter
+  is `block` (D-11 calls it `block_width`).
 - **Constraints.** `max_shafts` is `2..24`; `max_treadles` is `0..24` (zero is
   valid for lift-plan-only targets). Explicit loom caps that conflict with
   constraint caps produce `DSL_CONFLICT_CONSTRAINTS`.
@@ -141,7 +142,9 @@ semantics.
 
 - Syntax error recovery stops at the first parse error; semantic diagnostics are
   collected and sorted deterministically.
-- Diamond/herringbone generated repeat semantics remain a P2/domain-review item.
+- Diamond/herringbone generated repeat semantics were frozen in P2
+  ([`p2-pattern-engine.md`](p2-pattern-engine.md)); textile-domain review of the
+  formulas and seams remains pending.
 - The D-11 `block_width` name is represented as `block` in the frozen grammar;
   reconcile naming at the next grammar version if the reviewer requires it.
 - `tex`/`denier` are accepted tokens in the frozen unit vocabulary, but no R1
