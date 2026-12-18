@@ -1,8 +1,12 @@
 # WEAVE — Validation and Draft Generation
 
-Status: R1 design for SRS §9 and §10. Float definitions follow D-02; repeat
-semantics D-03; draft/treadle model D-05. The decisions are confirmed;
-textile-specific expected values remain subject to domain-review evidence.
+Status: R1 design for SRS §9 and §10. Pattern validation (P3) is implemented in
+`packages/validation`; draft rule execution lands in P4 and simulation rule
+execution in P5. Float definitions follow D-02; repeat semantics D-03;
+draft/treadle model D-05. The decisions are confirmed; textile-specific expected
+values remain subject to domain-review evidence. Implementation evidence,
+measured performance and golden report hashes are recorded in
+[`p3-validation-engine.md`](p3-validation-engine.md).
 
 ## 1. Validation model
 
@@ -30,10 +34,39 @@ Status rules:
 - A failed validator must produce an error/inconclusive report, never a success
   (SRS §15.2).
 
+Deterministic execution contract (P3):
+
+- The registry selects rules for the context scope (`pattern`, `draft`,
+  `simulation`) and sorts them by `rule_id`. Rules are immutable, stateless
+  objects; each rule is evaluated independently against the immutable
+  `ValidationContext`.
+- Findings are ordered by `(rule_id, first coordinate pick, first coordinate
+  end, message)`; findings without coordinates sort after coordinate findings
+  of the same rule. `rules_evaluated` is a sorted, duplicate-free tuple.
+- A rule exception returns a `VAL-*` error finding under that rule's ID
+  (`evidence.failure = "rule-exception"` or `"rule-contract"`). A malformed or
+  contradictory constraint document passed through the IR path returns an
+  invalid report with the internal system rule `VAL-SYS-001`
+  (`category = "system"`), never an exception-as-valid result.
+- An empty applicable rule set yields `inconclusive` (`ok = false`).
+- Findings are bounded: each finding keeps at most `max_coordinates`
+  (default 64) coordinates while preserving the full `total_occurrences` and an
+  omitted count; each rule emits at most `max_findings_per_rule` (default 256)
+  findings plus a deterministic `finding-bound` summary finding carrying the
+  severity/inconclusive status of the omitted findings.
+- Rule IDs match `^VAL-[A-Z]{3,8}-[0-9]{3}$`; the rule-set snapshot
+  (version/category/scope/severity/parameters of every rule) is hashed into
+  `rule_set_hash`.
+
 ## 2. Validation rule catalog
 
 IDs are stable for implementation/testing. Rule parameters are
-stored in the report.
+stored in the report. P3 implements the 14 `pattern`-scope rules
+(`VAL-MAT-*`, `VAL-REP-*`, `VAL-FLT-*`, `VAL-SYM-*`, `VAL-CON-001`); the
+`draft` and `simulation` IDs below are frozen contracts with registry extension
+points (`packages/validation/.../rules/draft.py`) and are implemented in P4/P5.
+Until then the default registry has no draft/simulation rules, so those scopes
+report `inconclusive` rather than `valid`.
 
 | Rule ID | Category | Scope | Check | Severity default |
 |---|---|---|---|---|
@@ -85,6 +118,36 @@ Rule selection is explicit per stage:
   fundamental.
 - A declared repeat that cannot be tiled exactly is an error.
 
+Implemented semantics (P3):
+
+- `VAL-MAT-001` (error) checks positive dimensions, verifies the matrix can be
+  read as rectangular row strings of the declared shape, and enforces the
+  configured bounds `max_dimension_warp`/`max_dimension_weft` (default 256).
+- `VAL-MAT-002` (error) checks both canonical cells and raw row strings so a
+  corrupted/reserved matrix cannot hide invalid characters (`0`/`1` only; no
+  null/NaN/inf). Findings report the bounded coordinate sample, first invalid
+  coordinate and total count.
+- `VAL-MAT-003` (error) requires the canonical encoding/orientation metadata
+  `warp_over=1` on both the context and (when present) the matrix.
+- `VAL-REP-001` (error) first rejects dimensions that are not whole multiples
+  of the declared repeat. Otherwise it compares every cell against its tile
+  source `matrix[pick % weft, end % warp]`, reporting the first mismatch tuple
+  (`coordinate`, `expected`, `actual`, `source`), the bounded coordinates and
+  `mismatch_count`/`omitted_coordinates`.
+- `VAL-REP-002` (info/warning) is a metadata check over the recorded
+  `fundamental_repeat`, controllable with `check_fundamental`. A smaller
+  computed period that divides the recorded period is `info`; an inconsistent
+  recorded period is `warning` (both keep status `valid`).
+- `VAL-REP-003` (error/inconclusive) applies both the computed fundamental
+  period check (`fundamental` must divide the declared repeat) and the frozen
+  per-family structural repeat compatibility from P2. Generator metadata is
+  interpreted in the pre-transform orientation: ordered 90°/270° rotations swap
+  the repeat axes. Unknown families/variants are `inconclusive` with the reason,
+  never guessed. Plain requires even ≥ 2×2, basket a multiple of 4×4, twill a
+  multiple of its period `n×n`, satin exactly `n×n`, diamond a multiple of
+  `2n×2n` with `block == n`, and herringbone a multiple of `2b×n` (default
+  `b = 4`).
+
 ## 4. Float validation
 
 ### 4.1 Definitions
@@ -96,6 +159,18 @@ Use D-02 and `domain-model.md` §6:
 - Length counted in crossings.
 - `L > K` violates; `L == K` is legal.
 - Report first violating coordinate and full span.
+
+Implemented rule mapping (P3):
+
+- `VAL-FLT-001` reports **linear** warp float violations using
+  `max_float_warp`; it is inactive when `boundary = cyclic`.
+- `VAL-FLT-002` reports **linear** weft float violations using `max_float_weft`;
+  it is inactive when `boundary = cyclic`.
+- `VAL-FLT-003` reports **cyclic** warp/weft float violations for any configured
+  limit; it is inactive when `boundary = linear`.
+- `boundary = both` (the default) runs both scopes and reports them separately.
+- `require_periodic_repeat = true` upgrades `boundary = linear` to `both`
+  before evaluation; the effective boundary is recorded in the report.
 
 ### 4.2 Algorithm
 
@@ -133,6 +208,15 @@ The DFA is parameterized by `K`; states `q0` (no run), `q1..qK` (run length),
 full span. Warp and weft violations are reported separately. The DFA is not used
 for symmetry/tiling/capability (global properties).
 
+Every float finding records `coordinates` = the first violating coordinate (the
+`(K+1)`-th crossing of the run, wrapping modulo the axis length in cyclic
+scope), `span = {start, end}` for the full inclusive run (cyclic start/end follow
+the wrapped run), `boundary_crossing = run.wraps`, and evidence
+`{constraint, direction, boundary, length, limit, wraps,
+first_violating_coordinate, span_start, span_end}`. `expected` is `<= K`,
+`actual` is the run length. Runs are capped at the axis length so a uniform
+column/row has cyclic length `n`, not `2n`.
+
 ### 4.4 Boundary examples to test
 
 - Run of exactly `K` in a row/column: valid.
@@ -147,47 +231,69 @@ for symmetry/tiling/capability (global properties).
 ## 5. Symmetry validation
 
 The DSL must use explicit modes (SRS §9.5); a bare boolean is insufficient.
+The frozen mapping between DSL/constraint mode, rule ID and transform is:
 
-| Mode | Operation | Comparison |
-|---|---|---|
-| `mirror_warp` | Reverse row order (pick axis) | `M[j,i] == M[P-1-j,i]` |
-| `mirror_weft` | Reverse column order (end axis) | `M[j,i] == M[j,E-1-i]` |
-| `rotate_180` | Reverse both axes | `M[j,i] == M[P-1-j,E-1-i]` |
-| combination | Compose named reflections/rotation | Each named transform must hold |
+| Mode | Rule ID | Operation | Comparison |
+|---|---|---|---|
+| `horizontal` | `VAL-SYM-001` | `mirror_warp` (reverse rows) | `M[j,i] == M[P-1-j,i]` |
+| `vertical` | `VAL-SYM-002` | `mirror_weft` (reverse columns) | `M[j,i] == M[j,E-1-i]` |
+| `point` | `VAL-SYM-003` | `rotate_180` (reverse both axes) | `M[j,i] == M[P-1-j,E-1-i]` |
+| `both` | `VAL-SYM-004` | `mirror_warp` and `mirror_weft` combined | both reflections must hold |
+| `none` | — | no symmetry constraint | no symmetry rule fires |
 
-For asymmetric dimensions, a reflection about the matrix centre still uses the
-full reversed index; there is no dropped centre row/column. A mode that is not
-mathematically compatible with the dimensions must be reported as a conflict, not
-silently skipped.
+All four modes are defined for odd and even dimensions: reversing the full index
+maps the centre row/column of an odd dimension to itself (a fixed point that can
+never mismatch); there is no dropped centre row/column and no dimension is
+rejected as mathematically incompatible. A mode that the matrix does not
+satisfy is reported by both the symmetry rule (error, category `symmetry`) and
+`VAL-CON-001` as `symmetry-incompatibility`; it is never silently skipped.
 
-Findings include the first mismatch coordinate(s) and a bounded list/count of all
-mismatches (avoid enormous payloads). The report states the exact transform used,
-so "symmetry" is never a generic claim.
+Each symmetry rule fires only when its exact mode is requested (other symmetry
+rules are no-ops for that context). Findings include the first mismatching
+`{coordinate, counterpart}` pair, a bounded list of unique mismatching
+coordinates sorted by `(pick, end)` and `mismatch_count`/`omitted_coordinates`.
+In `both` mode coordinates are deduplicated across the two reflections. The
+report states the exact transform string in `expected` and in `evidence`
+(`mode`, `operation`, `transform`, `mismatch_count`, `first_mismatch`,
+`omitted_coordinates`), so "symmetry" is never a generic claim.
 
 ## 6. Constraint conflict detection
 
 R1 detects documented conflict classes deterministically; it does not claim a
-general SAT solver.
+general SAT solver. `VAL-CON-001` emits findings only for the classes below and
+records the conflict class in `evidence.class`:
 
-Known classes:
-
-- `max_float_*` below the minimum float inherent in the selected structure/repeat
-  (e.g., a 2/2 twill has minimum warp/weft runs of 2 in the standard form).
-- Symmetry mode incompatible with the generated or required structure.
-- Declared repeat not a valid tiling/multiple of the fundamental.
-- Shaft/treadle cap below the known minimum for the pattern.
-- Contradictory constraints (e.g., two different maxima for the same direction).
-- Yarn/colour sequence length incompatible with the repeat/expansion.
+| Evidence `class` | Trigger | Outcome |
+|---|---|---|
+| `contradictory-constraints` | Contradictory constraint record passed into the context (e.g., two different maxima for one name) | error |
+| `float-minimum` | `max_float_warp`/`max_float_weft` below the proven structural minimum: plain `(1,1)`, basket `(2,2)`, twill `2/2 (2,2)`, `2/1 (2,1)`, `3/1 (3,1)` (custom `warp_over`/`weft_over` fallback), satin `n-end` warp face `(n-1,1)` / weft face `(1,n-1)` (5-end/8-end) | error |
+| `float-minimum-undecidable` | Generator metadata names a family/variant without a proven structural minimum (e.g., unknown satin/twill variant) while a float limit is set | info + `inconclusive=true`, with `reason` and `decision_bound` |
+| `symmetry-incompatibility` | Requested symmetry mode does not hold for the matrix | error with bounded mismatch coordinates and `decision_bound` |
+| `repeat-tiling` | `analyze_repeat` reports non-exact tiling or fundamental/declared incompatibility | error with diagnostics, declared/fundamental/dimensions and `decision_bound` |
+| `shaft-cap` / `treadle-cap` | `max_shafts`/`max_treadles` below the required distinct column signatures / distinct lift sets | error with `required`, `limit` and `decision_bound`; `max_treadles = 0` means "not configured/disabled" and never conflicts |
+| `yarn-sequence-length` | Non-empty `colour_repeat`/`repeat_sequence` length neither divides nor is a multiple of the declared repeat axis | error with `system`, `sequence`, `length`, `axis` and `decision_bound` |
+| `colour-sequence-membership` | `colour_repeat` references a colour absent from the yarn's `colours` palette | error with missing/listed colours and `decision_bound` |
 
 Behavior:
 
-- Proven conflict → `invalid` with implicated constraint IDs and an explanation.
-- Not decidable within bounds → `inconclusive` with the search bound recorded;
-  never report "conflict-free" as a proven result.
+- Proven conflict → `invalid` with implicated constraint IDs (`evidence.constraint`)
+  and an explanation; shaft/treadle caps are checked for all boundaries.
+- Not decidable within bounds → `inconclusive` with the decision bound recorded
+  (`max_coordinates`, `max_findings_per_rule`); never report "conflict-free" as
+  a proven result.
+- Without generator metadata (`generator_family is None`), float-minimum
+  conflicts are not claimed; the actual float rules still evaluate the matrix.
 - Optional bounded search may attempt to find a satisfying pattern; it is not
-  required for R1 unless FR-COR is implemented.
+  required for R1, and correction search is out of R1 (D-15/Q-18).
 
 ## 7. Draft/loom validation
+
+P3 freezes the draft/loom rule IDs (`VAL-DRF-001..005`, `VAL-LOOM-001..004`),
+their `draft`/`capability` categories, descriptions and input contracts, and the
+registry extension point for draft-scope rules. Concrete evaluation consumes a
+`DraftArtifact` and `LoomProfile` in P4; P3 deliberately does not duplicate
+draft logic here. Simulation rule contracts (`VAL-SIM-001..003`) are likewise
+frozen for P5.
 
 ### 7.1 Reference checks
 
@@ -318,32 +424,68 @@ emit a lossy draft.
 
 ## 10. Validation report schema
 
-Follow SRS §9.8, with R1 additions:
+Follow SRS §9.8, with R1 additions; the P3 implementation emits this exact
+schema (schema version `1.0`, validator version `0.1.0`, rule-set version `1.0`):
 
 ```text
 ValidationReport {
-  report_id, artifact_hash, scope: "pattern"|"draft"|"simulation",
+  artifact_type: "validation_report",
+  schema_version: "1.0",
+  report_id: "val_<24 hex>",       # deterministic identity
+  report_hash: "<sha256>",         # sha256 of canonical identity payload
+  artifact_hash: "<sha256>",       # hash of validated artifact/context
+  scope: "pattern"|"draft"|"simulation",
   status: "valid"|"invalid"|"inconclusive",
-  summary: {errors, warnings, info},
+  summary: {errors, warnings, info, inconclusive, total},
   findings: [{
-    rule_id, severity: "error"|"warning"|"info",
-    message, expected?, actual?,
-    coordinates?: [{pick_index, warp_end_index}],
-    span?: {start, end},          # run/sequence span
-    boundary_crossing?: boolean,  # cyclic float findings
-    evidence?: object,
-    suggested_action?: string
+    rule_id, category, severity: "error"|"warning"|"info",
+    message, expected: [string], actual: string|null,
+    coordinates: [{pick, end}],    # zero-based, bounded sample
+    span: {start: {pick,end}, end: {pick,end}} | null,
+    boundary_crossing: boolean,    # cyclic float findings
+    evidence: object,              # deterministic JSON-compatible payload
+    suggested_action: string|null,
+    inconclusive: boolean,
+    total_occurrences: int         # full count when coordinates are capped
   }],
-  validator_version, rule_set_version, created_at
+  validator_version, rule_set_version, rule_set_hash,
+  boundary: "linear"|"cyclic"|"both",
+  constraints: {max_float_warp, max_float_weft, symmetry,
+    require_periodic_repeat, max_shafts, max_treadles,
+    max_dimension_warp, max_dimension_weft},
+  options: {boundary, check_fundamental, max_findings_per_rule, max_coordinates},
+  rules_evaluated: [rule_id, ...],
+  created_at: string|null
 }
 ```
 
-`created_at` is metadata, not part of the artifact hash. Findings are deterministic
-ordered (rule ID, then coordinate) for stable tests.
+Hash and immutability rules:
+
+- `ValidationReport` is an immutable value object. Findings are canonical-sorted
+  by rule ID, then coordinate, with no-coordinate findings last.
+- The hashed identity payload contains all report fields except `report_id`,
+  `report_hash` and `created_at`. `report_hash` is the SHA-256 of its canonical
+  JSON and `report_id` is `val_` followed by the first 24 hex characters of the
+  same digest, so identical findings/configuration produce the same identity
+  regardless of timestamp.
+- `from_document` rejects unknown/missing fields, wrong types/versions,
+  tampered summaries/hashes/status and non-canonical rule IDs; `verify()`
+  recomputes the identity and status. Reloading a report therefore cannot turn
+  `invalid`/`inconclusive` into success.
+- `created_at` is optional metadata, stored as supplied, and excluded from the
+  hashed payload. The report links to its artifact via `artifact_hash`; it never
+  embeds the 256×256 cell payload.
+- `to_document()`/`canonical_json()` provide the machine-readable form;
+  `human_summary()`/`render_human_summary()` provide a deterministic
+  human-readable explanation with status, summary, rules, bounded coordinates,
+  spans, evidence and suggested actions.
+- Finding coordinates and findings per rule are bounded as described in §1;
+  full counts and `decision_bound` evidence are preserved for reproducibility.
 
 ## 11. Correction engine (deferred by D-15)
 
-If implemented after R1 core gates:
+Not implemented in R1: there is no correction module, API, UI placeholder or
+route (D-15/Q-18). If re-opened after R1 core gates:
 
 - Separate module; never mutates the original artifact.
 - Generates candidates by bounded transformations/parameter changes.
@@ -371,3 +513,15 @@ Detailed strategy is in `testing.md`. Minimum for this document:
 - Draft reconstruction equality; shaft/treadle shortage diagnostics.
 - Deterministic draft hash for identical inputs.
 - Performance: validation 256×256 ≤ 2 s; draft ≤ 5 s under configured bounds.
+
+P3 evidence (complete locally; textile claims remain provisional pending domain
+review):
+
+- `tests/validation/`: rule unit tests, framework/registry/report tests,
+  conflict classes, contracts, Hypothesis properties and 256×256 performance.
+- `tests/golden/validations.json`: 15 positive/negative/inconclusive golden
+  reports with expected status, summary, findings, hashes and
+  `domain-review-pending` provenance.
+- Measured performance and environment: [`p3-validation-engine.md`](p3-validation-engine.md)
+  (warmed median ≈ 0.63 s, p95 ≈ 0.64 s for the 256×256 worst case; bounded
+  report payload).

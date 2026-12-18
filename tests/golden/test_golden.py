@@ -90,3 +90,61 @@ def test_draft_reference_record_reconstructs_matrix() -> None:
     derived_lift = [tie_up[treadle] for treadle in record["treadling"]]
     assert derived_lift == lift_plan
     assert record["provisional"] is True
+
+
+@pytest.mark.parametrize(
+    "case",
+    _load("validations.json")["cases"],
+    ids=lambda case: case["id"],
+)
+def test_validation_reference_report(case: dict[str, Any]) -> None:
+    from weave_domain.diagnostics import ValidationStatus
+    from weave_validation import (
+        RULE_SET_VERSION,
+        VALIDATOR_VERSION,
+        ValidationConstraints,
+        ValidationContext,
+        ValidationOptions,
+        ValidationReport,
+        validate_context,
+    )
+
+    corpus = _load("validations.json")
+    assert corpus["validator_version"] == VALIDATOR_VERSION
+    assert corpus["rule_set_version"] == RULE_SET_VERSION
+    assert corpus["provisional"] is True
+    assert corpus["provenance"]["review_status"] == "domain-review-pending"
+
+    matrix = Matrix.from_rows(case["matrix"])
+    repeat = Repeat(
+        warp=case["declared_repeat"]["warp"],
+        weft=case["declared_repeat"]["weft"],
+    )
+    generator = case["generator"]
+    context = ValidationContext.from_raw(
+        matrix,
+        repeat,
+        generator_family=generator["family"] if generator else None,
+        generator_variant=generator["variant"] if generator else None,
+        generator_parameters=generator["parameters"] if generator else None,
+        constraints=ValidationConstraints.from_document(case["constraints"]),
+        options=ValidationOptions.from_document(case["options"]),
+    )
+    report = validate_context(context)
+    expected = case["expected"]
+
+    assert report.status == ValidationStatus(expected["status"])
+    assert report.ok is expected["ok"]
+    assert report.scope.value == expected["scope"]
+    assert report.boundary.value == expected["boundary"]
+    assert report.summary.to_document() == expected["summary"]
+    assert report.rules_evaluated == tuple(expected["rules_evaluated"])
+    assert report.artifact_hash == expected["artifact_hash"]
+    assert report.report_id == expected["report_id"]
+    assert report.report_hash() == expected["report_hash"]
+    document = report.to_document()
+    assert document["findings"] == expected["findings"]
+    assert report.verify() is True
+    restored = ValidationReport.from_document(document)
+    assert restored == report
+    assert restored.report_hash() == expected["report_hash"]

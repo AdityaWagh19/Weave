@@ -13,6 +13,7 @@ members = [
     "weave-domain",
     "weave-dsl",
     "weave-patterns",
+    "weave-validation",
 ]
 
 [[package]]
@@ -458,6 +459,7 @@ dependencies = [
     { name = "weave-domain" },
     { name = "weave-dsl" },
     { name = "weave-patterns" },
+    { name = "weave-validation" },
 ]
 
 [package.dev-dependencies]
@@ -475,6 +477,7 @@ requires-dist = [
     { name = "weave-domain", editable = "packages/domain" },
     { name = "weave-dsl", editable = "packages/dsl" },
     { name = "weave-patterns", editable = "packages/patterns" },
+    { name = "weave-validation", editable = "packages/validation" },
 ]
 
 [package.metadata.requires-dev]
@@ -534,4 +537,21 @@ dependencies = [
 requires-dist = [
     { name = "weave-compiler", editable = "packages/compiler" },
     { name = "weave-domain", editable = "packages/domain" },
+]
+
+[[package]]
+name = "weave-validation"
+version = "0.1.0"
+source = { editable = "packages/validation" }
+dependencies = [
+    { name = "weave-compiler" },
+    { name = "weave-domain" },
+    { name = "weave-patterns" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "weave-compiler", editable = "packages/compiler" },
+    { name = "weave-domain", editable = "packages/domain" },
+    { name = "weave-patterns", editable = "packages/patterns" },
 ]

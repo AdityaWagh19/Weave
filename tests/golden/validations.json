@@ -1,0 +1,1903 @@
+{
+  "corpus_version": "1.0",
+  "validator_version": "0.1.0",
+  "rule_set_version": "1.0",
+  "provenance": {
+    "source": "docs/validation-and-drafting.md; plans/phase-3-validation-engine.md",
+    "review_status": "domain-review-pending"
+  },
+  "provisional": true,
+  "cases": [
+    {
+      "id": "positive-plain-2x2",
+      "description": "2x2 plain weave with max_float 1/1; valid, no findings",
+      "structure": {
+        "family": "plain",
+        "variant": "plain"
+      },
+      "matrix": [
+        "10",
+        "01"
+      ],
+      "declared_repeat": {
+        "warp": 2,
+        "weft": 2
+      },
+      "generator": {
+        "family": "plain",
+        "variant": "plain",
+        "parameters": {}
+      },
+      "constraints": {
+        "max_float_warp": 1,
+        "max_float_weft": 1,
+        "symmetry": "none",
+        "require_periodic_repeat": true,
+        "max_shafts": null,
+        "max_treadles": null,
+        "max_dimension_warp": 256,
+        "max_dimension_weft": 256
+      },
+      "options": {
+        "boundary": "both",
+        "check_fundamental": true,
+        "max_findings_per_rule": 256,
+        "max_coordinates": 64
+      },
+      "expected": {
+        "status": "valid",
+        "ok": true,
+        "scope": "pattern",
+        "boundary": "both",
+        "summary": {
+          "errors": 0,
+          "warnings": 0,
+          "info": 0,
+          "inconclusive": 0,
+          "total": 0
+        },
+        "rules_evaluated": [
+          "VAL-CON-001",
+          "VAL-FLT-001",
+          "VAL-FLT-002",
+          "VAL-FLT-003",
+          "VAL-MAT-001",
+          "VAL-MAT-002",
+          "VAL-MAT-003",
+          "VAL-REP-001",
+          "VAL-REP-002",
+          "VAL-REP-003",
+          "VAL-SYM-001",
+          "VAL-SYM-002",
+          "VAL-SYM-003",
+          "VAL-SYM-004"
+        ],
+        "artifact_hash": "b335c942b202373fcde1005bb16570bce916bdce287600ae36c859be308e735e",
+        "report_id": "val_5c0314ae29dbd014083417db",
+        "report_hash": "5c0314ae29dbd014083417db9a66dbf1dddafae1d220c16badec281e09fc3aff",
+        "findings": []
+      }
+    },
+    {
+      "id": "positive-plain-4x4-expanded",
+      "description": "plain 2x2 declared repeat expanded to 4x4; exact tiling valid (D-03)",
+      "structure": {
+        "family": "plain",
+        "variant": "plain"
+      },
+      "matrix": [
+        "1010",
+        "0101",
+        "1010",
+        "0101"
+      ],
+      "declared_repeat": {
+        "warp": 2,
+        "weft": 2
+      },
+      "generator": {
+        "family": "plain",
+        "variant": "plain",
+        "parameters": {}
+      },
+      "constraints": {
+        "max_float_warp": 1,
+        "max_float_weft": 1,
+        "symmetry": "none",
+        "require_periodic_repeat": true,
+        "max_shafts": null,
+        "max_treadles": null,
+        "max_dimension_warp": 256,
+        "max_dimension_weft": 256
+      },
+      "options": {
+        "boundary": "both",
+        "check_fundamental": true,
+        "max_findings_per_rule": 256,
+        "max_coordinates": 64
+      },
+      "expected": {
+        "status": "valid",
+        "ok": true,
+        "scope": "pattern",
+        "boundary": "both",
+        "summary": {
+          "errors": 0,
+          "warnings": 0,
+          "info": 0,
+          "inconclusive": 0,
+          "total": 0
+        },
+        "rules_evaluated": [
+          "VAL-CON-001",
+          "VAL-FLT-001",
+          "VAL-FLT-002",
+          "VAL-FLT-003",
+          "VAL-MAT-001",
+          "VAL-MAT-002",
+          "VAL-MAT-003",
+          "VAL-REP-001",
+          "VAL-REP-002",
+          "VAL-REP-003",
+          "VAL-SYM-001",
+          "VAL-SYM-002",
+          "VAL-SYM-003",
+          "VAL-SYM-004"
+        ],
+        "artifact_hash": "6550cc95a6e52ae6b1da8474b2ef4f397f31570e78e8e06bbdad55e70e4ea6f2",
+        "report_id": "val_53325261632cd9928602309a",
+        "report_hash": "53325261632cd9928602309ae4c8efd4148c948fd69721429f1a22b5cf2b0256",
+        "findings": []
+      }
+    },
+    {
+      "id": "positive-basket-2-2-4x4",
+      "description": "2/2 basket weave with max_float 2/2; valid, no findings",
+      "structure": {
+        "family": "basket",
+        "variant": "2/2"
+      },
+      "matrix": [
+        "1100",
+        "1100",
+        "0011",
+        "0011"
+      ],
+      "declared_repeat": {
+        "warp": 4,
+        "weft": 4
+      },
+      "generator": {
+        "family": "basket",
+        "variant": "2/2",
+        "parameters": {}
+      },
+      "constraints": {
+        "max_float_warp": 2,
+        "max_float_weft": 2,
+        "symmetry": "none",
+        "require_periodic_repeat": false,
+        "max_shafts": null,
+        "max_treadles": null,
+        "max_dimension_warp": 256,
+        "max_dimension_weft": 256
+      },
+      "options": {
+        "boundary": "both",
+        "check_fundamental": true,
+        "max_findings_per_rule": 256,
+        "max_coordinates": 64
+      },
+      "expected": {
+        "status": "valid",
+        "ok": true,
+        "scope": "pattern",
+        "boundary": "both",
+        "summary": {
+          "errors": 0,
+          "warnings": 0,
+          "info": 0,
+          "inconclusive": 0,
+          "total": 0
+        },
+        "rules_evaluated": [
+          "VAL-CON-001",
+          "VAL-FLT-001",
+          "VAL-FLT-002",
+          "VAL-FLT-003",
+          "VAL-MAT-001",
+          "VAL-MAT-002",
+          "VAL-MAT-003",
+          "VAL-REP-001",
+          "VAL-REP-002",
+          "VAL-REP-003",
+          "VAL-SYM-001",
+          "VAL-SYM-002",
+          "VAL-SYM-003",
+          "VAL-SYM-004"
+        ],
+        "artifact_hash": "32834759ab7b4156790b104719db9f95e2b452a2fd0a000ee7f0572fcbae1f03",
+        "report_id": "val_49cbeff6d8a57b797417e231",
+        "report_hash": "49cbeff6d8a57b797417e2317319b5a091a97097cff73daa3b5f1ea9b2224833",
+        "findings": []
+      }
+    },
+    {
+      "id": "positive-twill-2-2-4x4",
+      "description": "2/2 right-hand twill with max_float 2/2; valid, no findings",
+      "structure": {
+        "family": "twill",
+        "variant": "2/2"
+      },
+      "matrix": [
+        "1100",
+        "0110",
+        "0011",
+        "1001"
+      ],
+      "declared_repeat": {
+        "warp": 4,
+        "weft": 4
+      },
+      "generator": {
+        "family": "twill",
+        "variant": "2/2",
+        "parameters": {
+          "direction": "right",
+          "step": 1,
+          "warp_over": 2,
+          "weft_over": 2
+        }
+      },
+      "constraints": {
+        "max_float_warp": 2,
+        "max_float_weft": 2,
+        "symmetry": "none",
+        "require_periodic_repeat": false,
+        "max_shafts": null,
+        "max_treadles": null,
+        "max_dimension_warp": 256,
+        "max_dimension_weft": 256
+      },
+      "options": {
+        "boundary": "both",
+        "check_fundamental": true,
+        "max_findings_per_rule": 256,
+        "max_coordinates": 64
+      },
+      "expected": {
+        "status": "valid",
+        "ok": true,
+        "scope": "pattern",
+        "boundary": "both",
+        "summary": {
+          "errors": 0,
+          "warnings": 0,
+          "info": 0,
+          "inconclusive": 0,
+          "total": 0
+        },
+        "rules_evaluated": [
+          "VAL-CON-001",
+          "VAL-FLT-001",
+          "VAL-FLT-002",
+          "VAL-FLT-003",
+          "VAL-MAT-001",
+          "VAL-MAT-002",
+          "VAL-MAT-003",
+          "VAL-REP-001",
+          "VAL-REP-002",
+          "VAL-REP-003",
+          "VAL-SYM-001",
+          "VAL-SYM-002",
+          "VAL-SYM-003",
+          "VAL-SYM-004"
+        ],
+        "artifact_hash": "87e0772ba2cdee05a0c28afe819e4f0164c09f7a96734f38eb2394d41ae19f75",
+        "report_id": "val_c079d1884aa7a264534e7a7b",
+        "report_hash": "c079d1884aa7a264534e7a7bb61f4a135e5a7e820f2ea8418a4500425c5f865e",
+        "findings": []
+      }
+    },
+    {
+      "id": "positive-satin-5-warp-face",
+      "description": "5-end move-2 warp-face satin with max_float 4/1; valid, no findings",
+      "structure": {
+        "family": "satin",
+        "variant": "5-end"
+      },
+      "matrix": [
+        "01111",
+        "11011",
+        "11110",
+        "10111",
+        "11101"
+      ],
+      "declared_repeat": {
+        "warp": 5,
+        "weft": 5
+      },
+      "generator": {
+        "family": "satin",
+        "variant": "5-end",
+        "parameters": {
+          "face": "warp",
+          "move": 2
+        }
+      },
+      "constraints": {
+        "max_float_warp": 4,
+        "max_float_weft": 1,
+        "symmetry": "none",
+        "require_periodic_repeat": false,
+        "max_shafts": null,
+        "max_treadles": null,
+        "max_dimension_warp": 256,
+        "max_dimension_weft": 256
+      },
+      "options": {
+        "boundary": "both",
+        "check_fundamental": true,
+        "max_findings_per_rule": 256,
+        "max_coordinates": 64
+      },
+      "expected": {
+        "status": "valid",
+        "ok": true,
+        "scope": "pattern",
+        "boundary": "both",
+        "summary": {
+          "errors": 0,
+          "warnings": 0,
+          "info": 0,
+          "inconclusive": 0,
+          "total": 0
+        },
+        "rules_evaluated": [
+          "VAL-CON-001",
+          "VAL-FLT-001",
+          "VAL-FLT-002",
+          "VAL-FLT-003",
+          "VAL-MAT-001",
+          "VAL-MAT-002",
+          "VAL-MAT-003",
+          "VAL-REP-001",
+          "VAL-REP-002",
+          "VAL-REP-003",
+          "VAL-SYM-001",
+          "VAL-SYM-002",
+          "VAL-SYM-003",
+          "VAL-SYM-004"
+        ],
+        "artifact_hash": "d7ec4dcd1196393a4db5903849db8b49f43b81aa2dfe875cfcdb6b3fdf8f75b9",
+        "report_id": "val_a6880e470f3b52b7f02f28fc",
+        "report_hash": "a6880e470f3b52b7f02f28fc30592ad350e7a4e4c6014bf9a1c39643e6d19995",
+        "findings": []
+      }
+    },
+    {
+      "id": "positive-diamond-8x8-symmetry-both",
+      "description": "8x8 diamond (2/2 twill base) satisfies mirror_warp + mirror_weft symmetry",
+      "structure": {
+        "family": "diamond",
+        "variant": "2/2"
+      },
+      "matrix": [
+        "11000011",
+        "01100110",
+        "00111100",
+        "10011001",
+        "10011001",
+        "00111100",
+        "01100110",
+        "11000011"
+      ],
+      "declared_repeat": {
+        "warp": 8,
+        "weft": 8
+      },
+      "generator": {
+        "family": "diamond",
+        "variant": "2/2",
+        "parameters": {
+          "base": "twill",
+          "block": 4
+        }
+      },
+      "constraints": {
+        "max_float_warp": null,
+        "max_float_weft": null,
+        "symmetry": "both",
+        "require_periodic_repeat": false,
+        "max_shafts": null,
+        "max_treadles": null,
+        "max_dimension_warp": 256,
+        "max_dimension_weft": 256
+      },
+      "options": {
+        "boundary": "both",
+        "check_fundamental": true,
+        "max_findings_per_rule": 256,
+        "max_coordinates": 64
+      },
+      "expected": {
+        "status": "valid",
+        "ok": true,
+        "scope": "pattern",
+        "boundary": "both",
+        "summary": {
+          "errors": 0,
+          "warnings": 0,
+          "info": 0,
+          "inconclusive": 0,
+          "total": 0
+        },
+        "rules_evaluated": [
+          "VAL-CON-001",
+          "VAL-FLT-001",
+          "VAL-FLT-002",
+          "VAL-FLT-003",
+          "VAL-MAT-001",
+          "VAL-MAT-002",
+          "VAL-MAT-003",
+          "VAL-REP-001",
+          "VAL-REP-002",
+          "VAL-REP-003",
+          "VAL-SYM-001",
+          "VAL-SYM-002",
+          "VAL-SYM-003",
+          "VAL-SYM-004"
+        ],
+        "artifact_hash": "69f8d535fbb2609526e37b22a61d631bb0c45e1526a4c0995f81ef8c9c150b0e",
+        "report_id": "val_a894a12507aeda729806e043",
+        "report_hash": "a894a12507aeda729806e0430c7fa70a0a2d385e029dee9d147b1db7f68abaec",
+        "findings": []
+      }
+    },
+    {
+      "id": "positive-herringbone-8x4",
+      "description": "8x4 herringbone (block 4, 2/2 twill base); valid, no findings",
+      "structure": {
+        "family": "herringbone",
+        "variant": "2/2"
+      },
+      "matrix": [
+        "11001100",
+        "01101001",
+        "00110011",
+        "10010110"
+      ],
+      "declared_repeat": {
+        "warp": 8,
+        "weft": 4
+      },
+      "generator": {
+        "family": "herringbone",
+        "variant": "2/2",
+        "parameters": {
+          "base": "twill",
+          "block": 4
+        }
+      },
+      "constraints": {
+        "max_float_warp": null,
+        "max_float_weft": null,
+        "symmetry": "none",
+        "require_periodic_repeat": false,
+        "max_shafts": null,
+        "max_treadles": null,
+        "max_dimension_warp": 256,
+        "max_dimension_weft": 256
+      },
+      "options": {
+        "boundary": "both",
+        "check_fundamental": true,
+        "max_findings_per_rule": 256,
+        "max_coordinates": 64
+      },
+      "expected": {
+        "status": "valid",
+        "ok": true,
+        "scope": "pattern",
+        "boundary": "both",
+        "summary": {
+          "errors": 0,
+          "warnings": 0,
+          "info": 0,
+          "inconclusive": 0,
+          "total": 0
+        },
+        "rules_evaluated": [
+          "VAL-CON-001",
+          "VAL-FLT-001",
+          "VAL-FLT-002",
+          "VAL-FLT-003",
+          "VAL-MAT-001",
+          "VAL-MAT-002",
+          "VAL-MAT-003",
+          "VAL-REP-001",
+          "VAL-REP-002",
+          "VAL-REP-003",
+          "VAL-SYM-001",
+          "VAL-SYM-002",
+          "VAL-SYM-003",
+          "VAL-SYM-004"
+        ],
+        "artifact_hash": "307dc1bab37df4c8fde2d22eb45f2ab46a0ce49cab5c703bed5a22770f5b94d2",
+        "report_id": "val_c3674dae69092de76e3c3364",
+        "report_hash": "c3674dae69092de76e3c33645bf5c00d9608ad91643f4ca2db05d2daf24d2c5f",
+        "findings": []
+      }
+    },
+    {
+      "id": "negative-cyclic-wrap-warp",
+      "description": "Warp float wraps column boundary in cyclic scope: length 3 > max_float_warp 2",
+      "structure": null,
+      "matrix": [
+        "1",
+        "1",
+        "0",
+        "1"
+      ],
+      "declared_repeat": {
+        "warp": 1,
+        "weft": 4
+      },
+      "generator": null,
+      "constraints": {
+        "max_float_warp": 2,
+        "max_float_weft": null,
+        "symmetry": "none",
+        "require_periodic_repeat": false,
+        "max_shafts": null,
+        "max_treadles": null,
+        "max_dimension_warp": 256,
+        "max_dimension_weft": 256
+      },
+      "options": {
+        "boundary": "both",
+        "check_fundamental": true,
+        "max_findings_per_rule": 256,
+        "max_coordinates": 64
+      },
+      "expected": {
+        "status": "invalid",
+        "ok": false,
+        "scope": "pattern",
+        "boundary": "both",
+        "summary": {
+          "errors": 1,
+          "warnings": 0,
+          "info": 0,
+          "inconclusive": 0,
+          "total": 1
+        },
+        "rules_evaluated": [
+          "VAL-CON-001",
+          "VAL-FLT-001",
+          "VAL-FLT-002",
+          "VAL-FLT-003",
+          "VAL-MAT-001",
+          "VAL-MAT-002",
+          "VAL-MAT-003",
+          "VAL-REP-001",
+          "VAL-REP-002",
+          "VAL-REP-003",
+          "VAL-SYM-001",
+          "VAL-SYM-002",
+          "VAL-SYM-003",
+          "VAL-SYM-004"
+        ],
+        "artifact_hash": "b9813dd472d16da5716fc5b4607fbd773d9e4cebcfaae23e4341bbe790e73a5e",
+        "report_id": "val_fa1283905f8df1abd29b7a2d",
+        "report_hash": "fa1283905f8df1abd29b7a2d05ea408dfb532cdfb2b689cc86d062860d5f1d55",
+        "findings": [
+          {
+            "rule_id": "VAL-FLT-003",
+            "category": "float",
+            "severity": "error",
+            "message": "Warp float of 3 crossings exceeds max_float_warp=2 in cyclic scope.",
+            "expected": [
+              "<= 2"
+            ],
+            "actual": "3",
+            "coordinates": [
+              {
+                "pick": 1,
+                "end": 0
+              }
+            ],
+            "span": {
+              "start": {
+                "pick": 3,
+                "end": 0
+              },
+              "end": {
+                "pick": 1,
+                "end": 0
+              }
+            },
+            "boundary_crossing": true,
+            "evidence": {
+              "constraint": "max_float_warp",
+              "direction": "warp",
+              "boundary": "cyclic",
+              "length": 3,
+              "limit": 2,
+              "wraps": true,
+              "first_violating_coordinate": {
+                "pick": 1,
+                "end": 0
+              },
+              "span_start": {
+                "pick": 3,
+                "end": 0
+              },
+              "span_end": {
+                "pick": 1,
+                "end": 0
+              }
+            },
+            "suggested_action": "Reduce the warp float to at most 2 crossings or relax the constraint.",
+            "inconclusive": false,
+            "total_occurrences": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "negative-cyclic-wrap-weft",
+      "description": "Weft float wraps row boundary in cyclic scope: length 2 > max_float_weft 1",
+      "structure": null,
+      "matrix": [
+        "0110"
+      ],
+      "declared_repeat": {
+        "warp": 4,
+        "weft": 1
+      },
+      "generator": null,
+      "constraints": {
+        "max_float_warp": null,
+        "max_float_weft": 1,
+        "symmetry": "none",
+        "require_periodic_repeat": false,
+        "max_shafts": null,
+        "max_treadles": null,
+        "max_dimension_warp": 256,
+        "max_dimension_weft": 256
+      },
+      "options": {
+        "boundary": "both",
+        "check_fundamental": true,
+        "max_findings_per_rule": 256,
+        "max_coordinates": 64
+      },
+      "expected": {
+        "status": "invalid",
+        "ok": false,
+        "scope": "pattern",
+        "boundary": "both",
+        "summary": {
+          "errors": 1,
+          "warnings": 0,
+          "info": 0,
+          "inconclusive": 0,
+          "total": 1
+        },
+        "rules_evaluated": [
+          "VAL-CON-001",
+          "VAL-FLT-001",
+          "VAL-FLT-002",
+          "VAL-FLT-003",
+          "VAL-MAT-001",
+          "VAL-MAT-002",
+          "VAL-MAT-003",
+          "VAL-REP-001",
+          "VAL-REP-002",
+          "VAL-REP-003",
+          "VAL-SYM-001",
+          "VAL-SYM-002",
+          "VAL-SYM-003",
+          "VAL-SYM-004"
+        ],
+        "artifact_hash": "2337dabd7743a5f9736e4d2112b8ef6274c8057122d4d0d62452950c875400bb",
+        "report_id": "val_7bf9ced0164851e074a79225",
+        "report_hash": "7bf9ced0164851e074a79225c6e280a0df640bd7f6fd5fac91cc31d3e86aadf7",
+        "findings": [
+          {
+            "rule_id": "VAL-FLT-003",
+            "category": "float",
+            "severity": "error",
+            "message": "Weft float of 2 crossings exceeds max_float_weft=1 in cyclic scope.",
+            "expected": [
+              "<= 1"
+            ],
+            "actual": "2",
+            "coordinates": [
+              {
+                "pick": 0,
+                "end": 0
+              }
+            ],
+            "span": {
+              "start": {
+                "pick": 0,
+                "end": 3
+              },
+              "end": {
+                "pick": 0,
+                "end": 0
+              }
+            },
+            "boundary_crossing": true,
+            "evidence": {
+              "constraint": "max_float_weft",
+              "direction": "weft",
+              "boundary": "cyclic",
+              "length": 2,
+              "limit": 1,
+              "wraps": true,
+              "first_violating_coordinate": {
+                "pick": 0,
+                "end": 0
+              },
+              "span_start": {
+                "pick": 0,
+                "end": 3
+              },
+              "span_end": {
+                "pick": 0,
+                "end": 0
+              }
+            },
+            "suggested_action": "Reduce the weft float to at most 1 crossings or relax the constraint.",
+            "inconclusive": false,
+            "total_occurrences": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "negative-linear-warp-k-plus-one",
+      "description": "Linear warp run of K+1=2 crossings > max_float_warp 1",
+      "structure": null,
+      "matrix": [
+        "11",
+        "01"
+      ],
+      "declared_repeat": {
+        "warp": 2,
+        "weft": 2
+      },
+      "generator": null,
+      "constraints": {
+        "max_float_warp": 1,
+        "max_float_weft": null,
+        "symmetry": "none",
+        "require_periodic_repeat": false,
+        "max_shafts": null,
+        "max_treadles": null,
+        "max_dimension_warp": 256,
+        "max_dimension_weft": 256
+      },
+      "options": {
+        "boundary": "linear",
+        "check_fundamental": true,
+        "max_findings_per_rule": 256,
+        "max_coordinates": 64
+      },
+      "expected": {
+        "status": "invalid",
+        "ok": false,
+        "scope": "pattern",
+        "boundary": "linear",
+        "summary": {
+          "errors": 1,
+          "warnings": 0,
+          "info": 0,
+          "inconclusive": 0,
+          "total": 1
+        },
+        "rules_evaluated": [
+          "VAL-CON-001",
+          "VAL-FLT-001",
+          "VAL-FLT-002",
+          "VAL-FLT-003",
+          "VAL-MAT-001",
+          "VAL-MAT-002",
+          "VAL-MAT-003",
+          "VAL-REP-001",
+          "VAL-REP-002",
+          "VAL-REP-003",
+          "VAL-SYM-001",
+          "VAL-SYM-002",
+          "VAL-SYM-003",
+          "VAL-SYM-004"
+        ],
+        "artifact_hash": "5e154bd40bc1c3cb8affdccf1efe5a8701a63cddd050d354bf8495cb72d49650",
+        "report_id": "val_dd8cddd9d73ae823798b9cf6",
+        "report_hash": "dd8cddd9d73ae823798b9cf679acfc5fb123496d037b6ec0cea3d02222030a5c",
+        "findings": [
+          {
+            "rule_id": "VAL-FLT-001",
+            "category": "float",
+            "severity": "error",
+            "message": "Warp float of 2 crossings exceeds max_float_warp=1 in linear scope.",
+            "expected": [
+              "<= 1"
+            ],
+            "actual": "2",
+            "coordinates": [
+              {
+                "pick": 1,
+                "end": 1
+              }
+            ],
+            "span": {
+              "start": {
+                "pick": 0,
+                "end": 1
+              },
+              "end": {
+                "pick": 1,
+                "end": 1
+              }
+            },
+            "boundary_crossing": false,
+            "evidence": {
+              "constraint": "max_float_warp",
+              "direction": "warp",
+              "boundary": "linear",
+              "length": 2,
+              "limit": 1,
+              "wraps": false,
+              "first_violating_coordinate": {
+                "pick": 1,
+                "end": 1
+              },
+              "span_start": {
+                "pick": 0,
+                "end": 1
+              },
+              "span_end": {
+                "pick": 1,
+                "end": 1
+              }
+            },
+            "suggested_action": "Reduce the warp float to at most 1 crossings or relax the constraint.",
+            "inconclusive": false,
+            "total_occurrences": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "negative-linear-weft-k-plus-one",
+      "description": "Linear weft run of K+1=2 crossings > max_float_weft 1",
+      "structure": null,
+      "matrix": [
+        "100",
+        "111"
+      ],
+      "declared_repeat": {
+        "warp": 3,
+        "weft": 2
+      },
+      "generator": null,
+      "constraints": {
+        "max_float_warp": null,
+        "max_float_weft": 1,
+        "symmetry": "none",
+        "require_periodic_repeat": false,
+        "max_shafts": null,
+        "max_treadles": null,
+        "max_dimension_warp": 256,
+        "max_dimension_weft": 256
+      },
+      "options": {
+        "boundary": "linear",
+        "check_fundamental": true,
+        "max_findings_per_rule": 256,
+        "max_coordinates": 64
+      },
+      "expected": {
+        "status": "invalid",
+        "ok": false,
+        "scope": "pattern",
+        "boundary": "linear",
+        "summary": {
+          "errors": 1,
+          "warnings": 0,
+          "info": 0,
+          "inconclusive": 0,
+          "total": 1
+        },
+        "rules_evaluated": [
+          "VAL-CON-001",
+          "VAL-FLT-001",
+          "VAL-FLT-002",
+          "VAL-FLT-003",
+          "VAL-MAT-001",
+          "VAL-MAT-002",
+          "VAL-MAT-003",
+          "VAL-REP-001",
+          "VAL-REP-002",
+          "VAL-REP-003",
+          "VAL-SYM-001",
+          "VAL-SYM-002",
+          "VAL-SYM-003",
+          "VAL-SYM-004"
+        ],
+        "artifact_hash": "160f0b77cad251095cd05af82459cf811fdda1097594bffbcf10c7c45a4ee8f2",
+        "report_id": "val_8749dd28b7d3c83d8e914f44",
+        "report_hash": "8749dd28b7d3c83d8e914f44433b9ade3fd1cfb739803b17485f920c5c7f6457",
+        "findings": [
+          {
+            "rule_id": "VAL-FLT-002",
+            "category": "float",
+            "severity": "error",
+            "message": "Weft float of 2 crossings exceeds max_float_weft=1 in linear scope.",
+            "expected": [
+              "<= 1"
+            ],
+            "actual": "2",
+            "coordinates": [
+              {
+                "pick": 0,
+                "end": 2
+              }
+            ],
+            "span": {
+              "start": {
+                "pick": 0,
+                "end": 1
+              },
+              "end": {
+                "pick": 0,
+                "end": 2
+              }
+            },
+            "boundary_crossing": false,
+            "evidence": {
+              "constraint": "max_float_weft",
+              "direction": "weft",
+              "boundary": "linear",
+              "length": 2,
+              "limit": 1,
+              "wraps": false,
+              "first_violating_coordinate": {
+                "pick": 0,
+                "end": 2
+              },
+              "span_start": {
+                "pick": 0,
+                "end": 1
+              },
+              "span_end": {
+                "pick": 0,
+                "end": 2
+              }
+            },
+            "suggested_action": "Reduce the weft float to at most 1 crossings or relax the constraint.",
+            "inconclusive": false,
+            "total_occurrences": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "negative-tiling-mismatch",
+      "description": "One flipped cell in a 4x4 region declared as 2x2 repeat: REP-001 + REP-003 + CON-001",
+      "structure": null,
+      "matrix": [
+        "1010",
+        "0101",
+        "1011",
+        "0101"
+      ],
+      "declared_repeat": {
+        "warp": 2,
+        "weft": 2
+      },
+      "generator": null,
+      "constraints": {
+        "max_float_warp": null,
+        "max_float_weft": null,
+        "symmetry": "none",
+        "require_periodic_repeat": false,
+        "max_shafts": null,
+        "max_treadles": null,
+        "max_dimension_warp": 256,
+        "max_dimension_weft": 256
+      },
+      "options": {
+        "boundary": "both",
+        "check_fundamental": true,
+        "max_findings_per_rule": 256,
+        "max_coordinates": 64
+      },
+      "expected": {
+        "status": "invalid",
+        "ok": false,
+        "scope": "pattern",
+        "boundary": "both",
+        "summary": {
+          "errors": 3,
+          "warnings": 0,
+          "info": 0,
+          "inconclusive": 0,
+          "total": 3
+        },
+        "rules_evaluated": [
+          "VAL-CON-001",
+          "VAL-FLT-001",
+          "VAL-FLT-002",
+          "VAL-FLT-003",
+          "VAL-MAT-001",
+          "VAL-MAT-002",
+          "VAL-MAT-003",
+          "VAL-REP-001",
+          "VAL-REP-002",
+          "VAL-REP-003",
+          "VAL-SYM-001",
+          "VAL-SYM-002",
+          "VAL-SYM-003",
+          "VAL-SYM-004"
+        ],
+        "artifact_hash": "b9424c710dcdce74473aecd8d577915a4c76136743d14725fcfcb79e75a062bb",
+        "report_id": "val_d558519bc4efcf62b17f98fc",
+        "report_hash": "d558519bc4efcf62b17f98fc9feb108e05e59baefbd7d741933a1d75eaafb381",
+        "findings": [
+          {
+            "rule_id": "VAL-CON-001",
+            "category": "conflict",
+            "severity": "error",
+            "message": "Declared repeat is not a valid exact tiling of the matrix: matrix does not exactly tile the declared repeat; fundamental repeat 4x4 does not divide declared repeat 2x2",
+            "expected": [
+              "exact whole-number tiling of the declared repeat"
+            ],
+            "actual": "matrix does not exactly tile the declared repeat; fundamental repeat 4x4 does not divide declared repeat 2x2",
+            "coordinates": [],
+            "span": null,
+            "boundary_crossing": false,
+            "evidence": {
+              "class": "repeat-tiling",
+              "constraint": "declared_repeat",
+              "declared_repeat": {
+                "warp": 2,
+                "weft": 2
+              },
+              "dimensions": {
+                "warp": 4,
+                "weft": 4
+              },
+              "fundamental_repeat": {
+                "warp": 4,
+                "weft": 4
+              },
+              "diagnostics": [
+                "matrix does not exactly tile the declared repeat",
+                "fundamental repeat 4x4 does not divide declared repeat 2x2"
+              ],
+              "decision_bound": {
+                "max_coordinates": 64
+              }
+            },
+            "suggested_action": null,
+            "inconclusive": false,
+            "total_occurrences": 1
+          },
+          {
+            "rule_id": "VAL-REP-001",
+            "category": "repeat",
+            "severity": "error",
+            "message": "Expanded matrix is not an exact tiling of the declared repeat (1 mismatching cell(s)).",
+            "expected": [
+              "exact whole-number tiling of the declared repeat"
+            ],
+            "actual": "1 mismatching cell(s)",
+            "coordinates": [
+              {
+                "pick": 2,
+                "end": 3
+              }
+            ],
+            "span": null,
+            "boundary_crossing": false,
+            "evidence": {
+              "declared_repeat": {
+                "warp": 2,
+                "weft": 2
+              },
+              "dimensions": {
+                "warp": 4,
+                "weft": 4
+              },
+              "mismatch_count": 1,
+              "first_mismatch": {
+                "coordinate": {
+                  "pick": 2,
+                  "end": 3
+                },
+                "expected": 0,
+                "actual": 1,
+                "source": {
+                  "pick": 0,
+                  "end": 1
+                }
+              },
+              "omitted_coordinates": 0
+            },
+            "suggested_action": null,
+            "inconclusive": false,
+            "total_occurrences": 1
+          },
+          {
+            "rule_id": "VAL-REP-003",
+            "category": "repeat",
+            "severity": "error",
+            "message": "Fundamental repeat 4x4 does not divide declared repeat 2x2.",
+            "expected": [
+              "fundamental divides 2x2"
+            ],
+            "actual": "4x4",
+            "coordinates": [],
+            "span": null,
+            "boundary_crossing": false,
+            "evidence": {
+              "declared_repeat": {
+                "warp": 2,
+                "weft": 2
+              },
+              "fundamental_repeat": {
+                "warp": 4,
+                "weft": 4
+              }
+            },
+            "suggested_action": null,
+            "inconclusive": false,
+            "total_occurrences": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "negative-symmetry-horizontal-plain",
+      "description": "2x2 plain does not satisfy horizontal symmetry: CON-001 + SYM-001",
+      "structure": {
+        "family": "plain",
+        "variant": "plain"
+      },
+      "matrix": [
+        "10",
+        "01"
+      ],
+      "declared_repeat": {
+        "warp": 2,
+        "weft": 2
+      },
+      "generator": {
+        "family": "plain",
+        "variant": "plain",
+        "parameters": {}
+      },
+      "constraints": {
+        "max_float_warp": null,
+        "max_float_weft": null,
+        "symmetry": "horizontal",
+        "require_periodic_repeat": false,
+        "max_shafts": null,
+        "max_treadles": null,
+        "max_dimension_warp": 256,
+        "max_dimension_weft": 256
+      },
+      "options": {
+        "boundary": "linear",
+        "check_fundamental": true,
+        "max_findings_per_rule": 256,
+        "max_coordinates": 64
+      },
+      "expected": {
+        "status": "invalid",
+        "ok": false,
+        "scope": "pattern",
+        "boundary": "linear",
+        "summary": {
+          "errors": 2,
+          "warnings": 0,
+          "info": 0,
+          "inconclusive": 0,
+          "total": 2
+        },
+        "rules_evaluated": [
+          "VAL-CON-001",
+          "VAL-FLT-001",
+          "VAL-FLT-002",
+          "VAL-FLT-003",
+          "VAL-MAT-001",
+          "VAL-MAT-002",
+          "VAL-MAT-003",
+          "VAL-REP-001",
+          "VAL-REP-002",
+          "VAL-REP-003",
+          "VAL-SYM-001",
+          "VAL-SYM-002",
+          "VAL-SYM-003",
+          "VAL-SYM-004"
+        ],
+        "artifact_hash": "b335c942b202373fcde1005bb16570bce916bdce287600ae36c859be308e735e",
+        "report_id": "val_8f9452efe4bd71c847c163c0",
+        "report_hash": "8f9452efe4bd71c847c163c0144bc2b827615c1caf792587c772902836ebc0cd",
+        "findings": [
+          {
+            "rule_id": "VAL-CON-001",
+            "category": "conflict",
+            "severity": "error",
+            "message": "Requested symmetry 'horizontal' is incompatible with the generated matrix (2 mismatching cell(s)).",
+            "expected": [
+              "matrix satisfying the requested symmetry"
+            ],
+            "actual": "2 mismatching cell(s)",
+            "coordinates": [
+              {
+                "pick": 0,
+                "end": 0
+              },
+              {
+                "pick": 0,
+                "end": 1
+              }
+            ],
+            "span": null,
+            "boundary_crossing": false,
+            "evidence": {
+              "class": "symmetry-incompatibility",
+              "constraint": "symmetry",
+              "mode": "horizontal",
+              "transform": "M[j,i] == M[P-1-j,i]",
+              "dimensions": {
+                "warp": 2,
+                "weft": 2
+              },
+              "mismatch_count": 2,
+              "omitted_coordinates": 0,
+              "decision_bound": {
+                "max_coordinates": 64
+              }
+            },
+            "suggested_action": null,
+            "inconclusive": false,
+            "total_occurrences": 2
+          },
+          {
+            "rule_id": "VAL-SYM-001",
+            "category": "symmetry",
+            "severity": "error",
+            "message": "Matrix does not satisfy horizontal symmetry (M[j,i] == M[P-1-j,i]); 2 mismatching cell(s).",
+            "expected": [
+              "M[j,i] == M[P-1-j,i]"
+            ],
+            "actual": "2 mismatching cell(s)",
+            "coordinates": [
+              {
+                "pick": 0,
+                "end": 0
+              },
+              {
+                "pick": 0,
+                "end": 1
+              }
+            ],
+            "span": null,
+            "boundary_crossing": false,
+            "evidence": {
+              "mode": "horizontal",
+              "operation": "mirror_warp (reverse rows)",
+              "transform": "M[j,i] == M[P-1-j,i]",
+              "mismatch_count": 2,
+              "first_mismatch": {
+                "coordinate": {
+                  "pick": 0,
+                  "end": 0
+                },
+                "counterpart": {
+                  "pick": 1,
+                  "end": 0
+                }
+              },
+              "omitted_coordinates": 0
+            },
+            "suggested_action": "Change the matrix or the requested symmetry mode; symmetry is never silently skipped.",
+            "inconclusive": false,
+            "total_occurrences": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "negative-float-minimum-conflict-twill",
+      "description": "2/2 twill with max_float 1/1 triggers structural-minimum conflicts and 6 linear float violations",
+      "structure": {
+        "family": "twill",
+        "variant": "2/2"
+      },
+      "matrix": [
+        "1100",
+        "0110",
+        "0011",
+        "1001"
+      ],
+      "declared_repeat": {
+        "warp": 4,
+        "weft": 4
+      },
+      "generator": {
+        "family": "twill",
+        "variant": "2/2",
+        "parameters": {
+          "direction": "right",
+          "step": 1,
+          "warp_over": 2,
+          "weft_over": 2
+        }
+      },
+      "constraints": {
+        "max_float_warp": 1,
+        "max_float_weft": 1,
+        "symmetry": "none",
+        "require_periodic_repeat": false,
+        "max_shafts": null,
+        "max_treadles": null,
+        "max_dimension_warp": 256,
+        "max_dimension_weft": 256
+      },
+      "options": {
+        "boundary": "linear",
+        "check_fundamental": true,
+        "max_findings_per_rule": 256,
+        "max_coordinates": 64
+      },
+      "expected": {
+        "status": "invalid",
+        "ok": false,
+        "scope": "pattern",
+        "boundary": "linear",
+        "summary": {
+          "errors": 8,
+          "warnings": 0,
+          "info": 0,
+          "inconclusive": 0,
+          "total": 8
+        },
+        "rules_evaluated": [
+          "VAL-CON-001",
+          "VAL-FLT-001",
+          "VAL-FLT-002",
+          "VAL-FLT-003",
+          "VAL-MAT-001",
+          "VAL-MAT-002",
+          "VAL-MAT-003",
+          "VAL-REP-001",
+          "VAL-REP-002",
+          "VAL-REP-003",
+          "VAL-SYM-001",
+          "VAL-SYM-002",
+          "VAL-SYM-003",
+          "VAL-SYM-004"
+        ],
+        "artifact_hash": "87e0772ba2cdee05a0c28afe819e4f0164c09f7a96734f38eb2394d41ae19f75",
+        "report_id": "val_bbcfcf5f4ee36d09bda1e193",
+        "report_hash": "bbcfcf5f4ee36d09bda1e193ce22edc9f9eafeffb005b78e8168f9401b960a18",
+        "findings": [
+          {
+            "rule_id": "VAL-CON-001",
+            "category": "conflict",
+            "severity": "error",
+            "message": "max_float_warp=1 is below the structural minimum 2 for twill/2/2.",
+            "expected": [
+              ">= 2"
+            ],
+            "actual": "1",
+            "coordinates": [],
+            "span": null,
+            "boundary_crossing": false,
+            "evidence": {
+              "class": "float-minimum",
+              "constraint": "max_float_warp",
+              "limit": 1,
+              "minimum": 2,
+              "generator_family": "twill",
+              "generator_variant": "2/2"
+            },
+            "suggested_action": null,
+            "inconclusive": false,
+            "total_occurrences": 1
+          },
+          {
+            "rule_id": "VAL-CON-001",
+            "category": "conflict",
+            "severity": "error",
+            "message": "max_float_weft=1 is below the structural minimum 2 for twill/2/2.",
+            "expected": [
+              ">= 2"
+            ],
+            "actual": "1",
+            "coordinates": [],
+            "span": null,
+            "boundary_crossing": false,
+            "evidence": {
+              "class": "float-minimum",
+              "constraint": "max_float_weft",
+              "limit": 1,
+              "minimum": 2,
+              "generator_family": "twill",
+              "generator_variant": "2/2"
+            },
+            "suggested_action": null,
+            "inconclusive": false,
+            "total_occurrences": 1
+          },
+          {
+            "rule_id": "VAL-FLT-001",
+            "category": "float",
+            "severity": "error",
+            "message": "Warp float of 2 crossings exceeds max_float_warp=1 in linear scope.",
+            "expected": [
+              "<= 1"
+            ],
+            "actual": "2",
+            "coordinates": [
+              {
+                "pick": 1,
+                "end": 1
+              }
+            ],
+            "span": {
+              "start": {
+                "pick": 0,
+                "end": 1
+              },
+              "end": {
+                "pick": 1,
+                "end": 1
+              }
+            },
+            "boundary_crossing": false,
+            "evidence": {
+              "constraint": "max_float_warp",
+              "direction": "warp",
+              "boundary": "linear",
+              "length": 2,
+              "limit": 1,
+              "wraps": false,
+              "first_violating_coordinate": {
+                "pick": 1,
+                "end": 1
+              },
+              "span_start": {
+                "pick": 0,
+                "end": 1
+              },
+              "span_end": {
+                "pick": 1,
+                "end": 1
+              }
+            },
+            "suggested_action": "Reduce the warp float to at most 1 crossings or relax the constraint.",
+            "inconclusive": false,
+            "total_occurrences": 1
+          },
+          {
+            "rule_id": "VAL-FLT-001",
+            "category": "float",
+            "severity": "error",
+            "message": "Warp float of 2 crossings exceeds max_float_warp=1 in linear scope.",
+            "expected": [
+              "<= 1"
+            ],
+            "actual": "2",
+            "coordinates": [
+              {
+                "pick": 2,
+                "end": 2
+              }
+            ],
+            "span": {
+              "start": {
+                "pick": 1,
+                "end": 2
+              },
+              "end": {
+                "pick": 2,
+                "end": 2
+              }
+            },
+            "boundary_crossing": false,
+            "evidence": {
+              "constraint": "max_float_warp",
+              "direction": "warp",
+              "boundary": "linear",
+              "length": 2,
+              "limit": 1,
+              "wraps": false,
+              "first_violating_coordinate": {
+                "pick": 2,
+                "end": 2
+              },
+              "span_start": {
+                "pick": 1,
+                "end": 2
+              },
+              "span_end": {
+                "pick": 2,
+                "end": 2
+              }
+            },
+            "suggested_action": "Reduce the warp float to at most 1 crossings or relax the constraint.",
+            "inconclusive": false,
+            "total_occurrences": 1
+          },
+          {
+            "rule_id": "VAL-FLT-001",
+            "category": "float",
+            "severity": "error",
+            "message": "Warp float of 2 crossings exceeds max_float_warp=1 in linear scope.",
+            "expected": [
+              "<= 1"
+            ],
+            "actual": "2",
+            "coordinates": [
+              {
+                "pick": 3,
+                "end": 3
+              }
+            ],
+            "span": {
+              "start": {
+                "pick": 2,
+                "end": 3
+              },
+              "end": {
+                "pick": 3,
+                "end": 3
+              }
+            },
+            "boundary_crossing": false,
+            "evidence": {
+              "constraint": "max_float_warp",
+              "direction": "warp",
+              "boundary": "linear",
+              "length": 2,
+              "limit": 1,
+              "wraps": false,
+              "first_violating_coordinate": {
+                "pick": 3,
+                "end": 3
+              },
+              "span_start": {
+                "pick": 2,
+                "end": 3
+              },
+              "span_end": {
+                "pick": 3,
+                "end": 3
+              }
+            },
+            "suggested_action": "Reduce the warp float to at most 1 crossings or relax the constraint.",
+            "inconclusive": false,
+            "total_occurrences": 1
+          },
+          {
+            "rule_id": "VAL-FLT-002",
+            "category": "float",
+            "severity": "error",
+            "message": "Weft float of 2 crossings exceeds max_float_weft=1 in linear scope.",
+            "expected": [
+              "<= 1"
+            ],
+            "actual": "2",
+            "coordinates": [
+              {
+                "pick": 0,
+                "end": 3
+              }
+            ],
+            "span": {
+              "start": {
+                "pick": 0,
+                "end": 2
+              },
+              "end": {
+                "pick": 0,
+                "end": 3
+              }
+            },
+            "boundary_crossing": false,
+            "evidence": {
+              "constraint": "max_float_weft",
+              "direction": "weft",
+              "boundary": "linear",
+              "length": 2,
+              "limit": 1,
+              "wraps": false,
+              "first_violating_coordinate": {
+                "pick": 0,
+                "end": 3
+              },
+              "span_start": {
+                "pick": 0,
+                "end": 2
+              },
+              "span_end": {
+                "pick": 0,
+                "end": 3
+              }
+            },
+            "suggested_action": "Reduce the weft float to at most 1 crossings or relax the constraint.",
+            "inconclusive": false,
+            "total_occurrences": 1
+          },
+          {
+            "rule_id": "VAL-FLT-002",
+            "category": "float",
+            "severity": "error",
+            "message": "Weft float of 2 crossings exceeds max_float_weft=1 in linear scope.",
+            "expected": [
+              "<= 1"
+            ],
+            "actual": "2",
+            "coordinates": [
+              {
+                "pick": 2,
+                "end": 1
+              }
+            ],
+            "span": {
+              "start": {
+                "pick": 2,
+                "end": 0
+              },
+              "end": {
+                "pick": 2,
+                "end": 1
+              }
+            },
+            "boundary_crossing": false,
+            "evidence": {
+              "constraint": "max_float_weft",
+              "direction": "weft",
+              "boundary": "linear",
+              "length": 2,
+              "limit": 1,
+              "wraps": false,
+              "first_violating_coordinate": {
+                "pick": 2,
+                "end": 1
+              },
+              "span_start": {
+                "pick": 2,
+                "end": 0
+              },
+              "span_end": {
+                "pick": 2,
+                "end": 1
+              }
+            },
+            "suggested_action": "Reduce the weft float to at most 1 crossings or relax the constraint.",
+            "inconclusive": false,
+            "total_occurrences": 1
+          },
+          {
+            "rule_id": "VAL-FLT-002",
+            "category": "float",
+            "severity": "error",
+            "message": "Weft float of 2 crossings exceeds max_float_weft=1 in linear scope.",
+            "expected": [
+              "<= 1"
+            ],
+            "actual": "2",
+            "coordinates": [
+              {
+                "pick": 3,
+                "end": 2
+              }
+            ],
+            "span": {
+              "start": {
+                "pick": 3,
+                "end": 1
+              },
+              "end": {
+                "pick": 3,
+                "end": 2
+              }
+            },
+            "boundary_crossing": false,
+            "evidence": {
+              "constraint": "max_float_weft",
+              "direction": "weft",
+              "boundary": "linear",
+              "length": 2,
+              "limit": 1,
+              "wraps": false,
+              "first_violating_coordinate": {
+                "pick": 3,
+                "end": 2
+              },
+              "span_start": {
+                "pick": 3,
+                "end": 1
+              },
+              "span_end": {
+                "pick": 3,
+                "end": 2
+              }
+            },
+            "suggested_action": "Reduce the weft float to at most 1 crossings or relax the constraint.",
+            "inconclusive": false,
+            "total_occurrences": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "inconclusive-unknown-satin-variant",
+      "description": "Unknown satin variant 12-end: float minima undecidable and repeat compatibility unknown; report inconclusive, never valid",
+      "structure": {
+        "family": "satin",
+        "variant": "12-end"
+      },
+      "matrix": [
+        "01111",
+        "11011",
+        "11110",
+        "10111",
+        "11101"
+      ],
+      "declared_repeat": {
+        "warp": 5,
+        "weft": 5
+      },
+      "generator": {
+        "family": "satin",
+        "variant": "12-end",
+        "parameters": {
+          "face": "warp"
+        }
+      },
+      "constraints": {
+        "max_float_warp": 4,
+        "max_float_weft": 1,
+        "symmetry": "none",
+        "require_periodic_repeat": false,
+        "max_shafts": null,
+        "max_treadles": null,
+        "max_dimension_warp": 256,
+        "max_dimension_weft": 256
+      },
+      "options": {
+        "boundary": "linear",
+        "check_fundamental": true,
+        "max_findings_per_rule": 256,
+        "max_coordinates": 64
+      },
+      "expected": {
+        "status": "inconclusive",
+        "ok": false,
+        "scope": "pattern",
+        "boundary": "linear",
+        "summary": {
+          "errors": 0,
+          "warnings": 0,
+          "info": 3,
+          "inconclusive": 3,
+          "total": 3
+        },
+        "rules_evaluated": [
+          "VAL-CON-001",
+          "VAL-FLT-001",
+          "VAL-FLT-002",
+          "VAL-FLT-003",
+          "VAL-MAT-001",
+          "VAL-MAT-002",
+          "VAL-MAT-003",
+          "VAL-REP-001",
+          "VAL-REP-002",
+          "VAL-REP-003",
+          "VAL-SYM-001",
+          "VAL-SYM-002",
+          "VAL-SYM-003",
+          "VAL-SYM-004"
+        ],
+        "artifact_hash": "d7ec4dcd1196393a4db5903849db8b49f43b81aa2dfe875cfcdb6b3fdf8f75b9",
+        "report_id": "val_79505b6d36709325e8b8b712",
+        "report_hash": "79505b6d36709325e8b8b712015d2554cb36bae43ad36a0608f78d76ba7b49d3",
+        "findings": [
+          {
+            "rule_id": "VAL-CON-001",
+            "category": "conflict",
+            "severity": "info",
+            "message": "Constraint max_float_warp=4 could not be checked against a proven structural minimum: no proven structural minimum for satin/12-end.",
+            "expected": [
+              "proven structural minimum"
+            ],
+            "actual": "undecidable",
+            "coordinates": [],
+            "span": null,
+            "boundary_crossing": false,
+            "evidence": {
+              "class": "float-minimum-undecidable",
+              "constraint": "max_float_warp",
+              "limit": 4,
+              "generator_family": "satin",
+              "generator_variant": "12-end",
+              "reason": "no proven structural minimum for satin/12-end",
+              "decision_bound": {
+                "max_coordinates": 64,
+                "max_findings_per_rule": 256
+              }
+            },
+            "suggested_action": "Add a proven structural definition or review the constraint manually; the validator will not claim the constraint conflict-free.",
+            "inconclusive": true,
+            "total_occurrences": 1
+          },
+          {
+            "rule_id": "VAL-CON-001",
+            "category": "conflict",
+            "severity": "info",
+            "message": "Constraint max_float_weft=1 could not be checked against a proven structural minimum: no proven structural minimum for satin/12-end.",
+            "expected": [
+              "proven structural minimum"
+            ],
+            "actual": "undecidable",
+            "coordinates": [],
+            "span": null,
+            "boundary_crossing": false,
+            "evidence": {
+              "class": "float-minimum-undecidable",
+              "constraint": "max_float_weft",
+              "limit": 1,
+              "generator_family": "satin",
+              "generator_variant": "12-end",
+              "reason": "no proven structural minimum for satin/12-end",
+              "decision_bound": {
+                "max_coordinates": 64,
+                "max_findings_per_rule": 256
+              }
+            },
+            "suggested_action": "Add a proven structural definition or review the constraint manually; the validator will not claim the constraint conflict-free.",
+            "inconclusive": true,
+            "total_occurrences": 1
+          },
+          {
+            "rule_id": "VAL-REP-003",
+            "category": "repeat",
+            "severity": "info",
+            "message": "Declared repeat compatibility could not be decided: unknown satin variant '12-end'.",
+            "expected": [
+              "known generator family/variant"
+            ],
+            "actual": "satin/12-end",
+            "coordinates": [],
+            "span": null,
+            "boundary_crossing": false,
+            "evidence": {
+              "declared_repeat": {
+                "warp": 5,
+                "weft": 5
+              },
+              "generator_family": "satin",
+              "generator_variant": "12-end",
+              "axes_swapped": false,
+              "reason": "unknown satin variant '12-end'"
+            },
+            "suggested_action": null,
+            "inconclusive": true,
+            "total_occurrences": 1
+          }
+        ]
+      }
+    }
+  ]
+}
