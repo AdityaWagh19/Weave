@@ -77,6 +77,18 @@ Bounded repair: if generated DSL fails parse/semantic checks, at most `N` repair
 attempts (default 1–2) with the diagnostics; then return a controlled failure.
 Never loop indefinitely and never bypass the parser.
 
+
+P6 deterministic language layer implementation notes (T6.1/T6.2/T6.6/T6.7):
+`packages/language` provides versioned `DesignSpec` (provenance
+`explicit|inferred|defaulted`, clarification/unsupported/assumption records and
+defaults derived only from frozen D-11 rules), `BaselineAdapter`, canonical
+`emit_dsl`, and `LanguageGateway` with bounded timeout/repair, strict candidate
+validation, deterministic emitter default, optional gated model-authored DSL,
+`ModelRunProvenance` and user-approved assumption provenance. Prompts/raw output
+are not logged by default (hashes recorded); adapters have no tools/filesystem/
+shell/database/simulator access. Dataset/model training and held-out D-09
+evaluation remain outstanding; see [`p6-language-gateway.md`](p6-language-gateway.md).
+
 ## 3. Compilation workflow
 
 ```text
