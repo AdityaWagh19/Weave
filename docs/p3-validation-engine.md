@@ -194,8 +194,11 @@ the artifact hash instead of embedding matrix cells.
   (`domain-review-checklist.md` DR-01..DR-10) is still outstanding before
   textile claims are treated as validated.
 - **Draft and simulation rules.** P3 freezes their IDs/contracts and registry
-  extension points; evaluation lands in P4 (draft/loom) and P5 (simulator).
-  Default draft/simulation validation is `inconclusive` until then.
+  extension points; concrete evaluation is implemented in P4 (draft/loom) and
+  P5 (simulator) through separate registries. The default pattern-only registry
+  still reports `inconclusive` for draft/simulation scopes, leaving P3 golden
+  report hashes unchanged; see [`p4-draft-generation.md`](p4-draft-generation.md)
+  and [`p5-simulator.md`](p5-simulator.md).
 - **Correction engine.** Deferred out of R1 by D-15/Q-18; no API/UI placeholder
   exists.
 - **Frontend.** Remains paused pending the user-provided design MD; P3 adds no

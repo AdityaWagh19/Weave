@@ -67,8 +67,9 @@ stored in the report. P3 implements the 14 `pattern`-scope rules
 `draft` IDs are implemented in P4 in
 `packages/validation/src/weave_validation/rules/draft_checks.py` as the separate
 `default_draft_rules()` / `DEFAULT_DRAFT_REGISTRY`, while the frozen
-`rules/draft.py` module stays a contract-only extension point. `simulation` IDs
-remain frozen contracts for P5.
+`rules/draft.py` module stays a contract-only extension point. `simulation` IDs are implemented in P5 in
+`rules/simulation_checks.py` as the separate `default_simulation_rules()` /
+`DEFAULT_SIMULATION_REGISTRY`.
 
 `DEFAULT_REGISTRY` deliberately remains pattern-only (its `rule_set_hash` and
 the P3 golden report hashes are frozen), so validating a draft scope against
@@ -100,9 +101,9 @@ verification uses `DEFAULT_DRAFT_REGISTRY` explicitly.
 | `VAL-LOOM-002` | Capability | draft | Treadle count within profile bounds (if used) | error |
 | `VAL-LOOM-003` | Capability | draft | Profile supports required mechanism/operations and empty lifts | error |
 | `VAL-LOOM-004` | Capability | draft | Configured heddle/reed/max-pick/repeat limits | error |
-| `VAL-SIM-001` | Simulation | simulation | Legal phase transitions only | error |
-| `VAL-SIM-002` | Simulation | simulation | Pick count/sequence consistent | error |
-| `VAL-SIM-003` | Simulation | simulation | Final matrix equals draft-expected matrix | error |
+| `VAL-SIM-001` | Simulation | simulation | Legal phase transitions only; faults are errors | error |
+| `VAL-SIM-002` | Simulation | simulation | Pick/event sequence and count consistent with draft | error |
+| `VAL-SIM-003` | Simulation | simulation | Final simulated matrix equals expected matrix | error |
 
 Rule selection is explicit per stage:
 
@@ -394,6 +395,38 @@ If the draft has no `loom_profile` or it is malformed, each `VAL-LOOM-*` rule
 returns an error finding with `evidence.failure = "profile-unavailable"` (or a
 related reason) rather than raising. Capability/validation counts are bounded
 by the P3 report bounds.
+
+
+### 7.4 Simulation validation (implemented)
+
+P5 implements `VAL-SIM-001..003` in
+`packages/validation/src/weave_validation/rules/simulation_checks.py` and exposes
+them through `default_simulation_rules()` / `DEFAULT_SIMULATION_REGISTRY`
+(rule-set hash
+`49ca8b46a7beb4ac1d9c90f62d462a1d1a19b39b5d31b7be7c6742c45b2219c4`). The P3
+pattern-only `DEFAULT_REGISTRY` and P4 `DEFAULT_DRAFT_REGISTRY` are unchanged;
+simulation payloads contain ordered logical event documents, final matrix/hash
+and result identity, while context `draft` is the canonical draft payload and
+context `matrix` is the expected pattern matrix. Missing/malformed fields yield
+error findings, never rule exceptions.
+
+- `VAL-SIM-001` validates event types/operations, exact six-operation ordering,
+  legal `from_phase`/`to_phase` transitions and phase payload consistency;
+  operation events after completion or fault (without reset) and any `fault`
+  event are errors; `reset` restarts validation.
+- `VAL-SIM-002` validates positive consecutive duplicate-free sequence numbers
+  starting at 1, consistent simulation IDs, operation/pick-index sequence,
+  complete pick cycles and completed pick count against `draft.lift_plan`
+  (handling reset restarts).
+- `VAL-SIM-003` compares `simulation.final_matrix` cell-by-cell with the
+  expected matrix, reports shape errors or bounded mismatch coordinates/
+  `first_mismatch`/`mismatch_count`/`omitted_coordinates`.
+
+`SimulationResult.verification` is an immutable `ValidationReport` with
+`scope = "simulation"`, `artifact_hash = simulation_hash` and the simulation
+rule-set hash. Any fault or mismatch makes the report invalid; only a completed,
+matching result with a valid report has `ok = true`. See
+[`p5-simulator.md`](p5-simulator.md).
 
 ## 8. Draft generation (D-05)
 
@@ -690,8 +723,11 @@ Hash and immutability rules:
 - Draft-scope reports use the same schema and hash contract with
   `scope = "draft"`, `artifact_hash = draft.artifact_hash()`, and
   `rule_set_hash = DEFAULT_DRAFT_REGISTRY.rule_set_hash()` (the nine draft/loom
-  rules). `DEFAULT_REGISTRY.rule_set_hash()` remains pattern-only and unchanged
-  from P3 so existing golden validation report hashes still match.
+  rules). Simulation-scope reports use `scope = "simulation"`,
+  `artifact_hash = simulation_hash`, and
+  `rule_set_hash = DEFAULT_SIMULATION_REGISTRY.rule_set_hash()` (the three
+  simulation rules). `DEFAULT_REGISTRY.rule_set_hash()` remains pattern-only and
+  unchanged from P3 so existing golden validation report hashes still match.
 
 ## 11. Correction engine (deferred by D-15)
 
@@ -753,3 +789,18 @@ domain review):
 - Measured performance and environment: [`p4-draft-generation.md`](p4-draft-generation.md)
   (warmed median ≈ 0.19 s, p95 ≈ 0.19 s for 256×256 twill; report payload
   1,010 bytes; draft canonical JSON 157,947 bytes).
+
+P5 simulation evidence (complete locally; textile claims remain provisional
+pending domain review):
+
+- `tests/simulator/`: state/event/snapshot/options models, phase state machine
+  and fault/no-partial-commit tests, commands/pause/resume/reset/fast-forward/
+  concurrency, deterministic replay/snapshot+suffix/reconnect, `VAL-SIM-001..003`
+  rule tests, CLI, vertical-slice integration and 100-pick performance.
+- `tests/golden/p5-simulations.json`: full plain and 2/2 twill traces plus a
+  fault-after-beat-up trace with expected events, final state, matrices/hashes,
+  simulation hashes and verification report hashes; provenance
+  `domain-review-pending`, `provisional: true`.
+- Measured performance and environment: [`p5-simulator.md`](p5-simulator.md)
+  (100 picks step mode median ~0.067 s; accelerated `fast_forward(100)` median
+  ~0.066 s; 605/606 ordered events; bounded payloads).

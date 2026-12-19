@@ -226,9 +226,10 @@ embedding draft cells.
 - **Flat/cylindrical heddle and physical reed models.** Only optional capacity
   bounds and minimal simulator control metadata are modeled; R1 is not a
   physical beat-up/tension/reed simulation.
-- **Simulation.** P5 consumes the verified `DraftArtifact`; draft wrestling/
-  simulation rules (`VAL-SIM-*`) remain reserved contracts until P5. Any
-  invalid/inconclusive draft or capability failure must block simulation.
+- **Simulation.** P5 consumes the verified `DraftArtifact`; deterministic
+  execution, atomic pick commits, replay/snapshots and concrete `VAL-SIM-001..003`
+  rules are implemented and evidenced in [`p5-simulator.md`](p5-simulator.md). Any
+  invalid/inconclusive draft or capability failure blocks simulation.
 - **Frontend.** Remains paused pending the user-provided design MD; P4 adds no
   web UI changes.
 

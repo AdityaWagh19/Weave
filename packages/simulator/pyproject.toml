@@ -1,0 +1,22 @@
+[project]
+name = "weave-simulator"
+version = "0.1.0"
+description = "WEAVE deterministic discrete-event dobby loom simulator"
+requires-python = ">=3.12"
+dependencies = ["weave-domain", "weave-patterns", "weave-validation", "weave-drafts"]
+
+[project.scripts]
+weave-simulate = "weave_simulator.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/weave_simulator"]
+
+[tool.uv.sources]
+weave-domain = { workspace = true }
+weave-patterns = { workspace = true }
+weave-validation = { workspace = true }
+weave-drafts = { workspace = true }

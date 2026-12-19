@@ -15,9 +15,11 @@ from weave_validation.errors import (
 from weave_validation.registry import (
     DEFAULT_DRAFT_REGISTRY,
     DEFAULT_REGISTRY,
+    DEFAULT_SIMULATION_REGISTRY,
     RuleRegistry,
     default_draft_registry,
     default_registry,
+    default_simulation_registry,
 )
 from weave_validation.render import render_human_summary
 from weave_validation.report import ValidationReport, create_report
@@ -50,12 +52,16 @@ from weave_validation.rules import (
     RepeatTilingRule,
     RuleContract,
     RuleExecutionError,
+    SimulationFinalMatrixRule,
+    SimulationPhaseTransitionRule,
+    SimulationPickSequenceRule,
     ValidationRule,
     VerticalSymmetryRule,
     WarpFloatRule,
     WeftFloatRule,
     default_draft_rules,
     default_pattern_rules,
+    default_simulation_rules,
 )
 from weave_validation.types import (
     ENCODING,
@@ -81,6 +87,7 @@ from weave_validation.types import (
 __all__ = [
     "DEFAULT_DRAFT_REGISTRY",
     "DEFAULT_REGISTRY",
+    "DEFAULT_SIMULATION_REGISTRY",
     "DRAFT_RULE_CONTRACTS",
     "DRAFT_RULE_IDS",
     "ENCODING",
@@ -121,6 +128,9 @@ __all__ = [
     "RuleExecutionError",
     "RuleRegistry",
     "RuleScope",
+    "SimulationFinalMatrixRule",
+    "SimulationPhaseTransitionRule",
+    "SimulationPickSequenceRule",
     "SymmetryMode",
     "ValidationConfigError",
     "ValidationConstraints",
@@ -140,6 +150,8 @@ __all__ = [
     "default_draft_rules",
     "default_pattern_rules",
     "default_registry",
+    "default_simulation_registry",
+    "default_simulation_rules",
     "is_rule_id",
     "render_human_summary",
     "validate_context",

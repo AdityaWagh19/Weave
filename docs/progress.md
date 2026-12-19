@@ -5,7 +5,8 @@ values: `Not started`, `In progress`, `Blocked`, `Done`, `Deferred`.
 
 Last updated: 2026-12-19 (P0 foundation + local model spike complete; P1
 DSL/compiler/IR complete; P2 pattern engine complete; P3 validation engine
-complete; P4 draft generation/loom mapping complete; domain review outstanding).
+complete; P4 draft generation/loom mapping complete; P5 digital loom simulator
+complete; domain review outstanding).
 
 ## 1. Current state
 
@@ -16,7 +17,7 @@ complete; P4 draft generation/loom mapping complete; domain review outstanding).
 | Implementation plans | Done | Ten phase plans and roadmap. |
 | Decision register | Done | All 17 decisions confirmed by the project owner on 2026-12-15; Q-01..Q-19 resolved. |
 | Environment capability profile | Done | `environment-and-training-profile.md`; measured 8 GB RAM / GTX 1650 4 GB; local-only training confirmed. |
-| Application implementation | In progress | P0 domain contract, golden corpus, artifact contract, parser and semantic checks implemented; P1 immutable IR, compiler orchestration, CLI and golden IR vectors implemented; P2 deterministic generators, transforms, immutable artifacts, golden/performance tests and evidence implemented; P3 deterministic validation rules, report/hash contract, draft/loom/simulation rule interfaces, golden validation corpus and performance evidence implemented; P4 deterministic signature-grouping drafts, versioned loom profiles, `VAL-DRF-*`/`VAL-LOOM-*` rules, golden+capability corpus, CLI and performance evidence implemented. |
+| Application implementation | In progress | P0 domain contract, golden corpus, artifact contract, parser and semantic checks implemented; P1 immutable IR, compiler orchestration, CLI and golden IR vectors implemented; P2 deterministic generators, transforms, immutable artifacts, golden/performance tests and evidence implemented; P3 deterministic validation rules, report/hash contract, draft/loom/simulation rule interfaces, golden validation corpus and performance evidence implemented; P4 deterministic signature-grouping drafts, versioned loom profiles, `VAL-DRF-*`/`VAL-LOOM-*` rules, golden+capability corpus, CLI and performance evidence implemented; P5 deterministic discrete-event dobby simulator with atomic beat-up commits, commands, events/snapshots/replay/reconnect, `VAL-SIM-*` rules, golden traces, CLI and performance evidence implemented. |
 | Domain expert review | Not started | Required before textile formulas/golden data are claimed as validated; checklist `domain-review-checklist.md` DR-01..DR-10 pending; not an open decision. |
 | Repository/CI scaffold | Done | Python workspace, `apps/web` shell, docs validator and GitHub Actions CI. |
 | Local model feasibility spike | Done | P0 T0.8; 0.5B baseline/LoRA smoke+benchmark, 1.5B/SmolLM2 NF4 benchmarks and 1.5B QLoRA smoke measured locally; see [`model-spike.md`](model-spike.md). No candidate meets D-09 yet; deterministic emitter remains authoritative; local-only (D-17). |
@@ -33,9 +34,9 @@ In particular, plan P5 is the simulator and plan P6 is the SLM; see
 | P1 — DSL, compiler & IR | Done | [`p1-compiler-ir.md`](p1-compiler-ir.md), [`language-and-ir.md`](language-and-ir.md), `tests/compiler`, `tests/golden/ir` | — |
 | P2 — Pattern engine | Done | [`p2-pattern-engine.md`](p2-pattern-engine.md), `tests/patterns`, `tests/golden/structures.json`, `packages/patterns` | — (textile domain-review evidence for the frozen D-11 formulas remains pending) |
 | P3 — Validation engine | Done | [`p3-validation-engine.md`](p3-validation-engine.md), [`validation-and-drafting.md`](validation-and-drafting.md), `tests/validation` (238 tests), `tests/golden/validations.json` (15 report cases), `packages/validation` | — (textile domain-review evidence for the frozen claims remains pending) |
-| P4 — Draft generation & loom mapping | Not started | — | P2/P3. |
-| P5 — Loom simulator | Not started | — | P4. |
-| P6 — NL intelligence & SLM | Not started | — | P1/P2 complete; local-only compute (D-17); model/data availability. |
+| P4 — Draft generation & loom mapping | Done | [`p4-draft-generation.md`](p4-draft-generation.md), [`validation-and-drafting.md`](validation-and-drafting.md), `tests/drafts` (81 tests), `tests/golden/p4-drafts.json` (5 golden drafts + capability failure), `packages/drafts`, `packages/validation/src/weave_validation/rules/draft_checks.py` | — (textile domain-review evidence for D-05/D-11 draft claims remains pending) |
+| P5 — Digital loom simulator | Done | [`p5-simulator.md`](p5-simulator.md), [`workflows.md`](workflows.md) section 6, `tests/simulator` (47 tests), `tests/golden/p5-simulations.json` (2 full traces + fault), `packages/simulator`, `packages/validation/src/weave_validation/rules/simulation_checks.py` | — (textile domain-review evidence for D-05/D-11/D-13 claims remains pending) |
+| P6 — NL intelligence & SLM | Not started | — | P1/P2/P3/P4/P5 deterministic phase complete; local-only compute (D-17); model/data availability. |
 | P7 — Visualization | Not started | — | P2/P3/P5; frontend shell exists. |
 | P8 — Integration, persistence, API & exports | Not started | — | P1–P7. |
 | P9 — Hardening, performance & acceptance | Not started | — | P8. |
@@ -48,8 +49,8 @@ In particular, plan P5 is the simulator and plan P6 is the SLM; see
 | A2 Compiler | Evidence complete (local) | Golden DSL → canonical IR bytes/hash, negative diagnostics, limits and CLI tests; see [`p1-compiler-ir.md`](p1-compiler-ir.md). Textile claims remain provisional pending domain review. |
 | A3 Pattern engine | Evidence complete (local) | Definitions implemented (D-11); 12 golden structure records, 5 golden DSL artifacts, 215 pattern test cases and 64×64 performance evidence in [`p2-pattern-engine.md`](p2-pattern-engine.md). Textile claims remain provisional pending domain review. |
 | A4 Validation | Evidence complete (local) | 14 pattern-scope rules (`VAL-MAT/REP/FLT/SYM/CON`) implemented with immutable hash-linked/versioned reports, bounded findings, inconclusive-not-valid behavior, 15 golden positive/negative/inconclusive reports, property/negative tests and 256×256 performance (median ≈ 0.63 s, p95 ≈ 0.64 s ≤ 2 s) in [`p3-validation-engine.md`](p3-validation-engine.md). Textile claims remain provisional pending domain review. |
-| A5 Draft | Evidence complete (local) | D-05 signature grouping, heddle splitting, canonical 1-based lift plan and one-treadle-per-pick realization, immutable hash-linked `DraftArtifact`, versioned bounded profiles/auto selection, reconstruction + `VAL-DRF-*`/`VAL-LOOM-*` verification, actionable capability errors, golden/capability corpus and 256?256 performance (median ? 0.19 s, p95 ? 0.19 s ? 5 s) in [`p4-draft-generation.md`](p4-draft-generation.md). Textile claims remain provisional pending domain review. |
-| A6 Simulator | Not started | — |
+| A5 Draft | Evidence complete (local) | D-05 signature grouping, heddle splitting, canonical 1-based lift plan and one-treadle-per-pick realization, immutable hash-linked `DraftArtifact`, versioned bounded profiles/auto selection, reconstruction + `VAL-DRF-*`/`VAL-LOOM-*` verification, actionable capability errors, golden/capability corpus and 256x256 performance (median ~0.19 s, p95 ~0.19 s <= 5 s) in [`p4-draft-generation.md`](p4-draft-generation.md). Textile claims remain provisional pending domain review. |
+| A6 Simulator | Evidence complete (local) | Six-operation phase state machine with phase/fault transitions, atomic commit only at `BEAT_UP` (no partial row before beat-up; whole row preserved after beat-up), commands pause/resume/step/reset/fast-forward/stop/run, strictly ordered events, snapshots/reconnect/deterministic replay, fault injection (disabled default, draft immutable), concrete `VAL-SIM-001..003` + invalid-never-completes report, golden plain/twill/fault traces, vertical-slice integration and 100-pick performance (median ~0.067 s step / 0.066 s accelerated; 606 events) in [`p5-simulator.md`](p5-simulator.md). Textile claims remain provisional pending domain review. |
 | A7 Visualization | Not started | Reference scene confirmed (D-12); thresholds D-09. |
 | A8 Reproducibility | Not started | Canonicalization confirmed (D-10). |
 | G9 Integration/data (derived) | Not started | — |
@@ -86,18 +87,16 @@ All decisions are **Confirmed**; all questions are **Resolved**. See
 
 ## 5. Next actions
 
-1. Start P4 when scheduled: consume `PatternArtifact` and `LoomProfile` to
-   generate immutable `DraftArtifact`s, implement `VAL-DRF-*`/`VAL-LOOM-*`
-   rules against the frozen P3 contracts and registry extension points, and keep
-   textile claims provisional until domain review.
-2. Continue P6 after the deterministic phases: build the grouped held-out
-   corpus, adapt the 0.5B model first locally, and re-evaluate against D-09 (no
-   cloud/7B; do not lower thresholds). See [`model-spike.md`](model-spike.md) §4.
-3. Keep domain review on the critical path for textile formulas; decisions are
+1. Start P6 (NL intelligence & SLM) next: build the grouped held-out corpus and
+   deterministic DSL emitter, adapt the 0.5B model first locally, and evaluate
+   against D-09 (no cloud/7B; do not lower thresholds). See
+   [`model-spike.md`](model-spike.md) section 4 and
+   [`language-and-ir.md`](language-and-ir.md).
+2. Keep domain review on the critical path for textile formulas; decisions are
    confirmed, but claims are not validated until the reviewer signs off on
    [`domain-review-checklist.md`](domain-review-checklist.md).
-4. Frontend implementation remains paused pending the user-provided design MD.
-5. Run the CI suite on a clean checkout: docs validation, Ruff, mypy, pytest and
+3. Frontend implementation remains paused pending the user-provided design MD.
+4. Run the CI suite on a clean checkout: docs validation, Ruff, mypy, pytest and
    `pnpm build`.
 
 ## 6. Update rules

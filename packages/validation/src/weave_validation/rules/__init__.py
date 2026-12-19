@@ -35,6 +35,11 @@ from weave_validation.rules.repeat import (
     RepeatCompatibilityRule,
     RepeatTilingRule,
 )
+from weave_validation.rules.simulation_checks import (
+    SimulationFinalMatrixRule,
+    SimulationPhaseTransitionRule,
+    SimulationPickSequenceRule,
+)
 from weave_validation.rules.symmetry import (
     CombinedSymmetryRule,
     HorizontalSymmetryRule,
@@ -55,6 +60,15 @@ def default_draft_rules() -> tuple[ValidationRule, ...]:
         LoomTreadleCapacityRule(),
         LoomMechanismRule(),
         LoomLimitsRule(),
+    )
+
+
+def default_simulation_rules() -> tuple[ValidationRule, ...]:
+    """Return fresh, stateless instances of every built-in simulation rule."""
+    return (
+        SimulationPhaseTransitionRule(),
+        SimulationPickSequenceRule(),
+        SimulationFinalMatrixRule(),
     )
 
 
@@ -107,11 +121,15 @@ __all__ = [
     "RepeatTilingRule",
     "RuleContract",
     "RuleExecutionError",
+    "SimulationFinalMatrixRule",
+    "SimulationPhaseTransitionRule",
+    "SimulationPickSequenceRule",
     "ValidationRule",
     "VerticalSymmetryRule",
     "WarpFloatRule",
     "WeftFloatRule",
     "default_draft_rules",
     "default_pattern_rules",
+    "default_simulation_rules",
     "options_for",
 ]

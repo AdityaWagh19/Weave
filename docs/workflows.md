@@ -212,6 +212,60 @@ log or a snapshot + subsequent commands/events.
 Fault injection is `Should`, disabled by default, and must never mutate the
 canonical design artifact (SRS §11.7).
 
+
+### 6.6 P5 implementation notes
+
+Implemented in `packages/simulator` (`weave_simulator`); evidence page
+[`p5-simulator.md`](p5-simulator.md).
+
+- Schema versions: state/event/snapshot/result `1.0`, simulator version
+  `0.1.0`. `LoomState` adds internal `next_operation`/`selected_lift_set` for
+  phase stepping and persists `current_shed` only as a validated derived value.
+  `SimulationEvent` IDs are deterministic (`evt_` + hash prefix), payloads are
+  bounded to 8,192 canonical bytes, and optional timestamps are excluded from
+  logical identity/hashing.
+- Per pick, `SELECT_SHED`/`OPEN_SHED`/`INSERT_WEFT`/`TAKE_UP`/`ADVANCE` emit
+  `phase_transition` events; `BEAT_UP` emits a `pick_commit` event carrying the
+  committed row/count/hash; the final `ADVANCE` emits a `completion` event.
+  `step()` emits the six operation events from a pick boundary (plus a
+  `snapshot` event when the interval is reached); `step_phase()` is
+  testing-only. Commands `start`, `pause`, `resume`, `stop`, `reset`,
+  `fast_forward` and faults emit their corresponding event types.
+- `reset` records a `reset` event, retains prior event history, and resets
+  logical state/rows for the same draft/profile/options. Commands are
+  serialized by a per-session lock (single-process R1, D-13). Invalid commands
+  in the wrong status/phase emit a deterministic `fault` event, set
+  `phase = faulted`/`execution_status = error`/run status `failed`, preserve
+  committed rows and never add a partial row.
+- Snapshots are created initially, every `snapshot_interval` completed picks
+  (default 50), and at reset/fault/completion. Each snapshot validates state
+  sequence, committed rows and fabric hash; interval snapshot events reference
+  their snapshot ID/hash. `events_after` returns sorted unique events after a
+  sequence; `get_snapshot(after_sequence)` returns the latest snapshot at or
+  before it; `reconnect` returns snapshot + retained events + deduplicated
+  `new_events`. `session.replay()` re-executes the command log from initial
+  state; `SimulationSession.from_snapshot()` restores a snapshot and replays
+  suffix commands to the same logical final state/matrix hashes.
+- `SimulatorOptions(max_picks=100, snapshot_interval=50, fault_injection=None)`:
+  `max_picks` bounds a single `fast_forward` call (larger/invalid bounds raise
+  a structured config error without side effects); fault injection kinds are
+  `invalid_phase`, `missing_shaft`, `missing_treadle`, `corrupt_ref`,
+  `row_mismatch`, disabled by default and never mutating the draft. Empty lift
+  sets fault at `SELECT_SHED` before any commit; corrupted draft provenance
+  rows are rejected at session creation.
+- Completion requires all picks committed and taken up, postconditions, and
+  final matrix equality; a mismatch (including the defense-in-depth completion
+  check) marks the run failed with first-mismatch/count evidence, never
+  completed.
+- `VAL-SIM-001..003` are implemented in
+  `weave_validation.rules.simulation_checks` with a separate
+  `DEFAULT_SIMULATION_REGISTRY` (rule-set hash
+  `49ca8b46a7beb4ac1d9c90f62d462a1d1a19b39b5d31b7be7c6742c45b2219c4`);
+  `DEFAULT_REGISTRY` remains pattern-only. `SimulationResult.verification` is
+  an immutable `scope = "simulation"` report linked to `simulation_hash`; faults
+  and mismatches are invalid, and only completed/matching/valid results report
+  `ok = true`.
+
 ## 7. API workflow
 
 The SRS's endpoint list (§14.2) is illustrative and incomplete. R1 endpoint

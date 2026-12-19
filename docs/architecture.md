@@ -131,7 +131,7 @@ packages/compiler    -> domain, dsl
 packages/patterns    -> domain, compiler
 packages/validation  -> domain, compiler, patterns, drafts (read-only)
 packages/drafts      -> domain, compiler, patterns
-packages/simulator   -> domain, drafts
+packages/simulator   -> domain, patterns, validation, drafts (report/verification bridge)
 packages/visualization -> domain, compiler, patterns, drafts, simulator (specs only)
 ```
 
