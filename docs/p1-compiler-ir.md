@@ -6,7 +6,7 @@ the P1 contract, golden hashes and test evidence. The normative language/IR
 contract is [`language-and-ir.md`](language-and-ir.md); implementation lives in
 `packages/dsl` and `packages/compiler`.
 
-Last updated: 2026-12-16.
+Last updated: 2026-12-19.
 
 ## 1. What is implemented
 
@@ -138,10 +138,15 @@ otherwise it is the target file path. Default output is `<source>.ir.json` next 
 the input. The CLI uses the same compiler core as the library; no separate
 semantics.
 
-## 7. Known limitations and deferred items
+## 7. Scope notes and deferred items
 
-- Syntax error recovery stops at the first parse error; semantic diagnostics are
-  collected and sorted deterministically.
+- **Single-error syntax diagnostics (v1.0 contract).** The lexer/parser reports
+  the first lexical or syntax error with its exact source span and stops; it
+  does not perform declaration-boundary multi-error recovery. Semantic
+  diagnostics are collected and sorted deterministically. This is the documented
+  v1.0 parser scope and a non-blocking diagnostic enhancement, not an incomplete
+  P1 requirement; adding boundary recovery later is backwards-compatible with
+  grammar v1.0.
 - Diamond/herringbone generated repeat semantics were frozen in P2
   ([`p2-pattern-engine.md`](p2-pattern-engine.md)); textile-domain review of the
   formulas and seams remains pending.

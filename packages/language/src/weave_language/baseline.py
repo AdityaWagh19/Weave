@@ -53,7 +53,7 @@ MATERIALS: tuple[str, ...] = (
     "viscose",
     "polyester",
 )
-_REPEAT_RE = re.compile(r"\b(\d+)\s*(?:x|by)\s*(\d+)\b")
+_REPEAT_RE = re.compile(r"\b(\d+)\s*(?:-?\s*(?:x|by)\s*-?|-)\s*(\d+)\b")
 _DIMENSIONS_RE = re.compile(
     r"dimensions?\s*(?:of\s*|[:=]\s*)?(\d+)\s*(?:x|by)\s*(\d+)"
     r"|\b(\d+)\s*(?:x|by)\s*(\d+)\s*(?:region|cloth|fabric|area)\b"

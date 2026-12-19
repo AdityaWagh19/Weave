@@ -78,16 +78,20 @@ attempts (default 1–2) with the diagnostics; then return a controlled failure.
 Never loop indefinitely and never bypass the parser.
 
 
-P6 deterministic language layer implementation notes (T6.1/T6.2/T6.6/T6.7):
+P6 language-layer implementation notes (T6.1-T6.9):
 `packages/language` provides versioned `DesignSpec` (provenance
 `explicit|inferred|defaulted`, clarification/unsupported/assumption records and
 defaults derived only from frozen D-11 rules), `BaselineAdapter`, canonical
-`emit_dsl`, and `LanguageGateway` with bounded timeout/repair, strict candidate
+`emit_dsl`, the shared model prompt/target contract, and `LanguageGateway` with
+bounded timeout/repair/provider-retry, concurrency/rate limits, strict candidate
 validation, deterministic emitter default, optional gated model-authored DSL,
 `ModelRunProvenance` and user-approved assumption provenance. Prompts/raw output
 are not logged by default (hashes recorded); adapters have no tools/filesystem/
-shell/database/simulator access. Dataset/model training and held-out D-09
-evaluation remain outstanding; see [`p6-language-gateway.md`](p6-language-gateway.md).
+shell/database/simulator access and local HF/PEFT inference sits behind
+`ml/inference/local_hf_adapter.py`. The grouped dataset pipeline, local-only
+0.5B LoRA training, frozen evaluation harness and honest human-authored data/
+A1 gate status are recorded in [`p6-dataset-and-evaluation.md`](p6-dataset-and-evaluation.md),
+[`p6-model-card.md`](p6-model-card.md) and [`p6-operations-privacy.md`](p6-operations-privacy.md).
 
 ## 3. Compilation workflow
 
@@ -95,7 +99,7 @@ evaluation remain outstanding; see [`p6-language-gateway.md`](p6-language-gatewa
 source → tokens → AST → semantic model → IR
 ```
 
-- Parse errors stop before semantic analysis; report all recoverable syntax errors.
+- Parse errors stop before semantic analysis; the first lexical/syntax error is reported with a source span (documented single-error v1.0 parser scope; see [`p1-compiler-ir.md`](p1-compiler-ir.md) ?7).
 - Semantic errors stop before IR creation.
 - Warning-only programs may compile; warnings are attached to the IR/report.
 - IR is immutable and content-addressed; the generated matrix is not part of it

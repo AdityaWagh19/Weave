@@ -163,7 +163,7 @@ data. Working thresholds and the full data/compute plan are in
 | SRS analysis and requirement extraction | Done |
 | Documentation baseline | Done |
 | Ten phase plans and roadmap | Done |
-| Application implementation | In progress; P0 foundation, P1 compiler/IR, P2 pattern engine, P3 validation engine, P4 draft generation/loom mapping, P5 digital loom simulator implemented; P6 deterministic NL DesignSpec/emitter/gateway started (dataset/model gate pending) |
+| Application implementation | In progress; P0 foundation, P1 compiler/IR, P2 pattern engine, P3 validation engine, P4 draft generation/loom mapping, P5 digital loom simulator implemented; P6 deterministic NL layer, grouped dataset pipeline, contained local HF adapter, local 0.5B LoRA training/evaluation harness, model card and containment controls implemented; diagnostic model gate failed D-09 and human-reviewed seeds/human-authored held-out prompts (D-17) plus A1 acceptance gate remain pending |
 | Local model feasibility spike (P0) | Done; all three candidates and the 0.5B/1.5B smoke tests measured locally; no candidate meets D-09 yet, deterministic emitter remains authoritative ([report](docs/model-spike.md)) |
 | Domain expert review | Not started; required before textile claims are final ([checklist](docs/domain-review-checklist.md)) |
 | Repository/CI scaffold | Done; Python workspace, frontend shell, docs validation and CI |
@@ -215,7 +215,10 @@ numbering. The mapping and dependency graph are in
 | [`docs/p3-validation-engine.md`](docs/p3-validation-engine.md) | P3 evidence: validation rules, hash-linked reports, golden validation corpus, performance. |
 | [`docs/p4-draft-generation.md`](docs/p4-draft-generation.md) | P4 evidence: signature grouping, loom profiles, draft artifact hashes, reconstruction rules, golden drafts, performance. |
 | [`docs/p5-simulator.md`](docs/p5-simulator.md) | P5 evidence: state machine, atomic pick commit, events/snapshots/replay, simulation rules, golden traces, performance. |
-| [`docs/p6-language-gateway.md`](docs/p6-language-gateway.md) | P6 evidence (in progress): DesignSpec schema/provenance, baseline, deterministic emitter, contained gateway, outstanding dataset/model gate. |
+| [`docs/p6-language-gateway.md`](docs/p6-language-gateway.md) | P6 language layer: DesignSpec schema/provenance, baseline, deterministic emitter, contained gateway and containment controls. |
+| [`docs/p6-dataset-and-evaluation.md`](docs/p6-dataset-and-evaluation.md) | P6 dataset pipeline, grouped splits, local training/evaluation harness results and honest A1/human-data gate status. |
+| [`docs/p6-model-card.md`](docs/p6-model-card.md) | P6 local Qwen2.5-0.5B-Instruct LoRA adapter card: config, dataset hash, memory/time, metrics, limitations. |
+| [`docs/p6-operations-privacy.md`](docs/p6-operations-privacy.md) | P6 trust boundary, input/timeout/rate/concurrency bounds, logging/redaction/retention and degraded manual path. |
 | [`ml/spike/README.md`](ml/spike/README.md) | Local-only model spike harness, 31-case prompt/spec set, result reports. |
 | [`docs/instructions.md`](docs/instructions.md) | Engineering conventions and definition of done. |
 | [`docs/progress.md`](docs/progress.md) | Living phase/gate/decision dashboard. |

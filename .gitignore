@@ -55,6 +55,7 @@ data/raw/
 artifacts/
 exports/
 ml/spike/out/
+ml/out/
 ml/spike/.cache/
 *.gguf
 *.safetensors

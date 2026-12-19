@@ -1728,6 +1728,10 @@ def normalize_design_spec(raw: Mapping[str, object]) -> DesignSpec:
                 candidates=(f"multiples of {repeat.warp}x{repeat.weft}",),
             )
         )
+        # The conflicting value is not part of the accepted partial spec; the
+        # clarification carries the conflict so the DesignSpec invariant holds.
+        dimensions = None
+        provenance.pop("dimensions", None)
 
     if status == DesignSpecStatus.CLARIFY and not clarifications:
         clarifications.append(

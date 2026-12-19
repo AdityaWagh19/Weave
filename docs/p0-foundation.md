@@ -129,4 +129,4 @@ set live in `ml/spike/`; measurements and failure analysis are in
 | No candidate yet meets D-09 thresholds | ML workstream (P6) | A1 quality gate; requires larger held-out corpus and adaptation |
 | 1.5B QLoRA lacks memory margin; 0.5B is primary training target | ML workstream | Full 1.5B training on this workstation |
 | Frontend/API integration paused pending user design MD | Application workstream | P7/P8 |
-| Error recovery stops at first syntax error | DSL workstream | P1 refinement (non-blocking) |
+| Single-error syntax recovery documented as accepted v1.0 scope (`p1-compiler-ir.md` ?7) | DSL workstream | ? (not an open P1 blocker) |

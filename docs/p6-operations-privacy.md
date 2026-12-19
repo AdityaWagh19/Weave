@@ -1,0 +1,81 @@
+# P6 — Operations, privacy and containment (T6.9)
+
+Status: **Implemented for the P6 language layer; API-level exposure remains P8**.
+This page records the security/privacy contract, containment tests and the
+degraded/manual path for natural-language interpretation. See
+[`p6-language-gateway.md`](p6-language-gateway.md) for the DesignSpec/emitter/
+gateway contract and [`language-and-ir.md`](language-and-ir.md) for the frozen
+grammar.
+
+Last updated: 2026-12-19.
+
+## 1. Trust boundary
+
+Natural language and model output are **untrusted data**. The model has no
+database, filesystem, shell, network, tool or simulator access. It receives only
+the user prompt (after input checks) and, during a bounded repair, the previous
+validation error; it never receives secrets, stored designs or project data.
+Model output is accepted only after DesignSpec schema/type/registry validation,
+and candidate DSL only after the normal parser/semantic/compiler gates. The
+deterministic DSL emitter from a validated DesignSpec is the guaranteed path
+(D-07).
+
+## 2. Input/output bounds and limits
+
+`GatewayOptions` (all enforced and tested):
+
+| Option | Default | Bound |
+|---|---|---|
+| `max_input_chars` | 4000 | non-empty string ≤ limit; otherwise `NLP_INVALID_INPUT` |
+| `timeout_seconds` | 15.0 | adapter/model-DSL call timeout → `NLP_MODEL_TIMEOUT` |
+| `max_repair_attempts` | 1 | 0..3 bounded schema/DSL repair attempts |
+| `max_concurrent_calls` | 4 | 1..64; excess calls fail fast with `NLP_CONCURRENCY_EXCEEDED` |
+| `max_calls_per_minute` | `None` (off in core) | positive integer; sliding-window limit → `NLP_RATE_LIMITED` |
+| `rate_window_seconds` | 60.0 | positive sliding window |
+| `max_provider_retries` | 0 | 0..3 bounded retries on transient provider exceptions (no retry on concurrency/rate-limit errors) |
+| `retry_backoff_seconds` | 0.05 | 0..5 exponential backoff base between provider retries |
+
+The local HF adapter also bounds `max_input_tokens` (default 2048),
+`max_new_tokens` (default 192), decoding is greedy (`do_sample: false`) and
+`local_files_only: true` by default. Model-authored DSL is disabled by default
+and, when enabled, goes through bounded compile repair.
+
+## 3. Prompt injection and malformed output
+
+Adversarial prompts and malicious model outputs are rejected as ordinary
+invalid candidates: unknown fields (including `__import__`/`command` keys),
+shell/SQL/path-like text, invalid JSON/enums/types, unsupported structures and
+contradictory `status = ok` claims all produce structured diagnostics. They
+never execute, mutate canonical artifacts or bypass validation. Tests live in
+`tests/language/test_language_safety.py` and
+`tests/language/test_language_gateway.py`.
+
+## 4. Logging, redaction and retention
+
+- `ModelRunProvenance`, `GatewayResult` and evaluation reports record **hashes**
+  of inputs/outputs and the model/adapter/template/decoding configuration, not
+  raw prompt text or model output.
+- The gateway does not log prompts or results. Applications wiring the gateway
+  must avoid logging request bodies at default level; if debug logging is used,
+  redact secrets/credentials and do not persist raw prompts or model output.
+- Raw datasets, adapters, checkpoints and local caches stay under ignored paths
+  (`datasets/raw/`, `ml/out/`, `models/`, `adapters/`) on the project-controlled
+  machine (D-17/Q-19). No cloud upload or third-party compute is used.
+- P8 durable storage should retain only the provenance records, diagnostics and
+  hashes needed for audit; raw prompts/model runs retention is opt-in and local.
+
+## 5. Degraded/manual path
+
+If inference is unavailable, timed out, rate-limited or produces invalid output
+after bounded repair, the gateway returns structured errors with no partial DSL/
+IR. The deterministic baseline (`BaselineAdapter`) and a manually authored
+DesignSpec mapping (`normalize_design_spec` → `emit_dsl` → `compile_source`)
+remain available without any ML dependency; the P1 compiler CLI remains the
+manual file-based path. Failed model calls never corrupt an existing design.
+
+## 6. API exposure (P8)
+
+The synchronous `LanguageGateway` limiter/concurrency options are ready to wrap
+the P8 API endpoints. P8 owns request-body limits, auth/single-user baseline,
+durable model-run persistence and endpoint-level rate-limit middleware; no
+hosted inference API is used in R1 (D-17).

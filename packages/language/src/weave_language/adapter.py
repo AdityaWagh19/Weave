@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import copy
+import threading
 import time
+from collections import deque
 from collections.abc import Callable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeoutError
@@ -288,6 +290,11 @@ class GatewayOptions:
     max_input_chars: int = 4000
     timeout_seconds: float = 15.0
     max_repair_attempts: int = 1
+    max_concurrent_calls: int = 4
+    max_calls_per_minute: int | None = None
+    rate_window_seconds: float = 60.0
+    max_provider_retries: int = 0
+    retry_backoff_seconds: float = 0.05
 
     def __post_init__(self) -> None:
         if (
@@ -309,6 +316,36 @@ class GatewayOptions:
             or self.max_repair_attempts > 3
         ):
             raise GatewayError("max_repair_attempts must be in 0..3")
+        if (
+            isinstance(self.max_concurrent_calls, bool)
+            or not isinstance(self.max_concurrent_calls, int)
+            or not 1 <= self.max_concurrent_calls <= 64
+        ):
+            raise GatewayError("max_concurrent_calls must be in 1..64")
+        if self.max_calls_per_minute is not None and (
+            isinstance(self.max_calls_per_minute, bool)
+            or not isinstance(self.max_calls_per_minute, int)
+            or self.max_calls_per_minute < 1
+        ):
+            raise GatewayError("max_calls_per_minute must be a positive integer or None")
+        if (
+            isinstance(self.rate_window_seconds, bool)
+            or not isinstance(self.rate_window_seconds, (int, float))
+            or self.rate_window_seconds <= 0
+        ):
+            raise GatewayError("rate_window_seconds must be positive")
+        if (
+            isinstance(self.max_provider_retries, bool)
+            or not isinstance(self.max_provider_retries, int)
+            or not 0 <= self.max_provider_retries <= 3
+        ):
+            raise GatewayError("max_provider_retries must be in 0..3")
+        if (
+            isinstance(self.retry_backoff_seconds, bool)
+            or not isinstance(self.retry_backoff_seconds, (int, float))
+            or not 0 <= self.retry_backoff_seconds <= 5
+        ):
+            raise GatewayError("retry_backoff_seconds must be in 0..5")
 
 
 @dataclass(frozen=True, slots=True)
@@ -484,6 +521,30 @@ class LanguageGateway:
         if options is not None and not isinstance(options, GatewayOptions):
             raise GatewayError("options must be GatewayOptions or None")
         self.options = options or GatewayOptions()
+        self._rate_lock = threading.Lock()
+        self._call_times: deque[float] = deque()
+        self._concurrency = threading.BoundedSemaphore(
+            self.options.max_concurrent_calls
+        )
+
+    def _check_rate_limit(self) -> Diagnostic | None:
+        limit = self.options.max_calls_per_minute
+        if limit is None:
+            return None
+        now = time.monotonic()
+        cutoff = now - self.options.rate_window_seconds
+        with self._rate_lock:
+            while self._call_times and self._call_times[0] <= cutoff:
+                self._call_times.popleft()
+            if len(self._call_times) >= limit:
+                return _diagnostic(
+                    ErrorCode.NLP_RATE_LIMITED,
+                    f"inference rate limit exceeded ({limit} calls per "
+                    f"{self.options.rate_window_seconds} s).",
+                    stage=Stage.RUNTIME,
+                )
+            self._call_times.append(now)
+        return None
 
     def _error_result(
         self,
@@ -545,21 +606,28 @@ class LanguageGateway:
         interpret = getattr(adapter, "interpret", None)
         if not callable(interpret):
             raise AdapterError("adapter must implement interpret()")
+        if not self._concurrency.acquire(blocking=False):
+            raise AdapterError(
+                "concurrent inference limit exceeded",
+                code=ErrorCode.NLP_CONCURRENCY_EXCEEDED,
+            )
         executor = ThreadPoolExecutor(max_workers=1)
-        future = executor.submit(
-            interpret,
-            prompt,
-            schema=design_spec_json_schema(),
-            context=context,
-        )
         try:
-            return future.result(timeout=self.options.timeout_seconds)
-        except FutureTimeoutError as error:
-            raise AdapterTimeoutError(
-                f"adapter call exceeded timeout of {self.options.timeout_seconds} s"
-            ) from error
+            future = executor.submit(
+                interpret,
+                prompt,
+                schema=design_spec_json_schema(),
+                context=context,
+            )
+            try:
+                return future.result(timeout=self.options.timeout_seconds)
+            except FutureTimeoutError as error:
+                raise AdapterTimeoutError(
+                    f"adapter call exceeded timeout of {self.options.timeout_seconds} s"
+                ) from error
         finally:
             executor.shutdown(wait=False, cancel_futures=True)
+            self._concurrency.release()
 
     def interpret(
         self,
@@ -576,36 +644,66 @@ class LanguageGateway:
                 diagnostics=(input_error,) if input_error is not None else (),
             )
         prompt_hash = _hash_prompt(normalized)
+        limited = self._check_rate_limit()
+        if limited is not None:
+            return GatewayResult(
+                status="error",
+                design_spec=None,
+                diagnostics=(limited,),
+                prompt_hash=prompt_hash,
+            )
         attempt_context: dict[str, object] = dict(context or {})
         last_model_run: ModelRunProvenance | None = None
         last_diagnostic: Diagnostic | None = None
         total_attempts = self.options.max_repair_attempts + 1
         for attempt in range(1, total_attempts + 1):
             started = time.perf_counter()
-            try:
-                raw = self._call_adapter(adapter, normalized, attempt_context)
-            except AdapterTimeoutError as error:
-                return GatewayResult(
-                    status="error",
-                    design_spec=None,
-                    diagnostics=(
-                        _diagnostic(
-                            ErrorCode.NLP_MODEL_TIMEOUT,
-                            error.message,
-                            stage=Stage.RUNTIME,
+            raw: object | None = None
+            provider_failure: BaseException | None = None
+            for provider_try in range(self.options.max_provider_retries + 1):
+                try:
+                    raw = self._call_adapter(adapter, normalized, attempt_context)
+                    provider_failure = None
+                    break
+                except AdapterTimeoutError as error:
+                    return GatewayResult(
+                        status="error",
+                        design_spec=None,
+                        diagnostics=(
+                            _diagnostic(
+                                ErrorCode.NLP_MODEL_TIMEOUT,
+                                error.message,
+                                stage=Stage.RUNTIME,
+                            ),
                         ),
-                    ),
-                    prompt_hash=prompt_hash,
-                    repair_attempts=attempt - 1,
-                )
-            except Exception as error:  # adapter boundary: untrusted failure
+                        prompt_hash=prompt_hash,
+                        repair_attempts=attempt - 1,
+                    )
+                except AdapterError as error:
+                    return GatewayResult(
+                        status="error",
+                        design_spec=None,
+                        diagnostics=(error.to_diagnostic(stage=Stage.RUNTIME),),
+                        prompt_hash=prompt_hash,
+                        repair_attempts=attempt - 1,
+                    )
+                except Exception as error:  # adapter boundary: untrusted failure
+                    provider_failure = error
+                    if provider_try < self.options.max_provider_retries:
+                        if self.options.retry_backoff_seconds > 0:
+                            time.sleep(
+                                self.options.retry_backoff_seconds * (2**provider_try)
+                            )
+                        continue
+                    break
+            if provider_failure is not None:
                 return GatewayResult(
                     status="error",
                     design_spec=None,
                     diagnostics=(
                         _diagnostic(
                             ErrorCode.NLP_PROVIDER_UNAVAILABLE,
-                            f"adapter call failed: {type(error).__name__}: {error}",
+                            f"adapter call failed: {type(provider_failure).__name__}",
                             stage=Stage.RUNTIME,
                         ),
                     ),
@@ -806,8 +904,7 @@ class LanguageGateway:
                     diagnostics=(
                         _diagnostic(
                             ErrorCode.NLP_DSL_INVALID,
-                            f"model DSL generation failed: "
-                            f"{type(error).__name__}: {error}",
+                            f"model DSL generation failed: {type(error).__name__}",
                         ),
                     ),
                     model_run=last_model_run or interpretation.model_run,
@@ -913,16 +1010,23 @@ class LanguageGateway:
         spec: DesignSpec,
         context: Mapping[str, object],
     ) -> object:
+        if not self._concurrency.acquire(blocking=False):
+            raise AdapterError(
+                "concurrent inference limit exceeded",
+                code=ErrorCode.NLP_CONCURRENCY_EXCEEDED,
+            )
         executor = ThreadPoolExecutor(max_workers=1)
-        future = executor.submit(generate, spec, context=context)
         try:
-            return future.result(timeout=self.options.timeout_seconds)
-        except FutureTimeoutError as error:
-            raise AdapterTimeoutError(
-                f"model DSL call exceeded timeout of {self.options.timeout_seconds} s"
-            ) from error
+            future = executor.submit(generate, spec, context=context)
+            try:
+                return future.result(timeout=self.options.timeout_seconds)
+            except FutureTimeoutError as error:
+                raise AdapterTimeoutError(
+                    f"model DSL call exceeded timeout of {self.options.timeout_seconds} s"
+                ) from error
         finally:
             executor.shutdown(wait=False, cancel_futures=True)
+            self._concurrency.release()
 
     def approve_assumption(
         self, spec: DesignSpec, field: str, *, rationale: str | None = None
