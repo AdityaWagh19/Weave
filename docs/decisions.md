@@ -13,11 +13,20 @@ An **Open** decision blocks any task that would hard-code the choice.
 All 17 R1 decisions in this register were confirmed by the project owner,
 **Aditya Wagh**, on **2026-12-15**. Questions Q-01..Q-19 were resolved in the
 same review; the resolutions are recorded in §3. On 2026-12-21, D-18 and D-19
-were recorded for the creative weaving layer (implemented and tested). D-20 is a **Proposed** assessment only: it is not
-approved and does not change D-17 or Q-19. Textile-specific formulas and golden
-matrices still require domain-review evidence before P2/P3 exit, but that is an
-evidence obligation, not an open decision. Changes after 2026-12-15 follow the
-procedure in §4.
+were recorded for the creative weaving layer (implemented and tested, commit
+`a53bf53`). On **2026-12-21**, the project owner also confirmed **D-20**
+(optional cloud-assisted LoRA/QLoRA training and synthetic-only evaluation
+sweeps via Google Colab CLI / cloud GPU, for synthetic/curriculum data only;
+this amends D-17 and Q-19 with guardrails and keeps local-only training as the
+default/fallback) and **D-21** (expanded creative synthetic dataset
+`p6-creative-v2` and consistent Qwen2.5-Instruct 0.5B/1.5B/3B multi-candidate
+strategy). Human-authored held-out prompts, human-reviewed seeds, private/user
+data and secrets must never be uploaded to cloud compute; human-authored
+held-out evaluation stays local/controlled. Local inference remains first-class
+and deterministic stages remain fully offline. Textile-specific formulas and
+golden matrices still require domain-review evidence before P2/P3 exit, but that
+is an evidence obligation, not an open decision. Changes after 2026-12-15 follow
+the procedure in §4.
 
 ## 1. Decision summary
 
@@ -30,7 +39,7 @@ procedure in §4.
 | D-05 | Draft generation and treadle model | Confirmed | P4 | Draft algorithm, loom profiles, capability errors |
 | D-06 | DSL surface and grammar freeze | Confirmed (v1.0) | P1, P6 | Parser, dataset, examples |
 | D-07 | SLM role: DesignSpec extraction plus validated DSL path | Confirmed | P6 | Dataset scope, evaluation, reliability |
-| D-08 | Model family, size and inference deployment | Confirmed (benchmark plan) | P6 | Cost, latency, hardware, licensing |
+| D-08 | Model family, size and inference deployment | Confirmed (benchmark plan; Qwen2.5-Instruct ladder per D-21) | P6 | Cost, latency, hardware, licensing |
 | D-09 | Numeric acceptance thresholds (A1/A7/model) | Confirmed | P6, P7, P9 | Release decision, test pass/fail |
 | D-10 | Canonical units and serialization/hashing | Confirmed | P1, P2, P8 | Determinism, cross-platform hashes |
 | D-11 | R1 structure definitions | Confirmed | P2, P3 | Golden corpus, validator expectations |
@@ -39,10 +48,11 @@ procedure in §4.
 | D-14 | Persistence/auth/deployment baseline (single-user R1) | Confirmed | P8 | Auth, storage backend, operations |
 | D-15 | Correction engine scope | Confirmed (deferred) | Not scheduled | R1 scope conflict resolved by owner waiver |
 | D-16 | Export formats and envelope | Confirmed | P8 | API, file formats, compatibility |
-| D-17 | Reference compute envelope and training adaptation | Confirmed (local-only) | P0, P6 | Model size, data budget, local training |
+| D-17 | Reference compute envelope and training adaptation | Confirmed (local-first; amended by D-20 for optional cloud training with guardrails) | P0, P6 | Model size, data budget, local/optional cloud training |
 | D-18 | Creative DesignSpec/DSL/IR additive extension | Confirmed (creative layer, 2026-12-21) | P6, creative layer | Creative artifact schemas, DSL/IR hashing, golden fixtures |
 | D-19 | Creative lowering, capability limitations, DesignSession and two-layer preview | Confirmed (creative layer, 2026-12-21) | Creative layer, P7 | `weave-design` boundaries, limitation reporting, preview/session architecture |
-| D-20 | Optional cloud-assisted training assessment (synthetic/curriculum only) | Proposed (not active) | None unless approved | P6 training policy only if explicitly approved; D-17/Q-19 otherwise unchanged |
+| D-20 | Optional cloud-assisted training and synthetic-only evaluation sweeps | Confirmed (2026-12-21; synthetic/curriculum only; amends D-17/Q-19) | P6 (optional path; no blocker) | P6 training/eval-sweep workflow; D-17/Q-19 amended with guardrails; local-only fallback, human-data rules and local inference unchanged |
+| D-21 | Expanded creative synthetic dataset and consistent Qwen2.5-Instruct multi-candidate strategy | Confirmed (2026-12-21; data/tooling/local smoke delivered, cloud bake-off pending) | P6 | Creative dataset budget, model ladder, smoke/full bake-off, dataset and selection evidence |
 
 ## 2. Decisions
 
@@ -389,20 +399,34 @@ cover them.
 
 ### D-08 — Model family, size and inference deployment
 
-**Status:** Confirmed (project owner, 2026-12-15): benchmark the candidate set
-below and select on held-out quality/latency. This is a confirmed selection
-process, not an open model choice.
+**Status:** Confirmed (project owner, 2026-12-15): benchmark the candidate
+ladder and select on held-out quality/latency. This is a confirmed selection
+process, not an open model choice. **Amended by D-20/D-21 (project owner,
+2026-12-21):** the candidate ladder is kept within one family, `Qwen2.5-Instruct`
+0.5B/1.5B/3B (same tokenizer/prompt/target/data split/eval/LoRA recipe), with
+staged smoke then full bake-off and smallest-passing-model selection under
+D-09 plus creative diagnostics and acceptable local serving/latency.
 
-**Decision:** Benchmark `Qwen2.5-0.5B-Instruct` (low-memory candidate),
-`Qwen2.5-1.5B-Instruct` (quality candidate) and `SmolLM2-1.7B-Instruct`
-(alternative), all under the local-only envelope in D-17. Select the smallest
-model that meets the D-09 thresholds on the held-out set. Use LoRA/QLoRA only.
-No 7B model, no full fine-tuning and no training from scratch.
+**Decision:** Benchmark the consistent `Qwen2.5-Instruct` ladder —
+`Qwen2.5-0.5B-Instruct` (low-memory candidate), `Qwen2.5-1.5B-Instruct`
+(quality candidate) and `Qwen2.5-3B-Instruct` (larger quality candidate) — using
+the same tokenizer, prompt template, target format, data splits, evaluation
+harness and LoRA/QLoRA recipe. The P0 spike's `SmolLM2-1.7B-Instruct`
+alternative remains historical spike evidence; it is not part of the D-21
+family-consistent bake-off. Select the smallest model that meets the D-09
+thresholds plus creative diagnostics with acceptable local serving/latency on
+the documented reference hardware. Use LoRA/QLoRA only. No full fine-tuning and
+no training from scratch; 7B+ training/inference requires a separate explicit
+owner decision. Optional cloud-assisted LoRA/QLoRA training and synthetic-only
+evaluation sweeps are allowed only under D-20 for synthetic/curriculum data;
+local-only training remains the default/fallback.
 
 Local inference uses HF Transformers or a quantized GGUF runtime behind the
-adapter. If the 1.5B/1.7B candidate does not fit or misses the quality gate,
-select the 0.5B candidate and improve the data/emitter; do not use cloud
-training or weaken the thresholds.
+adapter. There is no hosted inference dependency at request time; local
+inference remains first-class. If no candidate fits or meets the quality gate,
+select the smallest passing candidate (or 0.5B with improved data/emitter); do
+not weaken the thresholds, and do not treat cloud training as a runtime
+inference path.
 
 **Rationale:** The SRS leaves the family and size to benchmark. The three
 candidates span the feasible local memory range and share permissive licenses.
@@ -439,10 +463,11 @@ unquantified.
   `testing.md`.
 
 **Hardware note:** These quality thresholds are **not** lowered to fit the local
-GPU. The measured reference environment is documented in
-`environment-and-training-profile.md`. If the local model cannot meet a quality
-threshold, improve the data/model within the local envelope; never reduce
-validation or claim unsupported behavior.
+GPU or cloud hardware. The measured reference environment is documented in
+`environment-and-training-profile.md`. If a model cannot meet a quality
+threshold, improve the data/model within the approved envelope (local-first, or
+optional cloud-assisted synthetic/curriculum training under D-20/D-21); never
+reduce validation or claim unsupported behavior.
 
 **Decision:** The thresholds above are the confirmed release gate (2026-12-15).
 Any change requires a recorded rationale and must not be made by tuning on the
@@ -691,54 +716,82 @@ logs are excluded by default.
 
 ### D-17 — Reference compute envelope and training adaptation
 
-**Status:** Confirmed (project owner, 2026-12-15): local-only training; cloud or
-remote GPU training is not approved for R1.
+**Status:** Confirmed (project owner, 2026-12-15): local-only training is the
+default and fallback. **Amended by D-20 (project owner, 2026-12-21):** optional
+cloud-assisted LoRA/QLoRA training and synthetic-only evaluation sweeps via
+Google Colab CLI / cloud GPU are approved for synthetic/curriculum data only,
+under D-20 guardrails. Human-authored held-out prompts, human-reviewed seeds,
+private/user data and secrets must never be uploaded.
 
 **Problem:** The project must fit the measured development machine: Intel
 i5-11320H, 8 GB RAM, NVIDIA GTX 1650 with 4 GB VRAM, ~118 GB free disk, Windows
-11, Python 3.12 and CUDA 12.1.
+11, Python 3.12 and CUDA 12.1. Larger synthetic/creative corpora and multi-model
+bake-offs can exceed this local envelope; D-20 provides an optional synthetic-only
+cloud path while keeping local-only usable.
 
 **Decision:**
 
 - Reference training envelope:
   - Local LoRA/QLoRA for models up to 1.5B parameters; sequence length <= 768,
-    batch size 1, gradient accumulation/checkpointing.
-  - `Qwen2.5-0.5B-Instruct` is the first local target; `Qwen2.5-1.5B-Instruct`
-    and `SmolLM2-1.7B-Instruct` are smoke-tested stretch candidates.
-  - **No cloud/remote GPU training** for R1 (owner decision 2026-12-15). The
-    project does not upload training data or adapters to a third-party compute
-    service.
-  - Prohibited: 7B local training/inference, full fine-tuning of 1.5B+, training
-    from scratch, multi-GPU local training.
-- Data budget: 2,500–5,000 synthetic prompts, 300–600 human-reviewed prompts and
-  150–300 held-out human-authored prompts, split by underlying specification.
-- Adaptation method: LoRA/QLoRA only, with a reproducible config, dataset hash,
-  adapter and model card.
+    batch size 1, gradient accumulation/checkpointing. Local-only remains the
+    default and fallback (D-17).
+  - `Qwen2.5-0.5B-Instruct` is the first local target; the
+    `Qwen2.5-Instruct` 1.5B/3B candidates form the family-consistent ladder
+    under D-21 (same tokenizer/prompt/target/data split/eval/LoRA recipe).
+  - **Optional cloud-assisted training (D-20, owner-approved 2026-12-21):**
+    LoRA/QLoRA training and synthetic-only evaluation sweeps via Google Colab
+    CLI / cloud GPU (e.g. T4/L4/A100/H100; Linux/macOS, Windows via WSL2 or a
+    Linux runner) are allowed for synthetic/curriculum datasets only. Never
+    upload human-authored held-out prompts, human-reviewed seeds, private/user
+    data or secrets. Local inference remains first-class; no hosted inference
+    dependency is introduced at request time; the deterministic core/stages
+    remain fully offline and do not import ML libraries.
+  - Prohibited: full fine-tuning, training from scratch, multi-GPU local
+    training. 7B+ training/inference requires a separate explicit owner
+    decision (not approved today).
+- Data budget: originally 2,500–5,000 synthetic prompts, expanded by D-21 for
+  the creative v2 corpus to ~12,000–20,000 synthetic prompts (to reduce
+  underfitting and improve coverage); 300–600 human-reviewed prompts and
+  150–300 held-out human-authored prompts are unchanged. Split by underlying
+  specification. Human-authored data remains 0 today and must never be
+  fabricated; A1 remains blocked on it.
+- Adaptation method: LoRA/QLoRA only, with a reproducible pinned config,
+  dataset hash, adapter and model card. Cloud runs additionally require hashed
+  dataset bundles, manifest/hash verification, synthetic provenance enforcement,
+  adapter/result download, and retention/cost/session cleanup (D-20).
 - The deterministic DSL emitter remains the guaranteed path; model-authored DSL
   is evaluated separately (D-07).
-- If local training fails or misses the quality gate: use the 0.5B model, improve
-  the data/emitter, or use few-shot adaptation. Do not remove the SLM from R1,
-  weaken the acceptance gates, or silently switch to cloud training. If A1 still
-  cannot be met within the local envelope, report that honestly and require a
-  new owner decision before any scope or hardware change.
+- If training fails or misses the quality gate: use the smallest passing model,
+  improve the data/emitter, or use few-shot adaptation; local-only remains the
+  fallback. Optional cloud training is permitted only under D-20 for
+  synthetic/curriculum data, never for human data. Do not remove the SLM from
+  R1, weaken the acceptance gates, or upload human-authored/private data. If A1
+  still cannot be met, report that honestly and require a new owner decision
+  before any further scope, 7B+, or hardware change.
 - Hardware recommendation: add a second 8 GB RAM module if a free slot exists;
   keep model weights, datasets and generated artifacts out of Git.
 
 **Rationale:** This is a compute-scope adjustment, not a product-scope
 reduction. It preserves every R1 functional requirement while making the model
-work achievable on the available hardware. Local-only is a hard owner constraint;
-the deterministic core and emitter keep the product usable even if the model
-quality gate is not met.
+work achievable on the available hardware and, under D-20, optional
+synthetic-only cloud compute for larger LoRA/QLoRA runs. Local-first training,
+local inference, containment and human-data obligations remain intact; the
+deterministic core and emitter keep the product usable even if the model quality
+gate is not met.
 
 **Risks:** 8 GB RAM can cause paging during model load; native Windows 4-bit
 training may be unstable. Mitigate with a 0.5B first run, a 50–100-step smoke
 test, WSL2/local Linux, GGUF inference and the fallback ladder in
-`environment-and-training-profile.md`. The main residual risk is that the 1.5B
-candidate cannot meet A1 locally; the mitigation is the 0.5B model plus data
-improvement, not cloud training.
+`environment-and-training-profile.md`. The main residual risk is that no
+candidate meets A1 on real human-authored held-out data; the mitigation is the
+smallest-passing model plus data improvement, not threshold weakening or
+uploading human data. Cloud runs add data-safety, preemption and provenance
+risks governed by D-20.
 
-**Impact:** D-08 model choice, P6 dataset/training tasks, P9 reference-environment
-report, packaging and `.gitignore` policy.
+**Impact:** D-08/D-21 model choice, P6 dataset/training/evaluation tasks, P9
+reference-environment report, packaging and `.gitignore` policy; D-20 amends
+Q-19 and training policy while leaving local inference, validation, human-data
+requirements and thresholds unchanged.
 
 ---
 
@@ -880,64 +933,292 @@ creative golden DSL/IR/DesignSpec hashes must remain unchanged.
 
 **Impact:** New `packages/design` boundary and dependency rules; model contract
 and DSL/IR creative support in D-18; P7 frontend may consume `DesignPreview`;
-P6 creative training/evaluation targets. Implementation is tested (838-test
-suite, ruff, mypy and docs checks clean; P6 v9 manifest/evidence preserved and
-creative dataset `p6-creative-v1` manifest added).
+P6 creative training/evaluation targets. Implementation is tested (existing
+creative layer tests pass; 838 tests at commit `a53bf53`; new dataset/smoke tests
+will add more; ruff, mypy and docs checks clean at that commit; P6 v9
+manifest/evidence preserved and creative dataset `p6-creative-v1` manifest
+added).
 
 ---
 
-### D-20 — Optional cloud-assisted training assessment (PROPOSED, not active)
+### D-20 — Optional cloud-assisted training and synthetic-only evaluation sweeps
 
-**Status:** **Proposed** (assessment only; not approved, not active). This entry
-records an option under consideration and does not change D-17 or Q-19.
+**Status:** **Confirmed** (project owner **Aditya Wagh**, **2026-12-21**).
+Activates and finalizes D-20 (no longer merely Proposed). This decision amends
+D-17 and Q-19 with the guardrails below. Local-only training remains the default
+and fallback; cloud compute is optional, training/evaluation-sweep only, and
+restricted to synthetic/curriculum data.
 
 **Problem:** P6/A1 acceptance remains blocked on real human-authored held-out
 prompts (150–300) and human-reviewed seeds (300–600). Local-only training on the
-reference GTX 1650 (4 GB VRAM) / 8 GB RAM envelope limits larger local-scale
-QLoRA runs. The project owner may wish to decide whether optional
-cloud-assisted training via Google Colab CLI / cloud GPU is worth permitting
-for larger local-scale QLoRA experiments.
+reference GTX 1650 (4 GB VRAM) / 8 GB RAM envelope limits larger QLoRA runs,
+including the expanded creative synthetic corpus (`p6-creative-v2`, ~12,000–20,000
+records) and a consistent multi-candidate Qwen2.5-Instruct bake-off. The project
+owner approved optional cloud-assisted training via Google Colab CLI / cloud GPU
+for synthetic/curriculum data only, without changing local inference, human-data
+obligations or acceptance thresholds.
 
-**Proposed assessment (not policy):** Evaluate optional cloud-assisted training
-for larger local-scale QLoRA runs under an explicit owner policy decision, with
-at minimum:
+**Decision:**
 
-- Only synthetic/curriculum data may be uploaded; **human-authored held-out
-  prompts must never be uploaded** (and human-authored held-out evaluation data
-  stays local).
-- Local inference remains first-class; no hosted inference dependency is
-  introduced and deterministic stages still run without any model service.
-- Local-only training remains the default (D-17). Nothing changes unless the
-  owner explicitly approves a new decision superseding/amending D-17 and Q-19.
-- Large-model/full fine-tuning, 7B local training and training from scratch
-  remain prohibited; only LoRA/QLoRA remains eligible.
-- Deterministic core and human-data requirements are unchanged: A1 still needs
-  real human-authored held-out (150–300) and human-reviewed seeds (300–600);
-  D-09 thresholds are not weakened; synthetic, curriculum and independent
-  diagnostic data are not acceptance-eligible.
-- Any approval must record provider/platform, data classification and
-  exfiltration review, reproducible configs/logs, adapter provenance, cost and
-  artifact-retention rules, and update `environment-and-training-profile.md`.
+- **Allowed:** optional cloud-assisted **LoRA/QLoRA training** and
+  **synthetic-only evaluation sweeps** using Google Colab CLI (Linux/macOS;
+  Windows via WSL2 or a Linux runner) on cloud GPUs such as T4, L4, A100 or
+  H100, for **synthetic/curriculum datasets only**. Local-only training remains
+  the default/fallback and local inference remains first-class.
+- **Never upload:** human-authored held-out prompts, human-reviewed seeds,
+  private/user data, secrets or credentials. Human-authored held-out evaluation
+  stays local/controlled. Synthetic provenance must be enforced before upload
+  (manifest/generator provenance checks); assistant-authored independent
+  diagnostic sets are synthetic diagnostic data, not human data.
+- **Human-data requirements unchanged:** 300–600 human-reviewed seeds and
+  150–300 human-authored held-out prompts remain required; both are 0 today.
+  A1 remains blocked; never fabricate or relabel human data. Synthetic,
+  curriculum and assistant-authored independent diagnostic data are not
+  acceptance-eligible. D-09 thresholds are not weakened.
+- **Local inference and containment unchanged:** no hosted inference dependency
+  at request time; local inference remains first-class. The deterministic
+  core/stages remain fully offline and do not import ML libraries. Cloud compute
+  is for training and synthetic-only evaluation sweeps only; hosted inference at
+  runtime would require a separate owner decision.
+- **Adaptation and model scope:** LoRA/QLoRA only; no full fine-tuning and no
+  training from scratch. 7B+ training/inference requires a separate explicit
+  owner decision (not approved by this decision). The candidate family stays
+  consistent per D-21: `Qwen2.5-Instruct` 0.5B/1.5B/3B using the same
+  tokenizer, prompt template, target format, data split, evaluation harness and
+  LoRA/QLoRA recipe, with staged smoke then full bake-off and smallest-passing
+  selection.
+- **Provenance, safety, retention and cost:** pin dependencies and configs; use
+  hashed dataset bundles with manifest/hash verification; verify synthetic
+  provenance; download and verify adapters/results locally; never commit
+  weights/adapters/raw data; apply retention and session cleanup so cloud temp
+  data/caches/artifacts are deleted after verified download; record cost/session
+  duration and clean up sessions. Colab tooling is delivered:
+  `ml/training/colab_train.py`, `ml/training/colab/remote_train.py`,
+  `ml/training/colab/remote_bootstrap_template.py`,
+  `ml/training/colab/requirements-colab.txt`, runbook
+  `ml/training/COLAB_TRAINING.md` and `tests/training/test_colab_training.py`
+  (29 passed), with synthetic-only guard, deterministic bundle/hash
+  verification, `--dry-run` and real Colab lifecycle with session stop in
+  `finally`. Dry-runs succeeded for the real v1 smoke configs and the v2 0.5B
+  config (safety counts 15,587 train / 1,768 validation / 680 independent;
+  synthetic-only true; hashes verified). A real Colab CLI run has **not** been
+  executed yet: this Windows host has WSL disabled and the `colab` CLI is not
+  installed, so the cloud smoke/full bake-off waits on a WSL2/Linux/macOS runner.
+- **D-21 delivery status:** `p6-creative-v2` (17,355 synthetic records),
+  `p6-creative-independent-v1` (680 assistant-authored diagnostic prompts),
+  smoke/full Qwen2.5-Instruct configs, runbook/tooling, and a local 100-step
+  pipeline smoke on existing `p6-creative-v1` (3,959 records) are complete;
+  historical `p6-synthetic-v9` (3,647 records) and `p6-creative-v1` are
+  preserved. Full cloud bake-off (Qwen2.5-Instruct 0.5B/1.5B/3B on
+  `p6-creative-v2`) is pending a real Colab run; the local 100-step smoke is
+  pipeline/diagnostic only (underfit, not model-quality or A1 evidence).
 
-**Rationale:** Acknowledges the local hardware bottleneck and gives the owner a
-concrete, auditable decision point without silently changing the confirmed
-local-only policy.
+**Rationale:** Allows larger synthetic LoRA/QLoRA runs and fair multi-candidate
+comparisons on cloud GPUs when the local 4 GB VRAM envelope is the bottleneck,
+while keeping privacy/containment guarantees, human-data requirements, local
+inference and thresholds intact. Local-only remains a complete fallback.
 
-**Alternatives:** Keep local-only indefinitely (status quo; fallback ladder in
-D-17/environment profile); allow unrestricted cloud training (rejected as
-incompatible with data/privacy and containment goals).
+**Alternatives:**
+- Keep local-only indefinitely: remains the fallback, but insufficient for the
+  expanded creative corpus and consistent 0.5B/1.5B/3B bake-off.
+- Unrestricted cloud training or hosted inference at request time (rejected:
+  incompatible with data/privacy and containment goals; hosted runtime inference
+  is a separate decision).
+- Cloud training including human-authored/human-reviewed/private data (rejected:
+  never permitted; human evaluation stays local/controlled).
+- Full fine-tuning or training from scratch (rejected: LoRA/QLoRA only), or
+  7B+ runs without a separate explicit owner decision (rejected: outside the
+  confirmed envelope).
 
-**Impact:** No change today. If later approved, it would affect P6 training
-plans, `environment-and-training-profile.md`, P6 operations/privacy docs and
-possibly the training runbook; it would not change validation, DesignSpec/DSL/IR
-contracts or acceptance thresholds.
+**Impact:** Amends D-17 and Q-19; updates
+`environment-and-training-profile.md`, requirements, architecture, progress,
+future-plans and README; adds an optional cloud training/evaluation-sweep path
+for P6 with Colab tooling/runbook/configs delivered and dry-run verified. It does not change validation,
+DesignSpec/DSL/IR contracts, local inference, human-data budgets, A1/D-09 gates
+or the deterministic core.
+
+---
+
+### D-21 — Expanded creative synthetic dataset and consistent Qwen2.5-Instruct multi-candidate strategy
+
+**Status:** **Confirmed** (project owner **Aditya Wagh**, **2026-12-21**).
+Data/tooling/local-smoke delivery is complete: `p6-creative-v2`,
+`p6-creative-independent-v1`, Colab runbook/configs/tooling and a local
+100-step pipeline smoke on `p6-creative-v1` are delivered. The full
+Qwen2.5-Instruct cloud bake-off remains pending a real Colab CLI run (not yet
+executed: this Windows host has WSL disabled and the `colab` CLI is not
+installed); dry-runs succeeded. P6 remains in progress and A1 remains blocked
+on human data.
+
+**Problem:** The creative weaving layer was implemented and tested in commit
+`a53bf53` (existing creative layer tests pass; 838 tests at that time, with new
+dataset/tests expected to add more). Its synthetic dataset `p6-creative-v1`
+contains 3,959 synthetic records. That is small for broad creative coverage and
+risks underfitting or uneven category/held-out coverage, while mixing model
+families would confound size/quality comparisons. The original D-17 synthetic
+budget (2,500–5,000 prompts) was expanded under owner approval for the creative
+v2 corpus to reduce underfitting and improve coverage; human-reviewed (300–600)
+and human-authored held-out (150–300) budgets are unchanged.
+
+**Decision:**
+
+- **Expanded creative synthetic corpus (`p6-creative-v2`, delivered):** 17,355
+  synthetic records (expanded from the original D-17 synthetic budget of
+  2,500–5,000 under owner approval) generated and committed via manifest
+  `ml/data_generation/manifests/p6-creative-v2.manifest.json` (raw data under
+  gitignored `datasets/raw/p6-creative-v2/`). Counts: 15,587 train / 1,768
+  validation; 2,890 groups (2,599 train / 291 validation); 0 shared groups;
+  2,632 unique semantic specs; 12,099 creative records (69.71%) and 5,256 legacy
+  records; statuses 14,666 `ok` / 1,363 `clarify` / 1,326 `unsupported`;
+  validation covers all categories (minimum 27); `creative_unseen` 423 records
+  / 70 groups all in validation; 17,355 unique prompts; 4–8 phrasings per group
+  (mean 6.01), 8 prompt styles, 224 template families; all 20 motif
+  kind×effect combinations; 2,781 multi-motif records; 2,634 multi-panel
+  records; 1,074 self-contained `creative_update` records with
+  `previous_prompt`/`update_patch` covering all 29 patch keys; deterministic
+  `training_stream` of 4,868 records covering all 2,599 train groups; every
+  record has provenance `synthetic=True`, `ai_authored=True`,
+  `human_authored=False`, `human_reviewed=False`,
+  `acceptance_eligible_human_heldout=False`. Manifest file SHA-256
+  `2114375ffbfb4a216b823a6c867ee72639440a08f9088e4f236869dca0f68b6f`;
+  dataset hash `8d76df1a115a37bec33ca7992a22188aaa64a1f14032325a40c4894c18501567`;
+  split hashes train
+  `cc873060f379410a99d58f281ad3c39c310f8a2fc3a4a3dc36db1c402d03ede90`,
+  validation
+  `bb0cebe5a568b0f63a8287b208e9091cf653265b05f98aeec87f77cedf64ead5`.
+  Historical `p6-synthetic-v9` (3,647 records) and `p6-creative-v1` (3,959
+  synthetic records) are preserved and not overwritten.
+- **Independent creative diagnostic set (`p6-creative-independent-v1`,
+  delivered):** 680 assistant-authored diagnostic prompts from 170 disjoint
+  groups (4 dedicated template styles/76 template families, disjoint spec
+  universe; raw data under gitignored
+  `datasets/raw/p6-creative-independent-v1.jsonl`; committed manifest
+  `ml/data_generation/manifests/p6-creative-independent-v1.manifest.json`). All
+  19 creative categories are covered; all creative fields, all 20 motif
+  kind×effect combos, multi-motif/multi-panel, all 4 panel region patterns,
+  updates, clarify/conflict/unsupported and unseen combos; zero overlap with
+  v2 train+validation; statuses 608 `ok` / 44 `clarify` / 28 `unsupported`.
+  Diagnostic only, **not human acceptance-eligible**; never used for training
+  or threshold tuning. Manifest file SHA-256
+  `b006be586fe4b3454d9cab938ad817aae4f48373b7fbf47ffa78b0ba80e05177`;
+  `file_hash` `b71c68a04f6c95dea3d0b3b2fd9e5a1b962878f090bb683cc328ca7d51504213`;
+  `file_sha256` `730e5b159b315a6635b7ac4745027729380438201c91b8ba46acb286d18aa5bc`.
+- **Coverage, anti-hallucination, anti-overfit and underfitting requirements:**
+  broad/balanced category and field coverage with explicit held-out
+  combinations is delivered/documented in the manifests (all categories in
+  validation, `creative_unseen` held out entirely in validation, unique
+  prompts/group-disjoint splits, synthetic provenance flags); unsupported,
+  negative, conflict, ambiguous and creative limitation cases remain included
+  so unsupported acceptance stays a hard fail (D-09: unsupported
+  structure/parameter accepted as supported = 0); no tuning on the independent
+  diagnostic set; track train/validation/diagnostic curves and ablations to
+  detect overfitting and underfitting; expanded synthetic volume/coverage under
+  D-21 addresses underfitting rather than weakening gates.
+- **Consistent model ladder and configs (delivered):** `Qwen2.5-Instruct`
+  candidates **0.5B, 1.5B and 3B** with the same tokenizer, prompt template,
+  target/schema contract, data splits/training stream, evaluation harness,
+  seed (`20261221`) and LoRA/QLoRA recipe. Configs:
+  `ml/training/configs/p6-creative-qwen05b-lora-smoke-v1.json` and
+  `ml/training/configs/p6-creative-qwen15b-qlora-smoke-v1.json` (100 steps,
+  20 validation + 20 creative independent eval cases, synthetic
+  `p6-creative-v1`); `ml/training/configs/p6-creative-qwen05b-lora-v2.json`,
+  `ml/training/configs/p6-creative-qwen15b-qlora-v2.json` and
+  `ml/training/configs/p6-creative-qwen3b-qlora-v2.json` (max_steps 2000 / one
+  epoch, grad_accum 8, eval/save every 200, validation_limit 400,
+  independent_eval_limit 400, evaluation dataset
+  `p6-creative-independent-v1`; use the full 680 cases for the final winner).
+  `precision=auto` uses FP16 on Turing GPUs (GTX 1650 and Colab T4) and BF16
+  only on compute capability >=8. LoRA/QLoRA only; no full fine-tuning and no
+  training from scratch; 7B+ requires a separate explicit owner decision.
+  Local inference remains first-class; optional cloud-assisted training/eval
+  sweeps are allowed only as defined in D-20 for synthetic/curriculum data.
+- **Staged smoke then full bake-off (local smoke complete; cloud pending):**
+  local smoke on existing `p6-creative-v1` completed with
+  Qwen2.5-0.5B-Instruct FP16 LoRA (100 steps, GTX 1650): dtype float16, peak
+  VRAM 2.715 GB, 8.8M trainable params, train 667.8 s; validation loss step 25
+  0.9148 -> 50 0.5222 -> 75 0.3920 -> 100 0.3621; final train loss 0.0317;
+  selected best step 100. Diagnostic eval on a 30-case slice of
+  `p6-creative-v1` validation (7 creative, 1 update): schema 0.8571, exact
+  supported 0.3929, E2E 0.6071, deterministic emitter 1.0, unsupported
+  hallucinations 0/2, creative exact 0/7, creative field presence 0%, latency
+  mean 4.29 s / p95 8.66 s. This is clearly a 100-step pipeline smoke,
+  underfit/under-covered and **not** model-quality, D-09 or A1 evidence.
+  Dry-runs succeeded for the real v1 smoke configs and v2 0.5B config (safety
+  counts 15,587 / 1,768 / 680; synthetic-only true; hashes verified). A real
+  Colab CLI smoke and full v2 bake-off have **not** been executed: this Windows
+  host has WSL disabled and `colab` is not installed; they require a WSL2 or
+  Linux/macOS runner (run sequentially, one session at a time, stop in
+  `finally`). Every smoke/full run uses pinned dependencies/configs, hashed
+  dataset bundles, manifest/hash verification, synthetic provenance
+  enforcement, adapter/result download and retention/cost/session cleanup
+  (D-20). Local-only remains the default/fallback.
+- **Tooling, generator and tests (delivered):**
+  `ml/data_generation/generate_creative_v2.py` plus validator extensions
+  (`validate_dataset.py`) and `tests/language/test_language_creative_v2_dataset.py`
+  (5 tests); Colab tooling `ml/training/colab_train.py`,
+  `ml/training/colab/remote_train.py`,
+  `ml/training/colab/remote_bootstrap_template.py`,
+  `ml/training/colab/requirements-colab.txt`, runbook
+  `ml/training/COLAB_TRAINING.md`, and `tests/training/test_colab_training.py`
+  (29 passed); tests pass locally including v2 dataset, Colab tooling and the
+  creative layer. Historical `p6-synthetic-v9`/`p6-creative-v1` manifests and
+  evidence are preserved.
+- **Selection rule:** choose the **smallest** `Qwen2.5-Instruct` candidate that
+  passes the D-09 thresholds plus creative diagnostics with acceptable local
+  serving/latency on the documented reference hardware. Do not weaken D-09,
+  choose a larger model merely for leaderboard margin, or introduce
+  request-time hosted inference. If no candidate passes, improve data/recipe or
+  report the result honestly; human-data/A1 evidence remains required.
+- **Human data unchanged:** 300–600 human-reviewed seeds and 150–300
+  human-authored held-out prompts remain required; both are 0 today. Never
+  fabricate or relabel synthetic/curriculum/assistant-authored diagnostic data as
+  human data; human-authored held-out evaluation stays local/controlled and is
+  never uploaded. A1 remains blocked until real human data is evaluated.
+
+**Rationale:** The creative layer is implemented and tested, and the D-21
+delivery now provides a balanced 17,355-record synthetic creative corpus, a
+680-prompt independent assistant-authored diagnostic set, shared-recipe configs,
+Colab tooling/runbook and a verified local pipeline smoke. The remaining gap is
+the real cloud Qwen2.5-Instruct smoke/full bake-off (pending WSL2/Linux/macOS
+runner access), which will isolate scale effects and support smallest-passing
+selection with acceptable local serving/latency. Human evidence, local
+inference, containment and D-09 thresholds remain unchanged.
+
+**Alternatives:**
+- Keep only `p6-creative-v1` (rejected: limited coverage/underfitting risk for
+  creative diagnostics and bake-off).
+- Reuse `p6-synthetic-v9` or mix model families (rejected: p6-synthetic-v9 lacks
+  creative coverage; mixing families confounds comparison).
+- Jump directly to a 7B model or full fine-tune (rejected: separate owner
+  decision required for 7B+, full fine-tune/from-scratch prohibited).
+- Substitute human-authored or fabricated prompts for the human budgets
+  (rejected: A1 requires genuine human-authored held-out and human-reviewed
+  data; synthetic/assistant data are not acceptance-eligible).
+
+**Impact:** Updates D-08, D-17 and D-20 implementation details; affects P6
+creative dataset generation/manifests, training configs/runbook, evaluation
+reports and model card. Delivered artifacts: `p6-creative-v2` and
+`p6-creative-independent-v1` manifests (raw data gitignored), generator/validator
+extensions and tests, smoke/full configs under `ml/training/configs/p6-creative-*`,
+Colab tooling under `ml/training/colab/` plus `ml/training/colab_train.py`, and
+`ml/training/COLAB_TRAINING.md`; dry-runs succeeded and local 100-step smoke on
+`p6-creative-v1` completed (pipeline/diagnostic only, underfit, not quality
+evidence). Full Colab CLI smoke and full v2 0.5B/1.5B/3B bake-off remain pending
+this Windows host's WSL/`colab` CLI limitation; validation of the delivered
+artifacts covered manifest counts/hashes, leakage/group disjointness, synthetic
+provenance enforcement, dry-run bundle/hash verification and preservation of
+`p6-creative-v1`/`p6-synthetic-v9`. Tests pass locally including v2 dataset,
+Colab tooling and creative layer. D-09 thresholds, human data budgets (0/300–600
+reviewed, 0/150–300 held-out, A1 blocked), validation contracts and deterministic
+core remain unchanged.
 
 ---
 
 ## 3. Resolved questions
 
-All questions below were resolved by the project owner on 2026-12-15. They are
-kept for traceability; the resolution column is authoritative.
+All questions below were resolved by the project owner on 2026-12-15 (Q-19 was
+amended by D-20 on 2026-12-21). They are kept for traceability; the resolution
+column is authoritative.
 
 | ID | Question | Resolution |
 |---|---|---|
@@ -959,7 +1240,7 @@ kept for traceability; the resolution column is authoritative.
 | Q-16 | §14.4 PNG/SVG vs Appendix A Should? | D-16: §14.4 governs; PNG/SVG required; CSV/PDF optional. |
 | Q-17 | 2D draft editor or inspector? | D-12: inspect/view only in R1; editing post-R1. |
 | Q-18 | Is correction mandatory? | D-15: deferred with explicit owner waiver. |
-| Q-19 | Cloud/remote GPU training approved? | D-17: no; local-only for R1. D-20 is a Proposed assessment only and does not change this resolution. |
+| Q-19 | Cloud/remote GPU training approved? | D-17 as amended by D-20 (owner, 2026-12-21): optional cloud-assisted LoRA/QLoRA training and synthetic-only evaluation sweeps via Google Colab CLI/cloud GPU (Linux/macOS; Windows via WSL2 or Linux runner; T4/L4/A100/H100) are approved for synthetic/curriculum data only; never upload human-authored held-out prompts, human-reviewed seeds, private/user data or secrets. Local-only training remains the default/fallback; local inference remains first-class with no request-time hosted inference dependency; deterministic core stays offline; 7B+ requires a separate explicit owner decision; human data requirements/A1 and D-09 thresholds unchanged. |
 
 ## 4. Change procedure
 

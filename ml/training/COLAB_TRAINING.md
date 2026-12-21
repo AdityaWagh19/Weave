@@ -1,0 +1,312 @@
+# Synthetic-only Google Colab Training Runbook (P6)
+
+This runbook documents the optional cloud-assisted LoRA/QLoRA workflow for the
+WEAVE P6 DesignSpec extractor. It implements the owner-approved option to use
+Google Colab CLI / cloud GPUs for **synthetic/curriculum data only**. Local
+training (`ml/training/train_lora.py`) and local inference
+(`ml/inference/local_hf_adapter.py`) remain first-class; deterministic stages
+stay offline; D-09 thresholds and human-data/A1 acceptance gates are unchanged.
+LoRA/QLoRA only — no full fine-tune, no training from scratch, no 7B model
+(7B requires a separate owner decision).
+
+## Files
+
+| Path | Purpose |
+|---|---|
+| `ml/training/colab_train.py` | Host orchestrator (pure Python stdlib): config validation, hard synthetic-only data guard, deterministic bundle + SHA-256 manifest, `--dry-run`, real `colab` lifecycle, local provenance JSON. |
+| `ml/training/colab/remote_train.py` | Remote runner executed inside the extracted bundle on the Colab VM: manifest/hash verification, safety re-check, training, optional evaluation, artifact packaging. |
+| `ml/training/colab/remote_bootstrap_template.py` | Template for the generated per-run `remote_bootstrap.py` sent via `colab exec -f`; verifies bundle archive SHA-256 and extracts safely. |
+| `ml/training/colab/requirements-colab.txt` | Pinned Colab runtime packages (also bundled and hash-verified). |
+| `ml/training/configs/p6-creative-qwen05b-lora-smoke-v1.json` | Smoke/diagnostic FP16 LoRA on synthetic `p6-creative-v1`. |
+| `ml/training/configs/p6-creative-qwen15b-qlora-smoke-v1.json` | Smoke/diagnostic 4-bit NF4 QLoRA on synthetic `p6-creative-v1`. |
+| `ml/training/configs/p6-creative-qwen05b-lora-v2.json` | Full candidate bake-off, Qwen2.5-0.5B FP16 LoRA on synthetic `p6-creative-v2`. |
+| `ml/training/configs/p6-creative-qwen15b-qlora-v2.json` | Full candidate bake-off, Qwen2.5-1.5B 4-bit QLoRA on synthetic `p6-creative-v2`. |
+| `ml/training/configs/p6-creative-qwen3b-qlora-v2.json` | Full candidate bake-off, Qwen2.5-3B 4-bit QLoRA on synthetic `p6-creative-v2`. |
+| `tests/training/test_colab_training.py` | Stdlib/mock tests (no torch, colab CLI or network needed). |
+
+All candidate configs share one recipe (Qwen2.5-Instruct family, LoRA
+`r=16/alpha=32/dropout=0.05` on the seven Qwen projections, `lr=1e-4`, cosine
+schedule, seed `20261221`, deterministic data order, `seq_len=512`, gradient
+checkpointing, validation-loss early stopping patience 2, same evaluation limits
+and prompt template `p6-designspec-extract-1.5`). Only the model size and
+size-appropriate precision/quantization differ: 0.5B uses FP16 LoRA; 1.5B/3B
+use 4-bit NF4 QLoRA. 3B configs additionally require `cloud_compute: true` in
+`train_lora.py`.
+
+## Windows / WSL2 requirement
+
+The official `google-colab-cli` supports **Linux and macOS only**. On Windows:
+
+- `--validate-config` and `--dry-run` work directly on Windows; they do not
+  require the `colab` CLI or network.
+- Real cloud runs must be executed inside **WSL2** (Ubuntu, repo mounted at
+  e.g. `/mnt/d/weave`) or on Linux/macOS. Running a real command on native
+  Windows fails with a clear error before touching any session.
+
+```bash
+# Inside WSL2 / Linux / macOS (once)
+curl -LsSf https://astral.sh/uv/install.sh | sh   # if uv is not installed
+uv tool install google-colab-cli
+colab version
+# First `colab new`/`colab sessions` triggers one-time browser OAuth login.
+# Session metadata/tokens live in ~/.config/colab-cli; never copy them into the repo.
+colab sessions
+```
+
+From the repository root, `colab_train.py` is pure standard-library Python 3.11+;
+it does not need the ML virtualenv. Examples below use `python3` in
+WSL2/Linux/macOS and `.venv\Scripts\python.exe` for native Windows dry-runs.
+
+## Data-safety rules (hard guard, no human-data bypass)
+
+`colab_train.py` verifies each config and selected dataset file **before**
+building/uploading a bundle, and `remote_train.py` repeats the checks after
+extraction:
+
+1. **Synthetic/curriculum only.** Every record in train, validation and any
+   independent eval file must carry explicit synthetic/curriculum provenance
+   and must never have `human_authored: true` or `human_reviewed: true`
+   (including nested provenance fields). Records without clear synthetic
+   provenance are rejected.
+2. **Forbidden names.** Dataset manifest paths, dataset versions, selected file
+   paths, run/output names and config paths containing `human`, `heldout` /
+   `held-out`, `private`, `confidential` are refused. Human-authored,
+   human-reviewed, held-out or private data is never uploaded, including as an
+   independent evaluation set.
+3. **Manifest hash/count proof.** Selected train/validation files must live
+   under `datasets/raw/`, their dataset manifest must live under
+   `ml/data_generation/manifests/`, the manifest's canonical file hash must
+   match the actual JSONL content, record counts must match manifest counts,
+   `leakage_check.passed` must be true, and train/validation groups must be
+   disjoint. Independent eval files must match their manifest `file_sha256`
+   (raw bytes) and `file_hash` (canonical content) plus `counts.total`.
+4. **No path escape.** Config paths must stay inside the repository root.
+   `--allow-nonstandard-eval-path` is the only path override and applies only
+   to a **synthetic** independent eval file outside `datasets/raw/`; it never
+   relaxes record-level human flags or train/validation path rules.
+5. **Hash proof for upload.** The deterministic bundle tarball has a SHA-256
+   recorded locally (`bundle.tar.gz.sha256`, `bundle_manifest.json`). The
+   generated bootstrap checks the uploaded archive SHA-256 before extraction;
+   `remote_train.py` then verifies every file against the internal
+   `bundle_manifest.json` and re-runs the dataset guard. Extra/tampered files
+   abort the run.
+6. **No secrets in repo.** Never place OAuth tokens, credentials, `.env` files
+   or private/human prompts in configs, datasets or the bundle. The bundle only
+   contains selected synthetic datasets, manifests, config, pinned requirements
+   and minimal deterministic repo modules (`packages/{domain,dsl,compiler,language}`,
+   `train_lora.py`, `evaluate.py`, `local_hf_adapter.py`, Colab scripts).
+
+## Validate configs offline (Windows-friendly)
+
+```powershell
+.venv\Scripts\python.exe ml\training\colab_train.py `
+  --config ml\training\configs\p6-creative-qwen05b-lora-smoke-v1.json `
+  --validate-config
+```
+
+`--validate-config` validates schema/model family/quantization/LoRA flags/paths
+and outputs the shared recipe without requiring dataset files. It rejects old
+local-only configs (`cloud_compute` missing), 7B models, full fine-tunes,
+training from scratch, 0.5B quantization, and 1.5B/3B without NF4.
+
+## Smoke test on existing synthetic `p6-creative-v1`
+
+The raw `p6-creative-v1` dataset already exists locally; do **not** regenerate
+it just for this workflow (that could overwrite manifests). Smoke runs are
+labeled `smoke-diagnostic`, use 100 steps, 20 validation + 20 independent
+generation cases from the creative independent diagnostic set, and are **not**
+acceptance evidence.
+
+Dry-run (works on native Windows and ensures no `colab`/network call):
+
+```powershell
+.venv\Scripts\python.exe ml\training\colab_train.py `
+  --config ml\training\configs\p6-creative-qwen05b-lora-smoke-v1.json `
+  --dry-run
+.venv\Scripts\python.exe ml\training\colab_train.py `
+  --config ml\training\configs\p6-creative-qwen15b-qlora-smoke-v1.json `
+  --dry-run
+```
+
+The dry-run builds the deterministic bundle, checks the dataset manifest and
+safety guard, writes `ml/out/colab/<run_id>/bundle.tar.gz`,
+`bundle_manifest.json`, `remote_bootstrap.py` and `run_provenance.json`
+(`mode: dry_run`), and prints the exact commands. It also proves the bundle
+hash is reproducible.
+
+Real smoke run (WSL2 / Linux / macOS only), one session at a time:
+
+```bash
+python3 ml/training/colab_train.py \
+  --config ml/training/configs/p6-creative-qwen05b-lora-smoke-v1.json
+python3 ml/training/colab_train.py \
+  --config ml/training/configs/p6-creative-qwen15b-qlora-smoke-v1.json
+```
+
+Optional cloud overrides: `--gpu T4|L4|A100` (config default `T4`; `G4`/`H100`
+also accepted by the CLI), `--high-mem` (requires Colab Pro/Pro+ entitlement
+for supported accelerators), `--session-name NAME`. Debug only:
+`--keep-session` skips `colab stop` for inspection; default always stops the
+session in a `finally` block, including on failure.
+
+Example generated lifecycle commands:
+
+```text
+colab new -s weave-<run_id>-<bundle-hash8> --gpu T4
+colab install -s <session> torch==2.5.1 transformers==4.46.3 accelerate==1.1.1 peft==0.13.2 bitsandbytes==0.45.5 datasets==3.1.0 psutil==6.1.0 lark==1.3.1
+colab upload -s <session> <work>/bundle.tar.gz /content/weave_colab/<run_id>/bundle.tar.gz
+colab exec -s <session> -f <work>/remote_bootstrap.py
+colab download -s <session> /content/weave_colab/<run_id>/out/artifacts.tar.gz <work>/artifacts.tar.gz
+colab download -s <session> /content/weave_colab/<run_id>/out/remote_summary.json <work>/remote_summary.json
+colab download -s <session> /content/weave_colab/<run_id>/out/run.log <work>/run.log
+colab log -s <session> -o <work>/colab-session.md
+colab stop -s <session>
+```
+
+Note on CLI argument forwarding: the official `colab exec` signature is
+`colab exec [-s NAME] [-f FILE] [--output-image PATH]` and does **not** forward
+script arguments (`colab run SCRIPT [ARGS...]` does, but is ephemeral and does
+not fit our explicit upload/download/stop provenance flow). The orchestrator
+therefore generates a self-contained `remote_bootstrap.py` with the run-specific
+paths/hash embedded and invokes the documented no-argument `colab exec -f` form.
+If your CLI version differs, check `colab exec --help` and adapt clearly rather
+than relying on undocumented `--` forwarding.
+
+## Full `p6-creative-v2` candidate bake-off
+
+Once the other dataset work item has produced
+`datasets/raw/p6-creative-v2/{train,validation}.jsonl` and
+`ml/data_generation/manifests/p6-creative-v2.manifest.json` with matching hashes,
+validate and dry-run each candidate (dry-run needs the v2 files present):
+
+```bash
+python3 ml/training/colab_train.py \
+  --config ml/training/configs/p6-creative-qwen05b-lora-v2.json --validate-config
+python3 ml/training/colab_train.py \
+  --config ml/training/configs/p6-creative-qwen05b-lora-v2.json --dry-run
+python3 ml/training/colab_train.py \
+  --config ml/training/configs/p6-creative-qwen15b-qlora-v2.json --dry-run
+python3 ml/training/colab_train.py \
+  --config ml/training/configs/p6-creative-qwen3b-qlora-v2.json --dry-run
+```
+
+Real candidate runs (run sequentially, not in parallel, to respect Colab
+quota/session limits and keep provenance clean):
+
+```bash
+python3 ml/training/colab_train.py \
+  --config ml/training/configs/p6-creative-qwen05b-lora-v2.json
+python3 ml/training/colab_train.py \
+  --config ml/training/configs/p6-creative-qwen15b-qlora-v2.json
+python3 ml/training/colab_train.py \
+  --config ml/training/configs/p6-creative-qwen3b-qlora-v2.json
+```
+
+All three configs use the same seed/data order, up to 2000 steps/one epoch
+(covering the full 15,587-record train split with effective batch 8,
+`grad_accum=8`), validation-loss evaluation every 200 steps on a fixed
+deterministic 128-example validation subset, early stopping patience 2, and
+evaluation on up to 400 validation cases plus up to 400 cases from the 680-case
+creative independent diagnostic set (`p6-creative-independent-v1`; same
+harness/limits for every candidate; use the full 680 for the final winner).
+Older T4 sessions are usually the slowest; use `--gpu L4` or `--gpu A100` only
+if your Colab account has access and you accept the cost. If the v2 dataset
+changes, re-run all three candidates;
+never mix candidates trained on different dataset hashes.
+
+## Remote behavior, artifacts and provenance
+
+- Session name: deterministic `weave-<sanitized-run_id>-<bundle sha256[:8]>`.
+- Remote root: `/content/weave_colab/<run_id>/` (bundle, extracted tree,
+  `out/run.log`, `out/training_result.json`, `out/remote_summary.json`,
+  `out/artifacts.tar.gz`).
+- The trainer supports the existing config fields unchanged plus optional
+  `precision` (`auto` picks bf16 on GPUs that support it, otherwise fp16; T4
+  uses fp16 with GradScaler, L4/A100 use bf16 without scaler), `gradient_checkpointing`,
+  deterministic order, `seq_len`, `grad_accum`, `save_steps`, `eval_steps`,
+  `eval_max_examples`, `eval_batch_size`, `early_stopping_patience`, and
+  `max_epochs` cap. Old v9/v10 configs without these fields keep their original
+  fp16/local behavior.
+- Validation selection: at each `eval_steps` step validation loss is computed;
+  the best adapter is saved to `ml/out/<run_id>/best/`, periodic checkpoints to
+  `checkpoints/step-N/`, and the final adapter to `ml/out/<run_id>/`.
+  `training_result.json` records `selected_adapter`/`selected_adapter_dir`,
+  validation history, early-stop state and GPU/package metadata. Remote
+  evaluation uses the selected adapter (best if present, else final).
+- Artifact download: host verifies the downloaded `artifacts.tar.gz` SHA-256
+  against `remote_summary.json`, verifies bundle hash match, safely extracts
+  into `ml/out/<run_id>/` (adapter, `best/`, checkpoints, `training_result.json`,
+  `evaluation/validation.json`, `evaluation/independent_eval.json`, `run.log`),
+  and copies `training_result.json` to `ml/training/results/<run_id>.json`.
+  Raw prompts are not written into evaluation reports.
+- Local provenance: `ml/out/colab/<run_id>/run_provenance.json` records model,
+  config SHA-256, dataset version/hash/manifest hashes, safety summary, bundle
+  SHA-256/manifest SHA-256, remote paths, session/GPU/keep-session flags,
+  all commands with return codes, timestamps (real runs), downloaded artifact
+  hashes/extraction paths, and final status. Dry-run provenance omits
+  timestamps and is deterministic. Bundles tar entries use fixed mtime/uid/gid
+  and sorted paths so the same inputs produce the same archive SHA-256.
+
+## Cost, session limits, preemption and checkpoints
+
+- Run one training session at a time; Colab quotas and GPU availability vary
+  by account. Check usage/status with `colab sessions`, `colab status -s NAME`,
+  `colab usage` (if available in your CLI version). Always let the orchestrator
+  stop sessions; if it was interrupted, run `colab stop -s <session>`.
+- Free/preemptible sessions can disconnect mid-run. Periodic `save_steps`
+  checkpoints and `best/` adapters exist only inside the live session until the
+  bootstrap completes and packages `out/artifacts.tar.gz`. There is no automatic
+  cross-session resume (`resume_adapter` is intentionally rejected for cloud
+  configs); a preempted run must be restarted from the base model. Use
+  `--keep-session` only for debugging a live session, then stop it manually.
+- Early stopping (patience 2, min delta 0) limits wasted steps when validation
+  loss plateaus. Keep full runs within a single session; 3B QLoRA on T4 is the
+  slowest/most memory-constrained candidate and may take substantially longer
+  than 0.5B/1.5B. Prefer L4/A100 only when budget/entitlement allow.
+- Cleanup: stop sessions, optionally delete remote `/content/weave_colab/<run>`
+  (`colab ssh`/kernel command) or let the stopped VM disappear. Locally retain
+  small provenance/manifest/result JSON for audit; large bundles, adapters and
+  checkpoints under `ml/out/` are gitignored and can be archived/deleted per
+  retention policy. Never commit model weights, raw datasets, Colab tokens or
+  human data.
+
+## Local evaluation after download
+
+The host extracts the selected adapter. Use the frozen evaluation harness:
+
+```powershell
+# 0.5B candidate example (local workstation)
+.venv\Scripts\python.exe ml\evaluation\evaluate.py `
+  --adapter local-hf --model Qwen/Qwen2.5-0.5B-Instruct `
+  --adapter-path ml\out\p6-creative-qwen05b-lora-v2 `
+  --dataset datasets\raw\p6-creative-v2\validation.jsonl `
+  --output ml\evaluation\results\p6-creative-qwen05b-lora-v2-validation.json
+```
+
+If `training_result.json` selected `best`, use `--adapter-path ml/out/<run_id>/best`.
+For 1.5B/3B QLoRA adapters, add `--load-in-4bit` on a GPU machine with enough
+VRAM (local 4 GB VRAM/8 GB RAM cannot reliably serve 3B). On the local
+workstation, 0.5B FP16 evaluation remains the reference latency/serving target.
+You can also evaluate synthetic validation/independent splits on the cloud
+with the same harness; remote runs already do so with the configured limits.
+Synthetic/assistant-authored results are diagnostic only:
+`acceptance_eligible_human_heldout=false`; they cannot satisfy the D-09/A1
+human-authored held-out acceptance gate, and human data must never be uploaded
+through this workflow.
+
+## Selection rule
+
+1. Compare only candidates trained on the same dataset version/hash and
+   evaluated with the same frozen harness, prompt template and splits.
+2. Require the frozen D-09 diagnostic gates (schema validity, exact match,
+   unsupported hallucinations = 0, clarification precision, end-to-end compile,
+   deterministic emitter) plus creative diagnostics (creative field exact match,
+   motif-kind accuracy, panel references, creative clarify/unsupported handling,
+   update refinement) on the diagnostic sets.
+3. Apply the local-serving constraint: latency/memory must fit the reference
+   local hardware (0.5B p95 latency <= 8 s target; 1.5B <= 15 s if locally
+   serviceable; 3B is cloud-trained and must still be shown locally serviceable
+   or explicitly accepted by the owner for serving constraints).
+4. Select the **smallest** candidate meeting the gates and constraints; do not
+   relax thresholds or relabel synthetic data as human evidence. Any 7B run
+   requires a separate owner decision and is not supported by these configs.

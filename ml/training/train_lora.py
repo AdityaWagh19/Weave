@@ -1,10 +1,12 @@
-"""Reproducible local-only LoRA training for the P6 DesignSpec extractor (T6.5).
+"""Reproducible LoRA/QLoRA training for the P6 DesignSpec extractor (T6.5).
 
-Runs only on the local workstation under the D-17 envelope (Qwen2.5-0.5B-Instruct,
-FP16 base, FP32 LoRA adapter, gradient checkpointing, batch 1). No cloud/remote
-compute, no full fine-tune, no 7B model.
+Defaults preserve the local D-17 envelope (Qwen2.5-0.5B-Instruct, FP16 base,
+FP32 LoRA adapter, batch 1). The optional synthetic-only Google Colab workflow
+(`ml/training/colab_train.py`) may run LoRA/QLoRA candidates on cloud GPUs for
+synthetic/curriculum data only; full fine-tuning, training from scratch, 7B
+models and human-authored/human-reviewed/private data are never supported here.
 
-Usage:
+Usage (local):
     ml/.venv/Scripts/python.exe ml/training/train_lora.py \
       --config ml/training/configs/p6-qwen05b-lora-v1.json
 """
@@ -110,6 +112,93 @@ def _save_adapter(model: Any, path: Path) -> None:
     model.save_pretrained(path)
 
 
+CLOUD_MODELS = {
+    "Qwen/Qwen2.5-0.5B-Instruct",
+    "Qwen/Qwen2.5-1.5B-Instruct",
+    "Qwen/Qwen2.5-3B-Instruct",
+}
+ALLOWED_TRAINING_MODELS = CLOUD_MODELS | {"HuggingFaceTB/SmolLM2-1.7B-Instruct"}
+
+
+def validate_training_config(config: dict[str, Any]) -> dict[str, Any]:
+    """Policy validation shared by local and synthetic-only cloud training.
+
+    Pure stdlib so tests and the Colab orchestrator can validate configs without
+    importing torch/transformers.
+    """
+    model_name = str(config.get("model", ""))
+    if model_name not in ALLOWED_TRAINING_MODELS:
+        if "7B" in model_name.upper():
+            raise SystemExit(
+                f"model {model_name!r} is not approved; 7B requires a separate owner decision"
+            )
+        raise SystemExit(f"model {model_name!r} is outside the confirmed D-08 candidates")
+    quantization = config.get("quantization")
+    if model_name == "Qwen/Qwen2.5-0.5B-Instruct":
+        if quantization not in (None, "none"):
+            raise SystemExit("0.5B local candidate must use FP16 LoRA, not quantization")
+    elif quantization != "nf4":
+        raise SystemExit("1.5B/1.7B/3B candidates require NF4 QLoRA")
+    if model_name == "Qwen/Qwen2.5-3B-Instruct" and not bool(
+        config.get("cloud_compute", False)
+    ):
+        raise SystemExit("Qwen2.5-3B-Instruct requires cloud_compute=true (Colab workflow)")
+    if config.get("full_finetune") or config.get("train_from_scratch"):
+        raise SystemExit("full fine-tune / training from scratch is prohibited by D-17")
+    precision = str(config.get("precision", config.get("dtype", "float16"))).lower()
+    if precision not in {"auto", "float16", "fp16", "bfloat16", "bf16"}:
+        raise SystemExit(f"unsupported precision {precision!r}")
+    return {
+        "model": model_name,
+        "quantization": quantization,
+        "precision": precision,
+    }
+
+
+def _select_validation_rows(
+    rows: list[dict[str, Any]], limit: int, seed: int
+) -> list[dict[str, Any]]:
+    if limit <= 0 or limit >= len(rows):
+        return list(rows)
+    indices = list(range(len(rows)))
+    random.Random(seed ^ 0x5A5A5A5A).shuffle(indices)
+    selected = sorted(indices[:limit])
+    return [rows[index] for index in selected]
+
+
+def _validation_loss(
+    model: Any,
+    tokenizer: Any,
+    encoded: list[tuple[list[int], list[int]]],
+    *,
+    device: str,
+    compute_dtype: Any,
+    batch_size: int,
+) -> float:
+    import torch
+
+    if not encoded:
+        raise ValueError("validation evaluation requires at least one example")
+    model.eval()
+    total_loss = 0.0
+    total_supervised = 0
+    with torch.no_grad():
+        for start in range(0, len(encoded), batch_size):
+            batch_examples = encoded[start : start + batch_size]
+            batch = _collate(batch_examples, tokenizer.pad_token_id)
+            batch = {key: value.to(device) for key, value in batch.items()}
+            with torch.autocast(device_type="cuda", dtype=compute_dtype):
+                output = model(**batch)
+                loss = output.loss
+            supervised = int((batch["labels"] != -100).sum().item())
+            total_loss += float(loss.item()) * supervised
+            total_supervised += supervised
+    model.train()
+    if total_supervised <= 0:
+        raise ValueError("validation examples have no supervised labels")
+    return total_loss / total_supervised
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
@@ -123,19 +212,10 @@ def main() -> int:
         config["max_steps"] = args.max_steps
     if args.output_dir is not None:
         config["output_dir"] = str(args.output_dir)
-    model_name = str(config["model"])
-    allowed_models = {
-        "Qwen/Qwen2.5-0.5B-Instruct",
-        "Qwen/Qwen2.5-1.5B-Instruct",
-        "HuggingFaceTB/SmolLM2-1.7B-Instruct",
-    }
-    if model_name not in allowed_models:
-        raise SystemExit(f"model {model_name!r} is outside the confirmed D-08 candidates")
-    quantization = config.get("quantization")
-    if model_name != "Qwen/Qwen2.5-0.5B-Instruct" and quantization != "nf4":
-        raise SystemExit("1.5B/1.7B local candidates require NF4 QLoRA")
-    if config.get("full_finetune") or config.get("train_from_scratch"):
-        raise SystemExit("full fine-tune / training from scratch is prohibited by D-17")
+    policy = validate_training_config(config)
+    model_name = policy["model"]
+    quantization = policy["quantization"]
+    precision = policy["precision"]
 
     train_path = Path(config["train_data"])
     if not train_path.is_absolute():
@@ -198,11 +278,33 @@ def main() -> int:
     torch.cuda.empty_cache()
     torch.cuda.reset_peak_memory_stats()
 
+    def _bf16_supported() -> bool:
+        try:
+            major, _minor = torch.cuda.get_device_capability()
+        except Exception:
+            return False
+        return major >= 8 and bool(torch.cuda.is_bf16_supported())
+
+    if precision == "auto":
+        compute_dtype = (
+            torch.bfloat16 if _bf16_supported() else torch.float16
+        )
+    elif precision in ("bfloat16", "bf16"):
+        if not _bf16_supported():
+            raise SystemExit("bf16 precision requested but this GPU does not support bfloat16")
+        compute_dtype = torch.bfloat16
+    else:
+        compute_dtype = torch.float16
+    dtype_name = "bfloat16" if compute_dtype == torch.bfloat16 else "float16"
+    use_scaler = compute_dtype == torch.float16
     use_4bit = quantization == "nf4"
+    local_files_only = bool(config.get("local_files_only", True))
+    model_revision = str(config.get("model_revision") or "main")
     load_start = time.perf_counter()
     tokenizer = AutoTokenizer.from_pretrained(
         model_name,
-        local_files_only=bool(config.get("local_files_only", True)),
+        revision=model_revision,
+        local_files_only=local_files_only,
     )
     if tokenizer.pad_token_id is None:
         tokenizer.pad_token_id = tokenizer.eos_token_id
@@ -213,16 +315,17 @@ def main() -> int:
         quantization_config = BitsAndBytesConfig(
             load_in_4bit=True,
             bnb_4bit_quant_type="nf4",
-            bnb_4bit_compute_dtype=torch.float16,
+            bnb_4bit_compute_dtype=compute_dtype,
             bnb_4bit_use_double_quant=True,
         )
     model = AutoModelForCausalLM.from_pretrained(
         model_name,
-        torch_dtype=torch.float16,
+        revision=model_revision,
+        torch_dtype=compute_dtype,
         device_map=device,
         low_cpu_mem_usage=True,
         quantization_config=quantization_config,
-        local_files_only=bool(config.get("local_files_only", True)),
+        local_files_only=local_files_only,
     )
     if use_4bit:
         from peft import prepare_model_for_kbit_training
@@ -269,14 +372,49 @@ def main() -> int:
     if any(not any(label != -100 for label in labels) for _, labels in encoded):
         raise SystemExit("an example has no supervised labels; increase seq_len")
 
-    max_steps = int(config["max_steps"])
     grad_accum = int(config.get("grad_accum", 4))
+    if grad_accum < 1:
+        raise SystemExit("grad_accum must be >= 1")
+    max_steps_config = config.get("max_steps")
+    max_epochs = int(config.get("max_epochs", 0) or 0)
+    steps_per_epoch = max(1, math.ceil(len(train_rows) / grad_accum))
+    if max_steps_config is None:
+        if max_epochs <= 0:
+            raise SystemExit("config must specify max_steps or max_epochs")
+        max_steps = steps_per_epoch * max_epochs
+    else:
+        max_steps = int(max_steps_config)
+        if max_steps <= 0:
+            raise SystemExit("max_steps must be positive")
+        if max_epochs > 0:
+            max_steps = min(max_steps, steps_per_epoch * max_epochs)
     lr = float(config.get("lr", 2e-4))
     weight_decay = float(config.get("weight_decay", 0.01))
     warmup_steps = max(1, int(config.get("warmup_steps", max(1, int(0.05 * max_steps)))))
     save_steps = sorted(
-        {int(step) for step in config.get("save_steps", []) if int(step) <= max_steps}
+        {
+            int(step)
+            for step in config.get("save_steps", [])
+            if 0 < int(step) <= max_steps
+        }
     )
+    eval_steps = sorted(
+        {
+            int(step)
+            for step in config.get("eval_steps", [])
+            if 0 < int(step) <= max_steps
+        }
+    )
+    eval_max_examples = int(config.get("eval_max_examples", 0) or 0)
+    eval_batch_size = max(1, int(config.get("eval_batch_size", 1)))
+    early_stopping_patience = int(config.get("early_stopping_patience", 0) or 0)
+    early_stopping_min_delta = float(config.get("early_stopping_min_delta", 0.0))
+    encoded_validation: list[tuple[list[int], list[int]]] = []
+    if eval_steps:
+        eval_rows = _select_validation_rows(validation_rows, eval_max_examples, seed)
+        encoded_validation = [
+            _encode_example(tokenizer, row, seq_len) for row in eval_rows
+        ]
 
     optimizer = torch.optim.AdamW(
         [parameter for parameter in model.parameters() if parameter.requires_grad],
@@ -292,7 +430,7 @@ def main() -> int:
         return 0.5 * (1.0 + math.cos(math.pi * progress))
 
     schedule = torch.optim.lr_scheduler.LambdaLR(optimizer, lr_lambda)
-    scaler = torch.cuda.amp.GradScaler(enabled=True)
+    scaler = torch.cuda.amp.GradScaler(enabled=use_scaler)
     model.train()
 
     rng = random.Random(seed)
@@ -304,6 +442,13 @@ def main() -> int:
     non_finite_steps = 0
     history: list[dict[str, object]] = []
     checkpoints: list[dict[str, object]] = []
+    validation_history: list[dict[str, object]] = []
+    best_val_loss: float | None = None
+    best_step: int | None = None
+    best_adapter_dir: str | None = None
+    evals_without_improvement = 0
+    stopped_early = False
+    steps_completed = 0
     train_start = time.perf_counter()
     for optimizer_step in range(1, max_steps + 1):
         optimizer.zero_grad(set_to_none=True)
@@ -319,7 +464,7 @@ def main() -> int:
             input_ids, labels = encoded[row_index]
             batch = _collate([(input_ids, labels)], tokenizer.pad_token_id)
             batch = {key: value.to(device) for key, value in batch.items()}
-            with torch.autocast(device_type="cuda", dtype=torch.float16):
+            with torch.autocast(device_type="cuda", dtype=compute_dtype):
                 output = model(**batch)
                 loss = output.loss / grad_accum
             scaler.scale(loss).backward()
@@ -354,6 +499,7 @@ def main() -> int:
             }
             history.append(entry)
             print(json.dumps(entry), flush=True)
+        steps_completed = optimizer_step
         if optimizer_step in save_steps:
             checkpoint_dir = output_dir / "checkpoints" / f"step-{optimizer_step}"
             _save_adapter(model, checkpoint_dir)
@@ -365,11 +511,74 @@ def main() -> int:
                 }
             )
             print(json.dumps({"checkpoint": checkpoints[-1]}), flush=True)
+        if optimizer_step in eval_steps:
+            val_loss = _validation_loss(
+                model,
+                tokenizer,
+                encoded_validation,
+                device=device,
+                compute_dtype=compute_dtype,
+                batch_size=eval_batch_size,
+            )
+            validation_history.append(
+                {
+                    "step": optimizer_step,
+                    "val_loss": round(val_loss, 6),
+                    "elapsed_s": round(time.perf_counter() - train_start, 2),
+                }
+            )
+            print(json.dumps({"validation": validation_history[-1]}), flush=True)
+            improved = best_val_loss is None or (
+                val_loss < best_val_loss - early_stopping_min_delta
+            )
+            if improved:
+                best_val_loss = val_loss
+                best_step = optimizer_step
+                evals_without_improvement = 0
+                best_dir = output_dir / "best"
+                _save_adapter(model, best_dir)
+                best_adapter_dir = str(best_dir.relative_to(REPO_ROOT))
+                print(
+                    json.dumps(
+                        {
+                            "best_checkpoint": {
+                                "step": best_step,
+                                "val_loss": round(best_val_loss, 6),
+                                "adapter_dir": best_adapter_dir,
+                            }
+                        }
+                    ),
+                    flush=True,
+                )
+            else:
+                evals_without_improvement += 1
+            if (
+                early_stopping_patience > 0
+                and evals_without_improvement >= early_stopping_patience
+                and optimizer_step < max_steps
+            ):
+                stopped_early = True
+                print(
+                    json.dumps(
+                        {
+                            "early_stop": {
+                                "step": optimizer_step,
+                                "patience": early_stopping_patience,
+                                "best_step": best_step,
+                            }
+                        }
+                    ),
+                    flush=True,
+                )
+                break
 
     train_seconds = time.perf_counter() - train_start
     peak_vram = torch.cuda.max_memory_allocated() / 1e9
     reserved_vram = torch.cuda.max_memory_reserved() / 1e9
     _save_adapter(model, output_dir)
+    adapter_dir_rel = str(output_dir.relative_to(REPO_ROOT))
+    selected_adapter = "best" if best_adapter_dir else "final"
+    selected_adapter_dir = best_adapter_dir or adapter_dir_rel
     adapter_bytes = sum(
         path.stat().st_size for path in output_dir.rglob("*") if path.is_file()
     )
@@ -402,17 +611,31 @@ def main() -> int:
         "torch": torch.__version__,
         "transformers": __import__("transformers").__version__,
         "peft": __import__("peft").__version__,
-        "dtype": "float16",
+        "dtype": dtype_name,
+        "requested_precision": precision,
         "quantization": quantization,
         "adapter_dtype": "float32",
         "full_finetune": False,
         "train_from_scratch": False,
-        "cloud_compute": False,
+        "cloud_compute": bool(config.get("cloud_compute", False)),
         "lora": dict(lora_cfg),
         "resume_adapter": config.get("resume_adapter"),
         "gradient_checkpointing": bool(config.get("gradient_checkpointing", True)),
-        "grad_scaler": True,
+        "grad_scaler": use_scaler,
         "max_steps": max_steps,
+        "steps_completed": steps_completed,
+        "max_epochs": max_epochs or None,
+        "steps_per_epoch": steps_per_epoch,
+        "stopped_early": stopped_early,
+        "early_stopping_patience": early_stopping_patience,
+        "eval_steps": eval_steps,
+        "validation_eval_examples": len(encoded_validation),
+        "validation_history": validation_history,
+        "best_val_loss": round(best_val_loss, 6) if best_val_loss is not None else None,
+        "best_step": best_step,
+        "best_adapter_dir": best_adapter_dir,
+        "selected_adapter": selected_adapter,
+        "selected_adapter_dir": selected_adapter_dir,
         "grad_accum": grad_accum,
         "effective_batch_examples": grad_accum,
         "seq_len": seq_len,
@@ -428,7 +651,7 @@ def main() -> int:
         "examples_seen": micro,
         "tokens_seen": tokens_seen,
         "train_seconds": round(train_seconds, 2),
-        "steps_per_s": round(max_steps / train_seconds, 4),
+        "steps_per_s": round(max(1, steps_completed) / train_seconds, 4),
         "tokens_per_s": round(tokens_seen / train_seconds, 2),
         "peak_vram_gb": round(peak_vram, 3),
         "reserved_vram_gb": round(reserved_vram, 3),
@@ -441,7 +664,7 @@ def main() -> int:
         ),
         "final_loss": history[-1]["loss"] if history else None,
         "load_seconds": round(load_seconds, 2),
-        "adapter_dir": str(output_dir.relative_to(REPO_ROOT)),
+        "adapter_dir": adapter_dir_rel,
         "adapter_bytes": adapter_bytes,
         "checkpoints": checkpoints,
         "history": history,

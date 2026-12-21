@@ -15,7 +15,7 @@ software foundation.
 |---|---|---|
 | Executable software conventions | Row/column orientation, `1=warp-over`, canonical JSON/hash rules, diagnostic codes, artifact envelope | No; backend/compiler owners sign off. |
 | Textile formulas and reference matrices | D-11 structure constructions, float counting, draft equivalence, seam behavior | Yes. |
-| Product decisions | Frozen structure list, local-only training, thresholds | No; owner confirmed in `decisions.md`. |
+| Product decisions | Frozen structure list, training policy, thresholds | No; owner confirmed in `decisions.md` (D-17 as amended by D-20/D-21; D-09 unchanged). |
 
 ## 2. Claims to sign off
 

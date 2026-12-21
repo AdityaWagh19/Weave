@@ -60,7 +60,18 @@ never execute, mutate canonical artifacts or bypass validation. Tests live in
   redact secrets/credentials and do not persist raw prompts or model output.
 - Raw datasets, adapters, checkpoints and local caches stay under ignored paths
   (`datasets/raw/`, `ml/out/`, `models/`, `adapters/`) on the project-controlled
-  machine (D-17/Q-19). No cloud upload or third-party compute is used.
+  machine (D-17 local-first default/fallback). Optional cloud-assisted
+  LoRA/QLoRA training and synthetic-only evaluation sweeps are allowed under
+  D-20 (2026-12-21) for synthetic/curriculum data only: never upload
+  human-authored held-out prompts, human-reviewed seeds, private/user data or
+  secrets; enforce synthetic provenance, hashed dataset bundles and
+  manifest/hash verification; download/verify adapters/results locally and clean
+  up remote temp data/caches/sessions. Human-authored held-out evaluation stays
+  local/controlled. Colab tooling/runbook/configs are delivered with a hard
+  synthetic-only guard, deterministic bundle/hash verification, dry-run and
+  session stop in `finally`; dry-runs succeeded for the v1 smoke configs and v2
+  0.5B config. A real Colab CLI run is pending (Windows host: WSL disabled,
+  `colab` CLI absent), so no cloud adapter/results exist yet.
 - P8 durable storage should retain only the provenance records, diagnostics and
   hashes needed for audit; raw prompts/model runs retention is opt-in and local.
 
@@ -78,4 +89,7 @@ manual file-based path. Failed model calls never corrupt an existing design.
 The synchronous `LanguageGateway` limiter/concurrency options are ready to wrap
 the P8 API endpoints. P8 owns request-body limits, auth/single-user baseline,
 durable model-run persistence and endpoint-level rate-limit middleware; no
-hosted inference API is used in R1 (D-17).
+hosted inference API is used in R1 or at request time (D-17/D-20: local
+inference remains first-class; no hosted inference dependency; cloud compute is
+training/synthetic-only evaluation sweeps only; hosted runtime inference would
+require a separate owner decision).

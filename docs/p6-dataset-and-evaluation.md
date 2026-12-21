@@ -2,16 +2,24 @@
 
 Status: **In progress — local implementation, grouped dataset pipeline, local-only
 0.5B LoRA training and frozen evaluation harness complete; diagnostic D-09 gates
-pass on the assistant-authored independent diagnostic set; A1 is not passed
+pass on the assistant-authored independent diagnostic v1 set; A1 is not passed
 because human-authored held-out prompts (0/150–300) and human-reviewed seeds
-(0/300–600) are absent.** Thresholds are **not** lowered and synthetic/diagnostic
-evidence is never relabelled as human-authored. See
+(0/300–600) are absent.** D-20 (2026-12-21) approves optional cloud-assisted
+synthetic/curriculum training under guardrails (never human data/secrets; local
+inference first-class); its Colab tooling/runbook/configs are delivered and
+dry-run verified, while the real Colab CLI run is pending (Windows host: WSL
+disabled, `colab` CLI absent). D-21 delivered `p6-creative-v2` (17,355 synthetic
+records), `p6-creative-independent-v1` (680 assistant-authored diagnostic
+prompts), Colab tooling/configs and a local 100-step pipeline smoke; the full
+Qwen2.5-Instruct 0.5B/1.5B/3B cloud bake-off remains pending. Thresholds are
+**not** lowered and synthetic/diagnostic evidence is never relabelled as
+human-authored. See
 [`p6-language-gateway.md`](p6-language-gateway.md) for the DesignSpec/emitter/
 gateway contract, [`p6-operations-privacy.md`](p6-operations-privacy.md) for
 containment/privacy and [`p6-model-card.md`](p6-model-card.md) for the adapter
 card.
 
-Last updated: 2026-12-20.
+Last updated: 2026-12-21.
 
 ## 1. Dataset pipeline (T6.3)
 
@@ -51,6 +59,17 @@ Implementation:
   not human-authored**, for error analysis only. The manifest records both the
   pipeline canonical content hash (`file_hash`) and the raw UTF-8 file digest
   (`file_sha256`).
+- `ml/data_generation/generate_creative_v2.py` — additive deterministic generator
+  version `10.0.0` (seed `20261221`) for the expanded creative dataset
+  `p6-creative-v2` and independent assistant-authored creative diagnostic set
+  `p6-creative-independent-v1`; historical `generate_dataset.py`,
+  `p6-synthetic-v9` and `p6-creative-v1` manifests/outputs remain unchanged.
+  `validate_dataset.py` retains legacy v1 behavior and adds v2 record,
+  independent disjointness and manifest validation (`--v2`,
+  `--independent-dataset`, `--manifest`, `--manifest-output-dir`,
+  `--require-manifest-files`, `--expected-dataset-version`).
+  `tests/language/test_language_creative_v2_dataset.py` covers generation,
+  manifest hashes, leakage/disjointness and provenance (5 tests pass).
 
 Raw datasets live under ignored `datasets/raw/`; manifests are committed:
 
@@ -58,6 +77,8 @@ Raw datasets live under ignored `datasets/raw/`; manifests are committed:
 |---|---|---|---|---|---|
 | Synthetic train/validation | `p6-synthetic-v9` | **3,647** (target 2,500–5,000; compact training stream 1,060 covering every train group) | train 3,196 / validation 451; 265 groups (230 train / 35 validation); zero shared groups; group-hash split | all 6 R1 families + all variants; 3,120 `ok`, 214 `clarify`, 313 `unsupported`; single/combo yarn material/colour/density, individual/combo constraints, dimensions, unsupported terms/variants/steps, conflicts, all classes; up to 16 prompt templates per case | manifest `ml/data_generation/manifests/p6-synthetic-v9.manifest.json`; dataset hash `7c3354eff4f2a029d7a5e6f0c70812ab50aefbb8d7b0b851322a8f472631b80d`; split hashes train `4fdddc500e0efaa9df608ae04d69f21138b747981c6025470366f9b984baf71f` / validation `4cb274be139c6209bc87024bb9d276b565e3a94dbc8f7727c1029485a1954938`; compact stream hash `01ec1099fb770a8992097c5cd72f91b1a6da9caa2fec44cd32b2d07a85865d5e` |
 | Independent diagnostic eval | `p6-independent-eval-v1` | 129 (not human-authored) | single held-out diagnostic split | 80 `ok`, 24 `clarify`, 25 `unsupported` across all families + conflicts | manifest `ml/data_generation/manifests/p6-independent-eval-v1.manifest.json`; canonical file hash `d0c7e68f54056e21405bdaf74df3433202f3888e9e74876ef9b9f60f15c015e6`; raw file SHA-256 `a0df8c644351b1bd62cf6deef39b14a6f3b6065198f1dc826255b97cb4ed4629`; prompt hashes `c22eb70b...10b3c` |
+| Creative synthetic train/validation (D-21) | `p6-creative-v2` | **17,355** (15,587 train / 1,768 validation) | 2,890 groups (2,599 train / 291 validation), 0 shared groups, 2,632 unique semantic specs; 12,099 creative records (69.71%) + 5,256 legacy; statuses 14,666 `ok` / 1,363 `clarify` / 1,326 `unsupported`; 17,355 unique prompts; 4–8 phrasings/group (mean 6.01), 8 prompt styles, 224 template families; `training_stream` 4,868 records covering all 2,599 train groups; all provenance `synthetic=true`, `ai_authored=true`, `human_authored=false`, `human_reviewed=false`, `acceptance_eligible_human_heldout=false` | all 6 R1 families/variants + all creative fields; all 20 motif kind×effect combos; 2,781 multi-motif and 2,634 multi-panel records; 1,074 self-contained `creative_update` records with `previous_prompt`/`update_patch` covering all 29 patch keys; validation covers all categories (min 27); `creative_unseen` 423 records/70 groups all validation; grouped splits with zero shared groups | manifest `ml/data_generation/manifests/p6-creative-v2.manifest.json` (file SHA-256 `2114375ffbfb4a216b823a6c867ee72639440a08f9088e4f236869dca0f68b6f`); dataset hash `8d76df1a115a37bec33ca7992a22188aaa64a1f14032325a40c4894c18501567`; split hashes train `cc873060f379410a99d58f281ad3c39c310f8a2fc3a4a3dc36db1c402d03ede90` / validation `bb0cebe5a568b0f63a8287b208e9091cf653265b05f98aeec87f77cedf64ead5`; raw gitignored `datasets/raw/p6-creative-v2/` |
+| Independent creative diagnostic (D-21; assistant-authored, not human) | `p6-creative-independent-v1` | 680 (170 disjoint groups) | 4 dedicated template styles / 76 template families; disjoint spec universe; zero overlap with v2 train+validation; statuses 608 `ok` / 44 `clarify` / 28 `unsupported`; diagnostic only, not acceptance-eligible | all 19 creative categories; all creative fields; all 20 motif kind×effect combos; multi-motif/multi-panel; all 4 panel region patterns; updates, clarify/conflict/unsupported and unseen combos | manifest `ml/data_generation/manifests/p6-creative-independent-v1.manifest.json` (file SHA-256 `b006be586fe4b3454d9cab938ad817aae4f48373b7fbf47ffa78b0ba80e05177`); `file_hash` `b71c68a04f6c95dea3d0b3b2fd9e5a1b962878f090bb683cc328ca7d51504213`; `file_sha256` `730e5b159b315a6635b7ac4745027729380438201c91b8ba46acb286d18aa5bc`; raw gitignored `datasets/raw/p6-creative-independent-v1.jsonl` |
 | Human-reviewed seeds (300–600) / human-authored held-out (150–300) | — | **0 supplied** | — | required by D-17; cannot be fabricated | pending owner/domain reviewer; 300-prompt review worksheet ready under ignored `datasets/raw/p6-review-packet-v1/` |
 
 Synthetic protocol: every prompt is derived from a valid structured spec; all
@@ -250,8 +271,72 @@ set. The remaining acceptance blocker is external human data:
 
 Next step for A1: the owner/domain reviewer supplies the human data via
 `ml/data_generation/HUMAN_DATA.md`; the frozen harness then evaluates the
-selected adapter on the human-authored held-out set and records the real A1
-decision. No cloud training, no 7B/full fine-tune and no threshold weakening.
+selected adapter locally/controlled on the human-authored held-out set and
+records the real A1 decision. Human-authored held-out prompts, human-reviewed
+seeds, private/user data and secrets are never uploaded. Optional cloud-assisted
+LoRA/QLoRA training and synthetic-only evaluation sweeps are approved under D-20
+(2026-12-21) for synthetic/curriculum data only; local-only remains
+default/fallback, D-21 datasets/tooling/runbook/configs and the local 100-step
+pipeline smoke are delivered (see §4.4), the real Colab smoke/full bake-off is
+pending WSL2/Linux/macOS runner access, no full fine-tune/from-scratch training
+is allowed and 7B+ requires a separate explicit owner decision, and no threshold
+is weakened.
+
+### 4.4 D-21 delivered: creative dataset v2, independent diagnostics, Colab tooling and local smoke
+
+- **Datasets delivered:** `p6-creative-v2` (17,355 synthetic records; 15,587
+  train / 1,768 validation; 2,890 groups, 0 shared; 2,632 unique specs; 12,099
+  creative/69.71% + 5,256 legacy; all 20 motif kind×effect combos; 2,781
+  multi-motif; 2,634 multi-panel; 1,074 update records covering all 29 patch
+  keys; validation all categories min 27; `creative_unseen` 423 records/70
+  groups all validation; training_stream 4,868 covering all 2,599 train groups;
+  provenance synthetic/ai-authored/not human) and `p6-creative-independent-v1`
+  (680 prompts from 170 disjoint groups; 4 styles/76 template families;
+  disjoint spec universe; zero overlap with v2 train+val; all 19 creative
+  categories; statuses 608/44/28; diagnostic only, not acceptance-eligible).
+  Manifests/hashes are recorded in §1; historical `p6-synthetic-v9` and
+  `p6-creative-v1` are preserved.
+- **Colab tooling/configs/runbook delivered:** `ml/training/colab_train.py`
+  (host orchestrator, pure stdlib), `ml/training/colab/remote_train.py`,
+  `ml/training/colab/remote_bootstrap_template.py`,
+  `ml/training/colab/requirements-colab.txt`, runbook
+  `ml/training/COLAB_TRAINING.md`, and `tests/training/test_colab_training.py`
+  (29 passed). Hard synthetic-only guard, forbidden human/held-out/private name
+  rejection, manifest file/count/hash verification, deterministic bundle
+  SHA-256, `--validate-config`/`--dry-run`, and real Colab lifecycle with
+  `colab stop` in `finally` (debug `--keep-session` only). Configs:
+  smoke `p6-creative-qwen05b-lora-smoke-v1.json` /
+  `p6-creative-qwen15b-qlora-smoke-v1.json` (100 steps, 20 validation + 20
+  creative independent eval, on `p6-creative-v1`); full
+  `p6-creative-qwen05b-lora-v2.json`,
+  `p6-creative-qwen15b-qlora-v2.json`,
+  `p6-creative-qwen3b-qlora-v2.json` (shared Qwen2.5-Instruct recipe, seed
+  `20261221`, prompt template `p6-designspec-extract-1.5`, LoRA
+  r=16/alpha=32/dropout=0.05 on seven projections, max_steps 2000/one epoch,
+  grad_accum 8, eval/save every 200, validation_limit 400,
+  independent_eval_limit 400, evaluation on `p6-creative-independent-v1`; use
+  the full 680 for the final winner; `precision=auto` uses FP16 on Turing GPUs
+  (GTX 1650 and Colab T4) and BF16 only on compute capability >=8). Dry-runs
+  succeeded for the v1 smoke configs and v2 0.5B config (safety counts 15,587
+  train / 1,768 validation / 680 independent; synthetic-only true; hashes
+  verified). Dry-run artifacts are under ignored `ml/out/colab/`. No real
+  Colab CLI command has been executed: this Windows host has WSL disabled and
+  `colab` CLI absent; real smoke/full runs require a WSL2/Linux/macOS runner.
+- **Local 100-step pipeline smoke completed (not quality evidence):**
+  Qwen2.5-0.5B-Instruct FP16 LoRA on existing `p6-creative-v1`, GTX 1650
+  (adapter under ignored `ml/out/p6-creative-qwen05b-lora-smoke-local/`; eval
+  slice `ml/out/smoke-eval-creative-v1-validation.json`): dtype float16, peak
+  VRAM 2.715 GB, 8.8M trainable, train 667.8 s; validation loss step 25 0.9148
+  -> 50 0.5222 -> 75 0.3920 -> 100 0.3621; final train loss 0.0317; selected
+  best step 100. Diagnostic eval on a 30-case slice of `p6-creative-v1`
+  validation (7 creative cases, 1 update): schema 0.8571, exact supported
+  0.3929, E2E 0.6071, deterministic emitter 1.0, unsupported hallucinations
+  0/2, creative exact 0/7, creative field presence 0%, latency mean 4.29 s /
+  p95 8.66 s. This is clearly underfit/under-covered pipeline smoke, **not**
+  model-quality, D-09 or A1 evidence. Full cloud Qwen2.5-Instruct 0.5B/1.5B/3B
+  bake-off remains pending WSL2/Linux/macOS runner access; human data remains
+  0/300–600 reviewed and 0/150–300 held-out, A1 blocked, D-09 thresholds
+  unchanged.
 
 ## 5. Reproduce
 
@@ -268,6 +353,28 @@ uv run python ml/data_generation/validate_dataset.py \
 uv run python ml/data_generation/build_curriculum.py
 uv run python ml/data_generation/build_selection_subset.py
 uv run python ml/data_generation/export_review_packet.py
+
+# D-21 creative v2 + independent creative diagnostic set (deterministic, ~10s)
+uv run python ml/data_generation/generate_creative_v2.py
+uv run python ml/data_generation/validate_dataset.py \
+  --dataset datasets/raw/p6-creative-v2/train.jsonl \
+  --dataset datasets/raw/p6-creative-v2/validation.jsonl \
+  --require-disjoint-groups \
+  --independent-dataset datasets/raw/p6-creative-independent-v1.jsonl \
+  --manifest ml/data_generation/manifests/p6-creative-v2.manifest.json \
+  --manifest ml/data_generation/manifests/p6-creative-independent-v1.manifest.json \
+  --require-manifest-files
+
+# Colab dry-run (native Windows-friendly; no network/colab CLI call)
+.venv\Scripts\python.exe ml\training\colab_train.py \
+  --config ml\training\configs\p6-creative-qwen05b-lora-smoke-v1.json \
+  --dry-run
+.venv\Scripts\python.exe ml\training\colab_train.py \
+  --config ml\training\configs\p6-creative-qwen15b-qlora-smoke-v1.json \
+  --dry-run
+.venv\Scripts\python.exe ml\training\colab_train.py \
+  --config ml\training\configs\p6-creative-qwen05b-lora-v2.json \
+  --dry-run
 
 uv run python ml/evaluation/evaluate.py --adapter baseline \
   --dataset datasets/raw/p6-synthetic-v9/validation.jsonl \
@@ -294,4 +401,7 @@ ml/.venv/Scripts/python.exe ml/evaluation/evaluate.py \
 Note: `p6-qwen05b-lora-v10` is a local continuation adapter that resumes from
 the local (gitignored) `ml/out/p6-qwen05b-lora-v9` adapter; the v9 run's
 config/report are retained for lineage. Raw datasets and adapters remain
-gitignored under `datasets/raw/` and `ml/out/`.
+gitignored under `datasets/raw/` and `ml/out/`. The D-21 local 100-step creative
+smoke is diagnostic/pipeline-only evidence (underfit, not D-09/A1 evidence);
+real Colab CLI smoke/full v2 bake-off commands are documented in
+`ml/training/COLAB_TRAINING.md` and require a WSL2/Linux/macOS runner.

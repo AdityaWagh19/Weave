@@ -75,3 +75,77 @@ sets are never relabeled as human evidence.
   accuracy, panel-reference accuracy, creative clarify/unsupported handling and
   multi-turn update refinement). Synthetic results remain diagnostic only
   (`acceptance_eligible_human_heldout=false`); no network/cloud calls.
+
+## Creative DesignSpec dataset v2 (`p6-creative-v2`)
+
+`generate_creative_v2.py` (generator `10.0.0`) is additive and leaves the
+historical `generate_dataset.py` (v1), `p6-synthetic-v9` and `p6-creative-v1`
+manifests/outputs unchanged in behavior and hashes. It generates a large,
+deterministic, group-split synthetic dataset plus a separate independent
+creative diagnostic set:
+
+| Artifact | Path |
+|---|---|
+| Raw v2 dataset (gitignored) | `datasets/raw/p6-creative-v2/{all,train,validation,train-stream}.jsonl` |
+| Committed v2 manifest | `ml/data_generation/manifests/p6-creative-v2.manifest.json` |
+| Independent diagnostic JSONL (gitignored) | `datasets/raw/p6-creative-independent-v1.jsonl` |
+| Committed independent manifest | `ml/data_generation/manifests/p6-creative-independent-v1.manifest.json` |
+
+V2 summary (seed `20261221`): 17,355 records from 2,890 groups / 2,632 unique
+semantic specs, 15,587 train + 1,768 validation (~90/10, zero shared groups),
+12,099 creative records (69.7%) and 5,256 legacy records. Every group has 4-8
+distinct prompt styles/phrasings (all 17,355 prompts unique). Coverage includes
+all legacy structures/variants, yarn fields (material/colours/colour_repeat/
+repeat_sequence/density), constraints (float/symmetry/periodic/shafts/treadles),
+dimensions, transformations, loom targets, ambiguities/conflicts/unsupported
+terms/variants/steps; all creative fields; all 5 motif kinds x 4 effects with
+palette on/off; single/multi/overlapping/limiting panels; construction fields;
+rich combined records (application + physical dimensions + multiple colourways
++ multiple motifs + multiple panels + construction + legacy extras); 1,074
+self-contained `creative_update` records with `previous_prompt`/`update_patch`;
+creative clarify/conflict/unsupported guards; and 70 entirely held-out
+`creative_unseen` validation groups. Every category appears in validation with
+at least 27 records. Non-creative records omit all creative fields/targets.
+The committed manifest reports split/category/status/family-variant counts,
+creative-field and motif/panel/construction/update coverage, update patch-field
+distribution, prompt template diversity and length stats, unique specs/groups,
+prompt deduplication, leakage check, split/dataset/file hashes and a
+deterministic category-balanced `training_stream` covering every train group.
+
+The independent creative diagnostic set has 680 prompts from 170 disjoint
+groups using dedicated independent template families and a disjoint
+specification universe (independent products/colourways/motif IDs); it covers
+all creative fields, motif kinds/effects, panels/limitations, multi-motif/
+multi-panel, updates, clarify/conflict/unsupported and unseen combinations. All
+records and manifests explicitly mark `synthetic=true`, `ai_authored=true`,
+`human_authored=false`, `human_reviewed=false` and
+`acceptance_eligible_human_heldout=false`: they are assistant-authored
+diagnostic data only, never human-authored or human-reviewed evidence.
+
+```bash
+# Generate full v2 + independent diagnostic set (deterministic, ~10s)
+uv run python ml/data_generation/generate_creative_v2.py
+
+# Fast deterministic subset for tests/development
+uv run python ml/data_generation/generate_creative_v2.py \
+  --max-groups 200 --output datasets/raw/p6-creative-v2-subset \
+  --manifest datasets/raw/p6-creative-v2-subset.manifest.json --skip-independent
+
+# Strict validation of outputs, manifests and independent-set disjointness
+uv run python ml/data_generation/validate_dataset.py \
+  --dataset datasets/raw/p6-creative-v2/train.jsonl \
+  --dataset datasets/raw/p6-creative-v2/validation.jsonl \
+  --require-disjoint-groups \
+  --independent-dataset datasets/raw/p6-creative-independent-v1.jsonl \
+  --manifest ml/data_generation/manifests/p6-creative-v2.manifest.json \
+  --manifest ml/data_generation/manifests/p6-creative-independent-v1.manifest.json \
+  --require-manifest-files
+```
+
+`generate_creative_v2(seed=..., max_groups=.../limit=...)` and
+`generate_creative_independent_v1(seed=..., max_groups=.../limit=...)` are also
+available as importable deterministic Python APIs. `validate_dataset.py` keeps
+legacy v1 validation behavior and adds `validate_v2_records`,
+`check_independent_disjoint`, `validate_manifest` and the CLI flags
+`--v2`, `--independent-dataset`, `--manifest`, `--manifest-output-dir`,
+`--require-manifest-files` and `--expected-dataset-version`.

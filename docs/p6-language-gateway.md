@@ -1,9 +1,12 @@
 # P6 — Natural-language instruction layer evidence
 
 Status: **In progress — implementation complete locally; diagnostic D-09 gates
-pass on the assistant-authored diagnostic set; A1 human-authored held-out gate
+pass on the assistant-authored diagnostic v1 set; A1 human-authored held-out gate
 pending.** The deterministic language layer (T6.1, T6.2, T6.6, T6.7), dataset
-pipeline (T6.3), local-only model adaptation (T6.4/T6.5), frozen evaluation
+pipeline (T6.3), local-first model adaptation (T6.4/T6.5; optional
+cloud-assisted synthetic/curriculum training approved under D-20, Colab
+tooling/runbook/configs delivered and dry-run verified, real Colab run pending),
+frozen evaluation
 harness (T6.8) and language-layer safety/privacy controls (T6.9) are implemented
 and locally tested. Human-reviewed seeds (300–600) and human-authored held-out
 prompts (150–300) are not present and cannot be fabricated; the P0/P6
@@ -43,8 +46,17 @@ authority for textile correctness or a bypass around the compiler/validator.
   database, filesystem, shell or secrets access, no raw prompt logging by
   default. The model cannot mutate canonical design artifacts or bypass
   validation.
-- Training is local-only (D-17): no cloud/remote runs, no full fine-tune, no
-  from-scratch training, no 7B model, and thresholds are never lowered.
+- Training: D-17 local-only default/fallback, as amended by D-20 (2026-12-21)
+  to allow optional cloud-assisted LoRA/QLoRA training and synthetic-only
+  evaluation sweeps for synthetic/curriculum data only (never human-authored
+  held-out prompts, human-reviewed seeds, private/user data or secrets; local
+  inference first-class; 7B+ requires a separate explicit owner decision).
+  No full fine-tune, no from-scratch training, and thresholds are never lowered.
+  D-21 (datasets/tooling/local smoke delivered, cloud bake-off pending) delivered
+  `p6-creative-v2`/`p6-creative-independent-v1`, configs/runbook and a local
+  100-step pipeline smoke (underfit, not quality evidence); real Colab smoke/full
+  bake-off on the consistent Qwen2.5-Instruct 0.5B/1.5B/3B ladder is pending
+  WSL2/Linux/macOS runner access.
 
 ## 2. Implemented (T6.1–T6.9)
 
@@ -55,7 +67,8 @@ authority for textile correctness or a bypass around the compiler/validator.
 | T6.6 | `DesignSpecAdapter` protocol + `AdapterInfo`; contained timeout-safe `LanguageGateway`; bounded schema/DSL repair; deterministic vs optional model-authored DSL origin; `ModelRunProvenance` (`mr_` ID, model/adapter/prompt-template/decoding config, input/output hashes, latency, attempt); test `FakeAdapter`; no tools/authority | `adapter.py`, `tests/language/test_language_gateway.py` |
 | T6.7 | DesignSpec -> deterministic DSL or gated model DSL -> parser/semantic/IR compile path; structured error/clarification/unsupported results; user-approved assumption recording in provenance before compile; fake adapter end-to-end tests and full P1–P5 vertical slice from NL prompt | `adapter.py`, `tests/language/test_language_integration.py` |
 | T6.3 | Versioned grouped synthetic dataset generator (`p6-synthetic-v9`: 3,647 records / 265 groups; 1,060-record compact stream), record/provenance/leakage validator, human-authored/reviewed import contract, review worksheet, curriculum/selection builders and independent diagnostic set (non-human) | `ml/data_generation/`, `ml/data_generation/manifests/`, [`p6-dataset-and-evaluation.md`](p6-dataset-and-evaluation.md) |
-| T6.4/T6.5 | Local-only Qwen2.5-0.5B-Instruct LoRA adapter training (FP16 base, FP32 LoRA r16; final v10 run 309 steps from v9, peak memory/time recorded; 1.5B/SmolLM2 smoke crashes on 4 GB VRAM/8 GB RAM documented) and model card; diagnostic D-09 gates pass on the independent assistant-authored set | `ml/training/`, [`p6-model-card.md`](p6-model-card.md) |
+| T6.4/T6.5 | Local-only Qwen2.5-0.5B-Instruct LoRA adapter training (FP16 base, FP32 LoRA r16; final v10 run 309 steps from v9, peak memory/time recorded; 1.5B/SmolLM2 smoke crashes on 4 GB VRAM/8 GB RAM documented) and model card; diagnostic D-09 gates pass on the independent assistant-authored v1 set | `ml/training/`, [`p6-model-card.md`](p6-model-card.md) |
+| D-21 (follow-on) | Creative dataset v2 `p6-creative-v2` (17,355 records), independent creative diagnostics `p6-creative-independent-v1` (680 prompts/170 disjoint groups, not acceptance-eligible), Colab tooling/runbook and smoke/full configs for consistent Qwen2.5-Instruct 0.5B/1.5B/3B, dry-run safety/hash verification, and local 100-step pipeline smoke on `p6-creative-v1` (underfit, not quality evidence); real cloud smoke/full bake-off pending WSL2/Linux/macOS runner | `ml/data_generation/generate_creative_v2.py`, `ml/data_generation/manifests/`, `ml/training/COLAB_TRAINING.md`, `ml/training/colab_train.py`, `ml/training/configs/p6-creative-*`, `tests/language/test_language_creative_v2_dataset.py`, `tests/training/test_colab_training.py` |
 | T6.6 (local) | `ml/inference/local_hf_adapter.py` contained local HF/PEFT adapter implementing the same contract, lazy ML imports, greedy decoding, local-only model cache, optional model-DSL flag disabled by default | `ml/inference/local_hf_adapter.py`, `tests/language/test_language_local_adapter.py` |
 | T6.8 | Frozen evaluation harness with D-09 threshold checks, by-category metrics/error mismatch analysis, provenance eligibility (`acceptance_eligible_human_heldout`) and committed baseline/model reports | `ml/evaluation/evaluate.py`, `ml/evaluation/results/`, [`p6-dataset-and-evaluation.md`](p6-dataset-and-evaluation.md) |
 | T6.9 | Input/timeout/concurrency/rate-limit bounds, bounded provider retries/backoff, prompt-injection/malformed-output containment tests, no raw prompt logging/hashes only, secret-safe error messages, degraded baseline/manual path; API middleware remains P8 | `adapter.py`, `ml/inference/local_hf_adapter.py`, [`p6-operations-privacy.md`](p6-operations-privacy.md), `tests/language/test_language_safety.py` |

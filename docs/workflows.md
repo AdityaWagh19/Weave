@@ -88,10 +88,18 @@ validation, deterministic emitter default, optional gated model-authored DSL,
 `ModelRunProvenance` and user-approved assumption provenance. Prompts/raw output
 are not logged by default (hashes recorded); adapters have no tools/filesystem/
 shell/database/simulator access and local HF/PEFT inference sits behind
-`ml/inference/local_hf_adapter.py`. The grouped dataset pipeline, local-only
-0.5B LoRA training, frozen evaluation harness and honest human-authored data/
-A1 gate status are recorded in [`p6-dataset-and-evaluation.md`](p6-dataset-and-evaluation.md),
-[`p6-model-card.md`](p6-model-card.md) and [`p6-operations-privacy.md`](p6-operations-privacy.md).
+`ml/inference/local_hf_adapter.py`. The grouped dataset pipeline, local-first
+0.5B LoRA training, frozen evaluation harness and honest human-authored data/A1
+gate status are recorded in
+[`p6-dataset-and-evaluation.md`](p6-dataset-and-evaluation.md),
+[`p6-model-card.md`](p6-model-card.md) and
+[`p6-operations-privacy.md`](p6-operations-privacy.md). D-20 optional
+cloud-assisted synthetic/curriculum training has delivered Colab
+tooling/runbook/configs and dry-run verification (real Colab run pending WSL2/
+Linux/macOS runner); D-21 delivered `p6-creative-v2` (17,355 records),
+`p6-creative-independent-v1` (680 diagnostic prompts), smoke/full configs and a
+local 100-step pipeline smoke (underfit, not quality/A1 evidence), with real
+cloud smoke/full bake-off pending.
 
 ## 3. Compilation workflow
 

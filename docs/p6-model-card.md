@@ -1,13 +1,17 @@
 # P6 — Local model card (Qwen2.5-0.5B-Instruct + LoRA)
 
-Status: **Trained locally; passes all D-09 gates on the assistant-authored
-independent diagnostic set; no human-authored held-out evaluation has been
-performed, so A1 remains pending.** Adapter weights stay local under ignored
-`ml/out/`; only configs, metrics and this card are committed. The deterministic
-DesignSpec baseline/emitter/compiler remains the guaranteed production path
-(D-07).
+Status: **Trained locally (v10); passes all D-09 gates on the assistant-authored
+independent diagnostic v1 set; no human-authored held-out evaluation has been
+performed, so A1 remains pending.** D-21 delivered creative datasets
+(`p6-creative-v2` 17,355 records; `p6-creative-independent-v1` 680 prompts),
+Colab tooling/runbook/configs and a separate local 100-step creative pipeline
+smoke on `p6-creative-v1` (underfit; not model-quality/A1 evidence); the full
+Qwen2.5-Instruct cloud bake-off is pending. Adapter weights stay local under
+ignored `ml/out/`; only configs, metrics and this card are committed. The
+deterministic DesignSpec baseline/emitter/compiler remains the guaranteed
+production path (D-07).
 
-Last updated: 2026-12-20.
+Last updated: 2026-12-21.
 
 ## 1. Base model and license
 
@@ -120,6 +124,34 @@ supported (0.675) and remains the deterministic fallback.
 - The model output is always untrusted data behind schema/registry/compiler
   gates; unsupported requests were never accepted as supported in the recorded
   diagnostic run.
-- Training is local-only under D-17/Q-19; no cloud/remote GPU, no full
-  fine-tune, no training from scratch, no 7B model. Raw adapters/datasets stay
-  gitignored.
+- This adapter was trained locally under the then-current D-17/Q-19 policy and
+  involved no cloud/remote GPU, no full fine-tune, no training from scratch and
+  no 7B model. D-20 (owner, 2026-12-21) now permits optional cloud-assisted
+  LoRA/QLoRA training and synthetic-only evaluation sweeps for synthetic/curriculum
+  data only (never human-authored held-out prompts, human-reviewed seeds,
+  private/user data or secrets); local-only remains default/fallback and local
+  inference remains first-class. Raw adapters/datasets stay gitignored.
+
+## 6. D-21 creative pipeline smoke (separate from the v10 adapter)
+
+The D-21 local smoke is a 100-step pipeline check on synthetic `p6-creative-v1`
+with `Qwen/Qwen2.5-0.5B-Instruct` FP16 LoRA (r=16/alpha=32/dropout=0.05, seed
+`20261221`, GTX 1650), **not** the v10 structure adapter and **not**
+model-quality, D-09 or A1 evidence:
+
+- Training (adapter under ignored `ml/out/p6-creative-qwen05b-lora-smoke-local/`):
+  dtype float16, peak VRAM 2.715 GB, 8,798,208 trainable parameters (8.8M),
+  train 667.8 s; validation loss step 25 0.9148 -> 50 0.5222 ->
+  75 0.3920 -> 100 0.3621; final train loss 0.0317; selected best step 100.
+- Diagnostic eval on a 30-case slice of `p6-creative-v1` validation (7 creative
+  cases, 1 update; report `ml/out/smoke-eval-creative-v1-validation.json`,
+  gitignored): schema 0.8571, exact supported 0.3929, E2E compile 0.6071,
+  deterministic emitter 1.0, unsupported hallucinations 0/2, creative exact
+  0/7, creative field presence 0%, latency mean 4.29 s / p95 8.66 s.
+- Clearly underfit/under-covered (100 steps, tiny slice): it validates the
+  creative training/eval pipeline and provenance only. Full Qwen2.5-Instruct
+  0.5B/1.5B/3B cloud smoke/bake-off using `p6-creative-v2` and
+  `p6-creative-independent-v1` (configs/tooling/runbook delivered, dry-runs
+  verified) remains pending a WSL2/Linux/macOS runner; the Windows host has WSL
+  disabled and `colab` CLI absent. Human data remains 0/300–600 reviewed and
+  0/150–300 held-out, A1 blocked, D-09 thresholds unchanged.

@@ -39,8 +39,12 @@ model run:
   or a pinned local model.
 
 Performance numbers without this record are not acceptance evidence (SRS §15.1).
-Training is local-only (D-17); the training hardware/config and dataset hash must
-be reported with every adapter.
+Training is local-first (D-17 as amended by D-20/D-21); the training
+hardware/config, dataset hash and (for optional synthetic/curriculum cloud runs)
+pinned environment/provenance/cleanup record must be reported with every adapter.
+Optional cloud-assisted LoRA/QLoRA training and synthetic-only evaluation sweeps
+are allowed under D-20 for synthetic/curriculum data only; never upload
+human-authored held-out prompts, human-reviewed seeds, private data or secrets.
 
 ## 3. Golden corpus
 
@@ -183,13 +187,24 @@ Also required:
   recorded for reproducibility.
 - Training config, seed, dataset hash, peak VRAM/RAM, hardware and training time
   recorded; a short smoke run precedes the full run.
-- Dataset target: 2,500–5,000 synthetic, 300–600 human-reviewed and 150–300
-  held-out human-authored prompts (D-17); report actual counts.
+- Dataset target: 2,500–5,000 synthetic baseline; D-21 delivered the expanded
+  creative v2 corpus `p6-creative-v2` (17,355 synthetic records) and independent
+  creative diagnostic set `p6-creative-independent-v1` (680 assistant-authored
+  prompts, not acceptance-eligible). Human-reviewed (300–600) and held-out
+  human-authored (150–300) prompts remain unchanged and 0 today; report actual
+  counts. Synthetic, curriculum and assistant-authored diagnostic data are not
+  acceptance-eligible.
 - A no-model baseline (deterministic/few-shot) for comparison.
-- No quality threshold is lowered to fit the local GPU. If the local adapter
-  misses the gate, improve the data, fall back to the 0.5B model, or keep the
-  deterministic emitter fallback without claiming the model gate passed.
-  Cloud/remote training is not approved (D-17).
+- No quality threshold is lowered to fit the local or cloud GPU. If a candidate
+  misses the gate, improve the data/recipe, select the smallest passing model, or
+  keep the deterministic emitter fallback without claiming the model gate passed.
+  Local-only remains default/fallback; optional cloud-assisted LoRA/QLoRA training
+  and synthetic-only eval sweeps are approved under D-20 for synthetic/curriculum
+  data only (never human data/secrets), with local inference first-class and
+  7B+ requiring a separate explicit owner decision. Colab tooling/runbook/configs
+  and dry-runs are delivered; real cloud smoke/full bake-off remains pending
+  WSL2/Linux/macOS runner access; tests pass locally including v2 dataset, Colab
+  tooling and creative layer.
 
 ## 8. End-to-end acceptance scenarios
 
