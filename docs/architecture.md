@@ -1,14 +1,22 @@
 # WEAVE — System Architecture
 
-Status: R1 architecture derived from SRS §3 and §13–16. The decisions that shape
-it were confirmed on 2026-12-15. Technology choices explicitly named by the SRS
-are marked **SRS**; additions remain implementation choices unless the decision
-register says otherwise.
+Status: R1 architecture derived from SRS §3 and §13–16, extended by the creative
+weaving layer (D-18/D-19, recorded 2026-12-21; implemented and tested). The R1 decisions that shape it were confirmed on
+2026-12-15. Technology choices explicitly named by the SRS are marked **SRS**;
+additions remain implementation choices unless the decision register says
+otherwise.
 
 ## 1. Architectural goals
 
 - One deterministic, testable core from DSL to draft to simulation.
 - A model front end that cannot bypass validation or mutate artifacts.
+- A deep, weaving-specific creative layer on the same deterministic core:
+  rich DesignSpec → optional creative DSL/IR → motif/panel lowering → existing
+  validation/draft/simulation, with structured capability limitations and two
+  distinct presentation layers (pipeline-driven loom simulation and
+  higher-level creative DesignPreview).
+- Creative extensions remain additive and optional so non-creative DesignSpec,
+  DSL and IR bytes/hashes and P6 fixtures/evidence are preserved (D-18).
 - Immutable, versioned, hash-linked artifacts; a single canonical IR.
 - Modular monolith for R1: independently testable packages, one API service, one
   browser app, PostgreSQL, replaceable artifact storage.
@@ -34,6 +42,9 @@ Trust boundaries:
 - Browser input and model output are untrusted.
 - The DSL/IR/pattern/draft/simulator core is trusted only after schema and
   semantic validation.
+- Creative fields/declarations in DesignSpec, DSL and IR are untrusted typed
+  data like all other input; creative lowering and previews are deterministic and
+  report limitations instead of silently simplifying intent (D-18/D-19).
 - The inference component has no database, filesystem, shell or simulator tools.
 - PostgreSQL and artifact storage are internal, least-privilege services.
 
@@ -45,6 +56,7 @@ flowchart TB
     UI[Design workspace]
     V2[2D matrix + draft panels]
     V3[3D loom view]
+    CPREV[Creative design preview]
     SIMC[Simulation controls]
     INSP[Artifact inspector]
   end
@@ -66,6 +78,8 @@ flowchart TB
     VAL[validation: rules, automata, reports]
     DRF[drafts: threading, tie-up, treadling, mapping]
     SIM[simulator: state machine, events, replay]
+    LANG[language: DesignSpec, gateway, emitter]
+    DES[design: motifs, lowering, preview, session]
     VIS[visualization: render specs]
   end
 
@@ -79,17 +93,27 @@ flowchart TB
   UI --> ROUTES
   V2 --> ROUTES
   V3 --> WSHUB
+  CPREV --> ROUTES
   SIMC --> ROUTES
   INSP --> ROUTES
   ROUTES --> ORCH
+  ORCH --> LANG
   ORCH --> DSL
   ORCH --> COMP
   ORCH --> PAT
   ORCH --> VAL
   ORCH --> DRF
   ORCH --> SIM
+  ORCH --> DES
   ORCH --> REPO
   ORCH --> INFAD
+  LANG --> DSL
+  LANG --> COMP
+  DES --> LANG
+  DES --> PAT
+  DES --> VAL
+  DES --> DRF
+  DES --> SIM
   SESS --> SIM
   WSHUB --> SESS
   REPO --> Core
@@ -102,23 +126,37 @@ flowchart TB
 
 | Component | Responsibility | Key inputs | Key outputs |
 |---|---|---|---|
-| Web app | Design workspace, clarification/assumption review, artifact inspection, 2D/3D views, simulation controls. | User actions, API artifacts/events | Requests, approved assumptions, exports |
+| Web app | Design workspace, clarification/assumption review, artifact inspection, 2D/3D loom views, higher-level creative design preview, simulation controls. | User actions, API artifacts/events | Requests, approved assumptions, exports |
 | API routes | Versioned HTTP contract, auth/rate limits (if enabled), schema/size validation, correlation IDs. | HTTP/JSON, WebSocket | JSON, errors, event stream |
-| Orchestrator | Sequences NLP → DSL → compile → pattern → validate → draft → simulate; enforces stage preconditions; persists artifacts. | Design request/commands | Artifact references, stage status |
-| Language gateway | Normalizes prompt, calls inference, validates DesignSpec schema, manages clarification/assumption provenance; invokes the deterministic DSL emitter. | Prompt, supported vocabulary | DesignSpec + clarifications |
-| DSL emitter | Converts a validated DesignSpec into canonical DSL using the frozen grammar/registry (guaranteed path, D-07). | Validated DesignSpec | DSL source |
+| Orchestrator | Sequences deterministic NL → DSL → compile → pattern → validate → draft → simulate and creative lowering/preview/session workflows; enforces stage preconditions; persists artifacts. | Design request/commands | Artifact references, stage status |
+| Language gateway | Normalizes prompt, calls inference, validates DesignSpec schema (including optional creative fields), manages clarification/assumption provenance; invokes the deterministic DSL emitter. Contained: model output is untrusted data. | Prompt, supported vocabulary | DesignSpec + clarifications |
+| DSL emitter | Converts a validated DesignSpec into canonical DSL using the frozen grammar/registry (guaranteed path, D-07); emits optional creative declarations only when present (D-18). | Validated DesignSpec | DSL source |
 | Inference adapter | Abstracts local/hosted model; timeout/retry/repair bounds; no tools. | Prompt/messages, schema | Structured JSON candidate |
-| DSL front end | Lex, parse, AST, source spans, syntax diagnostics. | DSL source | AST + diagnostics |
-| Semantic analyser | Registry/parameter/type/unit/colour/loom/repeat checks. | AST, registries | Semantic model/diagnostics |
-| IR builder | Canonical immutable IR + hash/provenance. | Semantic model | WeaveIR |
+| DSL front end | Lex, parse, AST, source spans, syntax diagnostics; parses optional creative declarations (D-18). | DSL source | AST + diagnostics |
+| Semantic analyser | Registry/parameter/type/unit/colour/loom/repeat and creative-declaration checks. | AST, registries | Semantic model/diagnostics |
+| IR builder | Canonical immutable IR + hash/provenance; optional `creative` section omitted when absent (D-18). | Semantic model | WeaveIR |
 | Pattern engine | Generate matrix, transforms, repeat/fundamental metadata. | IR structure parameters | PatternArtifact |
 | Validation engine | Rule registry, float DFA, repeat/symmetry/conflict/draft/loom/simulation rules. | IR, pattern, draft, profile | ValidationReport |
 | Draft compiler | Threading, lift plan, tie-up/treadling, reconstruction, capability checks. | PatternArtifact, LoomProfile | DraftArtifact |
 | Simulator | Legal phase transitions, pick commits, events, snapshots, replay, final comparison. | DraftArtifact, profile, options | LoomState, events, final matrix |
-| Session manager | Owns active simulation sessions, command serialization, event fan-out, persistence hooks. | Commands, simulator | State/events |
+| Simulation session manager | Owns active P5 simulation sessions, command serialization, event fan-out, persistence hooks. | Commands, simulator | State/events |
+| Creative design layer (`weave-design`) | Deterministic motif masks (grid/stripes/checker/diamond/border; effects invert/warp_over/weft_over/keep); creative lowering onto a base structure matrix (panel placement/tiling, unreferenced motifs tiled on fabric); structured `CapabilityLimitation` reporting without silent simplification/rejection; realization through existing PatternArtifact → validation → draft → simulation; higher-level deterministic `DesignPreview` artifact + SVG renderer. | DesignSpec/WeaveIR creative fields, base PatternArtifact, loom profile/options | LoweringResult, RealizationResult, DesignPreview/SVG, limitations |
+| Design session (`DesignSession`) | Deterministic creative workflow state machine separate from the P5 simulator: interpretation → clarification → patch/update → validation → realization → completion, with ordered history; wraps the contained `LanguageGateway`. | Prompt/answers/patch, DesignSpecAdapter, gateway, options | Session snapshots/events, spec/DSL/IR, realization, preview, limitations |
 | Repositories | PostgreSQL metadata + artifact-store access, transactions, version queries. | Domain artifacts | Persisted records/URIs/hashes |
 | Export service | `.weave`, JSON bundle, CSV, PNG/SVG, PDF (`Should`). | Artifacts | Files/download refs |
-| Visualization package | Backend-provided render specifications (axis legends, colour maps, camera presets) to keep frontend/backend contracts aligned. | IR/pattern/draft/state | Render spec JSON |
+| Visualization package | Backend-provided render specifications (axis legends, colour maps, camera presets) to keep frontend/backend contracts aligned; distinct from the creative `DesignPreview`. | IR/pattern/draft/state | Render spec JSON |
+
+### Two simulation/preview layers
+
+| Layer | Purpose | Pipeline | State machine |
+|---|---|---|---|
+| Pipeline-driven loom simulation (existing) | Show how the drafted pattern executes on the dobby loom. | PatternArtifact → DraftArtifact → P5 discrete-event simulator → 2D matrix/draft + simplified 3D loom view (D-12). | P5 simulator phases/picks (`LoomState`), managed by the simulation session manager. |
+| Higher-level creative design preview (new, D-19) | Show what the designed cloth looks like as a creative object: motif, colour, placement on fabric/panel/garment context. | DesignPreview built by `weave-design` from the lowered PatternArtifact + creative intent + limitations → deterministic SVG. | None at render time; generated from the DesignSession pipeline below. |
+| Creative design workflow (`DesignSession`, D-19) | Interpret requests, clarify, patch, validate, realize and preview creative designs. | Contained LanguageGateway → DesignSpec → deterministic emitter/compiler → creative lowering → validation → draft → simulation → preview. | Separate deterministic DesignSession state machine (interpretation → clarification → patch/update → validation → realization → completion). |
+
+The creative design preview does not replace the existing loom simulation or
+2D/3D views, and `DesignSession` is not a second loom simulator; the two state
+machines and their artifacts remain separate.
 
 ## 4. Module boundaries and dependency rules
 
@@ -131,8 +169,10 @@ packages/compiler    -> domain, dsl
 packages/patterns    -> domain, compiler
 packages/validation  -> domain, compiler, patterns, drafts (read-only)
 packages/drafts      -> domain, compiler, patterns
-packages/language    -> domain, dsl, compiler (deterministic NL gateway)
+packages/language    -> domain, dsl, compiler (deterministic NL gateway; stays independent of weave-design)
 packages/simulator   -> domain, patterns, validation, drafts (report/verification bridge)
+packages/design      -> domain, dsl, compiler, patterns, validation, drafts, simulator, language
+                        (motif masks, creative lowering, DesignPreview/SVG, DesignSession)
 packages/visualization -> domain, compiler, patterns, drafts, simulator (specs only)
 ```
 
@@ -148,6 +188,15 @@ Rules (from SRS §15.3):
 - Inter-module payloads are schema-validated and versioned.
 - The frontend may give immediate visual feedback but never authoritative
   validation.
+- `weave-language` must not depend on `weave-design`; creative orchestration
+  lives in `weave-design`, which wraps the gateway (D-19).
+- `weave-design` realizes creative intent through the existing
+  `PatternArtifact` → validation → draft → simulator artifacts rather than
+  duplicating the deterministic core, and reports unrealizable creative intent
+  as structured limitations instead of silently simplifying or rejecting it.
+- Creative DSL/IR/DesignSpec additions remain optional and additive; omission
+  when absent preserves non-creative canonical bytes/hashes and P6 v9/v10
+  fixtures/evidence (D-18).
 
 ### Core interfaces (conceptual)
 
@@ -189,19 +238,41 @@ DesignRequest (prompt, normalized spec, assumptions)
                       └─ ValidationReport (scope=simulation/final comparison)
 ```
 
+Creative weaving layer (D-18/D-19, additive and optional):
+
+```text
+DesignRequest / DesignSpec (schema 1.0 + optional application, physical_dimensions,
+    colourways, motifs, panels, construction)
+  └─ WeaveProgram (DSL source with optional design/physical/colourway/motif/panel/
+      construction declarations; omitted when non-creative)
+      └─ CompilationArtifact / WeaveIR (v1.0 + optional creative section)
+          └─ base PatternArtifact
+              └─ creative lowering → lowered PatternArtifact
+                   (+ applied placements, repeat warnings, structured CapabilityLimitations)
+                  ├─ ValidationReport → DraftArtifact → SimulationRun (existing pipeline)
+                  └─ DesignPreview (cells, motif/colourway/panel/application context,
+                      limitations) → deterministic SVG
+```
+
 `DesignBundle` is a manifest linking the accepted version set and artifact hashes.
 Artifacts are immutable; edits create new versions. See D-04 for the IR/pattern
-split and D-10 for canonical serialization.
+split, D-10 for canonical serialization, D-18 for creative contract compatibility
+and D-19 for lowering/preview behavior. When creative fields are absent the
+non-creative DesignSpec/DSL/IR/pattern bytes and hashes are unchanged.
 
 ### 5.2 Ownership
 
 | Artifact | Owner | Mutability | Version fields |
 |---|---|---|---|
-| DesignRequest/DesignSpec | Language gateway | Immutable revision | schema, model, prompt-template |
+| DesignRequest/DesignSpec | Language gateway | Immutable revision | schema (1.0; optional creative fields omitted when absent), model, prompt-template |
 | WeaveProgram | DSL front end / user | Immutable revision | grammar version, source hash |
 | AST | Compiler | Derived, cacheable | parser version, source hash |
-| WeaveIR | Compiler | Immutable | ir_version, compiler_version |
+| WeaveIR | Compiler | Immutable | ir_version, compiler_version (optional `creative` section) |
 | PatternArtifact | Pattern engine | Immutable | generator_version, ir_hash, transform history |
+| Creative lowering result | `weave-design` | Immutable/derived | lowering schema, base/lowered pattern hashes, limitations |
+| Creative realization result | `weave-design` | Immutable/derived | realization schema, pattern/report/draft/simulation hashes, limitations |
+| DesignPreview | `weave-design` | Immutable | preview schema, preview_id/content hash, base/lowered pattern hashes |
+| DesignSession events | `weave-design` | Append-only | session schema, design_spec hash, gateway/model run refs |
 | ValidationReport | Validation engine | Immutable | validator_version, artifact_hash, rule set |
 | DraftArtifact | Draft compiler | Immutable | draft compiler version, pattern_hash, profile version |
 | LoomProfile | Configuration | Versioned | profile_version |
@@ -329,6 +400,11 @@ R1 modular monolith (SRS §3.3):
   4 GB, CUDA 12.1. The deterministic core runs on CPU; small-model inference uses
   the GPU when available and falls back to GGUF/CPU. Training is local-only and
   limited to 0.5B–1.5B LoRA/QLoRA; cloud/remote training is not approved (D-17).
+  D-20 records a **Proposed, not-active** assessment of optional cloud-assisted
+  training (e.g. Google Colab CLI/cloud GPU) for larger local-scale QLoRA runs
+  on synthetic/curriculum data only; it does not change D-17/Q-19 unless
+  explicitly approved, never uploads human-authored held-out prompts, and keeps
+  local inference first-class.
 - Model weights, adapters, datasets and generated artifacts are mounted/stored
   outside the repository; only configs, manifests and reports are committed.
 - Environment configuration via env vars/secret store; no secrets in images or
@@ -352,8 +428,9 @@ R1 modular monolith (SRS §3.3):
 | Client state/data | TanStack Query + Zustand (or equivalent) | Proposed | Server artifacts vs local view state; avoid overengineering. |
 | Testing | pytest, Hypothesis, Playwright, Vitest | Proposed | Unit/property/E2E/visual. |
 | ML | PyTorch, HF Transformers, PEFT/LoRA, Datasets | SRS (Appendix D) | Fine-tuning/adaptation; training offline. |
-| Training efficiency | QLoRA 4-bit (bitsandbytes), gradient checkpointing, `trl` | Proposed (D-17) | Fits the 4 GB local GPU for small models; local-only training, no cloud run. |
+| Training efficiency | QLoRA 4-bit (bitsandbytes), gradient checkpointing, `trl` | Proposed (D-17) | Fits the 4 GB local GPU for small models; local-only training, no cloud run (D-20 assessment is Proposed/not active). |
 | Inference | HF Transformers or llama.cpp/GGUF behind adapter | Proposed | Candidate set benchmarked per D-08; 0.5B local, 1.5B 4-bit/GGUF, CPU fallback. |
+| Creative design layer | `packages/design` (`weave-design`) | Implemented and tested (D-18/D-19) | Deterministic motif masks, creative lowering/capability limitations, DesignPreview + SVG, DesignSession; reuses pattern/validation/draft/simulator. |
 | Packaging | uv/pyproject, pnpm, Docker Compose | Proposed | Reproducible environments; SRS only requires documented Python env. |
 | CI | GitHub Actions or equivalent | Proposed | Lint, typecheck, unit, integration, frontend build. |
 
@@ -411,6 +488,9 @@ TLS, rate limiting and a privacy review.
 | IR/matrix ordering | Immutable IR + pattern artifact split (D-04). |
 | Draft unrealizability | Exact signature grouping + capability diagnostics (D-05); reconstruction gate. |
 | Model hallucination | Adapter + schema validation + deterministic DSL emitter option (D-07); no tools. |
+| Creative intent silently lost | Structured `CapabilityLimitation` records + warnings for clipping/out-of-bounds/motif clipping and validation/draft/loom/simulation failures; no silent simplification or rejection (D-19). |
+| Creative extension breaks existing hashes | Optional creative fields/declarations/section omitted when absent; golden regression for non-creative DesignSpec/DSL/IR and P6 v9/v10 fixtures (D-18). |
+| Design vs simulator state confusion | Separate DesignSession state machine and P5 simulator state machine; DesignPreview separate from loom 2D/3D views (D-19). |
 | Simulation state loss | Event-sourced run + snapshots + last-committed-state rule; single-worker R1. |
 | 3D schedule/perf | Simplified geometry/textured fabric + LOD + 2D fallback (D-12). |
 | Domain convention errors | Frozen decision register + golden corpus + expert review before P2/P3. |
@@ -431,6 +511,8 @@ weave/
     validation/          # rules, automata, reports (correction deferred, D-15)
     drafts/              # threading, tie_up, treadling, loom_mapping
     simulator/           # state_machine, events, dobby, replay
+    language/            # DesignSpec, deterministic emitter, contained gateway
+    design/              # weave-design: motifs, lowering, preview, DesignSession
     visualization/       # render specs shared with frontend
   ml/
     data_generation/
@@ -447,17 +529,32 @@ weave/
     migrations/
 ```
 
-The repository now contains the P0/P1 implementation: `packages/domain`
+The repository now contains the P0–P5 deterministic core: `packages/domain`
 (matrix, floats, repeat, canonical artifacts, registries), `packages/dsl`
-(grammar v1.0, parser, semantics), `packages/compiler` (immutable canonical
-`WeaveIR`, compiler orchestration, `weave` CLI), the `apps/web` shell, golden
-tests and CI. Later directories are added as their phases begin; the tree remains
-the intended target layout.
+(grammar v1.0, parser, semantics, plus optional creative declarations),
+`packages/compiler` (immutable canonical `WeaveIR` with optional `creative`
+section, compiler orchestration, `weave` CLI), `packages/patterns`,
+`packages/validation`, `packages/drafts`, `packages/simulator`, and
+`packages/language` (P6 DesignSpec, contained gateway, deterministic emitter;
+P6 NL layer/training diagnostic in progress, A1 blocked on human data). The
+creative weaving layer `packages/design` (`weave_design`) is implemented and
+tested: motif masks, creative lowering
+and capability limitations, realization, DesignPreview + SVG and DesignSession.
+The `apps/web` shell, golden tests and CI exist; the `visualization` package and
+P7–P9 directories are added as their phases begin; the tree remains the intended
+target layout.
 
 ## 14. Decision and deferral status
 
-All R1 decisions are **confirmed** (project owner, 2026-12-15) and recorded in
-`decisions.md`; Q-01..Q-19 are resolved. No architecture-blocking decision is open.
-The correction engine is deferred under an explicit owner waiver (D-15), and
-multi-layer/Jacquard structures and migration tooling are outside R1. Implement
-against the frozen grammar, IR, artifact and threshold contracts.
+All R1 decisions are **Confirmed** (project owner, 2026-12-15) and recorded in
+`decisions.md`; Q-01..Q-19 are resolved. D-18/D-19 record the creative weaving
+layer decisions (2026-12-21; implemented and tested).
+D-20 is a **Proposed, not-active** assessment of optional cloud-assisted
+training; it does not change D-17/Q-19 unless explicitly approved. No
+architecture-blocking decision is open. The correction engine is deferred under
+an explicit owner waiver (D-15), and multi-layer/Jacquard structures and
+migration tooling are outside R1. The creative weaving layer is in scope;
+interactive editing and unrelated post-R1 items remain deferred. Implement
+against the frozen grammar, IR, artifact and threshold contracts, keeping the
+creative extension additive/optional (D-18) and reusing the existing
+deterministic pipeline (D-19).

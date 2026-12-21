@@ -175,6 +175,45 @@ class MetadataDecl:
     span: Span
 
 
+@dataclass(frozen=True, slots=True)
+class DesignDecl:
+    fields: tuple[Field, ...]
+    span: Span
+
+
+@dataclass(frozen=True, slots=True)
+class PhysicalDecl:
+    fields: tuple[Field, ...]
+    span: Span
+
+
+@dataclass(frozen=True, slots=True)
+class ColourwayDecl:
+    identifier: str
+    fields: tuple[Field, ...]
+    span: Span
+
+
+@dataclass(frozen=True, slots=True)
+class MotifDecl:
+    identifier: str
+    fields: tuple[Field, ...]
+    span: Span
+
+
+@dataclass(frozen=True, slots=True)
+class PanelDecl:
+    identifier: str
+    fields: tuple[Field, ...]
+    span: Span
+
+
+@dataclass(frozen=True, slots=True)
+class ConstructionDecl:
+    fields: tuple[Field, ...]
+    span: Span
+
+
 type Declaration = (
     YarnDecl
     | StructureDecl
@@ -182,6 +221,12 @@ type Declaration = (
     | TransformDecl
     | LoomDecl
     | MetadataDecl
+    | DesignDecl
+    | PhysicalDecl
+    | ColourwayDecl
+    | MotifDecl
+    | PanelDecl
+    | ConstructionDecl
 )
 
 
@@ -225,6 +270,45 @@ class Program:
     def metadata(self) -> MetadataDecl | None:
         for declaration in self.declarations:
             if isinstance(declaration, MetadataDecl):
+                return declaration
+        return None
+
+    def design(self) -> DesignDecl | None:
+        for declaration in self.declarations:
+            if isinstance(declaration, DesignDecl):
+                return declaration
+        return None
+
+    def physical(self) -> PhysicalDecl | None:
+        for declaration in self.declarations:
+            if isinstance(declaration, PhysicalDecl):
+                return declaration
+        return None
+
+    def colourways(self) -> tuple[ColourwayDecl, ...]:
+        return tuple(
+            declaration
+            for declaration in self.declarations
+            if isinstance(declaration, ColourwayDecl)
+        )
+
+    def motifs(self) -> tuple[MotifDecl, ...]:
+        return tuple(
+            declaration
+            for declaration in self.declarations
+            if isinstance(declaration, MotifDecl)
+        )
+
+    def panels(self) -> tuple[PanelDecl, ...]:
+        return tuple(
+            declaration
+            for declaration in self.declarations
+            if isinstance(declaration, PanelDecl)
+        )
+
+    def construction(self) -> ConstructionDecl | None:
+        for declaration in self.declarations:
+            if isinstance(declaration, ConstructionDecl):
                 return declaration
         return None
 

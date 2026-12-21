@@ -27,21 +27,29 @@ from weave_domain.registry import (
 from weave_dsl.ast import (
     BooleanValue,
     ColourValue,
+    ColourwayDecl,
     ConstraintsDecl,
+    ConstructionDecl,
     Declaration,
+    DesignDecl,
     DimensionValue,
     Field,
     IdentifierValue,
     IntegerValue,
     ListValue,
     LoomDecl,
+    MapValue,
     MetadataDecl,
+    MotifDecl,
+    PanelDecl,
+    PhysicalDecl,
     Program,
     QuantityValue,
     StringValue,
     StructureDecl,
     TransformDecl,
     TransformOp,
+    Value,
     YarnDecl,
     field_map,
 )
@@ -69,6 +77,27 @@ LOOM_FIELDS = (
     "supports_treadle_tie_up",
 )
 METADATA_FIELDS = ("notes", "author", "source", "description", "tags")
+DESIGN_FIELDS = ("product", "use", "style")
+PHYSICAL_FIELDS = ("width_cm", "length_cm")
+COLOURWAY_FIELDS = ("warp", "weft")
+MOTIF_FIELDS = (
+    "kind",
+    "width",
+    "height",
+    "effect",
+    "rows",
+    "palette",
+    "cell",
+    "period",
+    "direction",
+    "margin",
+)
+PANEL_FIELDS = ("x", "y", "width", "height", "motif", "colourway", "tile", "label")
+CONSTRUCTION_FIELDS = ("finish", "join", "layers", "notes")
+CREATIVE_MOTIF_KINDS = ("grid", "stripes", "checker", "diamond", "border")
+MOTIF_EFFECTS = ("invert", "warp_over", "weft_over", "keep")
+MAX_MOTIF_DIMENSION = 256
+_MOTIF_SYMBOL_RE = re.compile(r"^[A-Za-z0-9._#-]$")
 TRANSFORM_AXES = ("vertical", "horizontal", "both", "point")
 REVERSE_AXES = ("warp", "weft", "both")
 REQUIRED_STRUCTURE_FIELDS: dict[str, tuple[str, ...]] = {
@@ -238,19 +267,33 @@ def _check_colour_list(field: Field) -> Diagnostic | None:
     if not isinstance(field.value, ListValue):
         return _type_error(field, "a list of colours")
     for item in field.value.items:
-        if isinstance(item, ColourValue):
-            continue
-        if not isinstance(item, IdentifierValue):
-            return _type_error(field, "a list of palette names or #RRGGBB colours")
-        if item.name not in COLOUR_PALETTE:
-            return _error(
-                ErrorCode.DSL_SEMANTIC_INVALID_VALUE,
-                Stage.SEMANTIC,
-                f"Unknown colour palette key {item.name!r}.",
-                item.span,
-                expected=tuple(sorted(COLOUR_PALETTE)),
-                actual=item.name,
-            )
+        diagnostic = _check_colour_value(item, field.name)
+        if diagnostic is not None:
+            return diagnostic
+    return None
+
+
+def _check_colour_value(value: Value, name: str) -> Diagnostic | None:
+    if isinstance(value, ColourValue):
+        return None
+    if not isinstance(value, IdentifierValue):
+        return _error(
+            ErrorCode.DSL_TYPE_EXPECTED_IDENTIFIER,
+            Stage.TYPE,
+            f"Field {name!r} expects palette names or #RRGGBB colours.",
+            value.span,
+            expected=("palette name or #RRGGBB",),
+            actual=value.kind.value,
+        )
+    if value.name not in COLOUR_PALETTE:
+        return _error(
+            ErrorCode.DSL_SEMANTIC_INVALID_VALUE,
+            Stage.SEMANTIC,
+            f"Unknown colour palette key {value.name!r}.",
+            value.span,
+            expected=tuple(sorted(COLOUR_PALETTE)),
+            actual=value.name,
+        )
     return None
 
 
@@ -870,6 +913,343 @@ def _check_metadata(declaration: MetadataDecl) -> list[Diagnostic]:
     return diagnostics
 
 
+def _missing_field(
+    declaration: str,
+    field_name: str,
+    span: Span,
+) -> Diagnostic:
+    return _error(
+        ErrorCode.DSL_SEMANTIC_MISSING_FIELD,
+        Stage.SEMANTIC,
+        f"Missing required {declaration} field {field_name!r}.",
+        span,
+        expected=(field_name,),
+    )
+
+
+def _check_design(declaration: DesignDecl) -> list[Diagnostic]:
+    diagnostics = _check_fields(declaration.fields, DESIGN_FIELDS, "design")
+    fields = field_map(declaration.fields)
+    product = fields.get("product")
+    if product is None:
+        diagnostics.append(_missing_field("design", "product", declaration.span))
+    elif not isinstance(product.value, StringValue):
+        diagnostics.append(_type_error(product, "a non-empty string"))
+    elif not product.value.text.strip():
+        diagnostics.append(
+            _error(
+                ErrorCode.DSL_SEMANTIC_INVALID_VALUE,
+                Stage.SEMANTIC,
+                "Field 'product' must not be empty.",
+                product.span,
+            )
+        )
+    for name in ("use", "style"):
+        field = fields.get(name)
+        if field is None:
+            continue
+        if not isinstance(field.value, StringValue):
+            diagnostics.append(_type_error(field, "a non-empty string"))
+        elif not field.value.text.strip():
+            diagnostics.append(
+                _error(
+                    ErrorCode.DSL_SEMANTIC_INVALID_VALUE,
+                    Stage.SEMANTIC,
+                    f"Field {name!r} must not be empty.",
+                    field.span,
+                )
+            )
+    return diagnostics
+
+
+def _check_physical(declaration: PhysicalDecl) -> list[Diagnostic]:
+    diagnostics = _check_fields(declaration.fields, PHYSICAL_FIELDS, "physical")
+    fields = field_map(declaration.fields)
+    for name in PHYSICAL_FIELDS:
+        field = fields.get(name)
+        if field is None:
+            diagnostics.append(_missing_field("physical", name, declaration.span))
+            continue
+        diagnostic = _check_integer_bounds(
+            field,
+            minimum=1,
+            maximum=100_000,
+            expected="a positive integer in centimetres",
+        )
+        if diagnostic is not None:
+            diagnostics.append(diagnostic)
+    return diagnostics
+
+
+def _check_colourway(declaration: ColourwayDecl) -> list[Diagnostic]:
+    diagnostics = _check_fields(declaration.fields, COLOURWAY_FIELDS, "colourway")
+    fields = field_map(declaration.fields)
+    list_fields = [
+        field
+        for field in (fields.get(name) for name in COLOURWAY_FIELDS)
+        if field is not None
+    ]
+    has_colours = False
+    all_valid_lists_empty = bool(list_fields)
+    for field in list_fields:
+        diagnostic = _check_colour_list(field)
+        if diagnostic is not None:
+            diagnostics.append(diagnostic)
+            all_valid_lists_empty = False
+            continue
+        if isinstance(field.value, ListValue) and field.value.items:
+            has_colours = True
+    if not list_fields or (all_valid_lists_empty and not has_colours):
+        diagnostics.append(
+            _error(
+                ErrorCode.DSL_SEMANTIC_INVALID_VALUE,
+                Stage.SEMANTIC,
+                "Colourway requires at least one warp or weft colour.",
+                declaration.span,
+            )
+        )
+    return diagnostics
+
+
+def _check_motif(declaration: MotifDecl) -> list[Diagnostic]:
+    diagnostics = _check_fields(declaration.fields, MOTIF_FIELDS, "motif")
+    fields = field_map(declaration.fields)
+
+    kind_field = fields.get("kind")
+    kind: str | None = None
+    if kind_field is None:
+        diagnostics.append(_missing_field("motif", "kind", declaration.span))
+    else:
+        diagnostic = _check_identifier(kind_field, CREATIVE_MOTIF_KINDS)
+        if diagnostic is not None:
+            diagnostics.append(diagnostic)
+        elif isinstance(kind_field.value, IdentifierValue):
+            kind = kind_field.value.name
+
+    for name in ("width", "height"):
+        field = fields.get(name)
+        if field is None:
+            diagnostics.append(_missing_field("motif", name, declaration.span))
+            continue
+        diagnostic = _check_integer_bounds(
+            field,
+            minimum=1,
+            maximum=MAX_MOTIF_DIMENSION,
+            expected=f"an integer in 1..{MAX_MOTIF_DIMENSION}",
+        )
+        if diagnostic is not None:
+            diagnostics.append(diagnostic)
+
+    effect = fields.get("effect")
+    if effect is not None:
+        diagnostic = _check_identifier(effect, MOTIF_EFFECTS)
+        if diagnostic is not None:
+            diagnostics.append(diagnostic)
+
+    direction = fields.get("direction")
+    if direction is not None:
+        diagnostic = _check_identifier(direction, ("vertical", "horizontal"))
+        if diagnostic is not None:
+            diagnostics.append(diagnostic)
+
+    for name in ("cell", "period", "margin"):
+        field = fields.get(name)
+        if field is None:
+            continue
+        diagnostic = _check_integer_bounds(
+            field,
+            minimum=1,
+            maximum=MAX_MOTIF_DIMENSION,
+            expected=f"an integer in 1..{MAX_MOTIF_DIMENSION}",
+        )
+        if diagnostic is not None:
+            diagnostics.append(diagnostic)
+
+    width = _integer_value(fields.get("width"))
+    height = _integer_value(fields.get("height"))
+    rows_field = fields.get("rows")
+    if kind == "grid":
+        if rows_field is None:
+            diagnostics.append(_missing_field("motif", "rows", declaration.span))
+        else:
+            diagnostics.extend(_check_motif_rows(rows_field, width, height))
+    elif rows_field is not None:
+        if not isinstance(rows_field.value, ListValue):
+            diagnostics.append(_type_error(rows_field, "a list of row strings"))
+        elif rows_field.value.items:
+            diagnostics.append(
+                _error(
+                    ErrorCode.DSL_SEMANTIC_INVALID_VALUE,
+                    Stage.SEMANTIC,
+                    "Field 'rows' is only valid for grid motifs.",
+                    rows_field.span,
+                )
+            )
+
+    palette_field = fields.get("palette")
+    if palette_field is not None:
+        if not isinstance(palette_field.value, MapValue):
+            diagnostics.append(_type_error(palette_field, "a map of symbol colours"))
+        else:
+            seen: set[str] = set()
+            for symbol, item in palette_field.value.entries:
+                if symbol in seen:
+                    diagnostics.append(
+                        _error(
+                            ErrorCode.DSL_SEMANTIC_DUPLICATE_FIELD,
+                            Stage.SEMANTIC,
+                            f"Duplicate motif palette symbol {symbol!r}.",
+                            item.span,
+                            actual=symbol,
+                        )
+                    )
+                seen.add(symbol)
+                diagnostic = _check_colour_value(item, f"palette.{symbol}")
+                if diagnostic is not None:
+                    diagnostics.append(diagnostic)
+    return diagnostics
+
+
+def _integer_value(field: Field | None) -> int | None:
+    if field is not None and isinstance(field.value, IntegerValue):
+        return field.value.number
+    return None
+
+
+def _check_motif_rows(
+    field: Field,
+    width: int | None,
+    height: int | None,
+) -> list[Diagnostic]:
+    if not isinstance(field.value, ListValue):
+        return [_type_error(field, "a list of row strings")]
+    diagnostics: list[Diagnostic] = []
+    rows: list[tuple[str, Span]] = []
+    for item in field.value.items:
+        if not isinstance(item, StringValue):
+            diagnostics.append(_type_error(field, "a list of row strings"))
+            return diagnostics
+        rows.append((item.text, item.span))
+    if height is not None and len(rows) != height:
+        diagnostics.append(
+            _error(
+                ErrorCode.DSL_SEMANTIC_INVALID_VALUE,
+                Stage.SEMANTIC,
+                "Grid motif rows must match the declared height.",
+                field.span,
+                expected=(str(height),),
+                actual=str(len(rows)),
+            )
+        )
+    for row, span in rows:
+        if width is not None and len(row) != width:
+            diagnostics.append(
+                _error(
+                    ErrorCode.DSL_SEMANTIC_INVALID_VALUE,
+                    Stage.SEMANTIC,
+                    "Grid motif row length must match the declared width.",
+                    span,
+                    expected=(str(width),),
+                    actual=str(len(row)),
+                )
+            )
+        if any(_MOTIF_SYMBOL_RE.fullmatch(character) is None for character in row):
+            diagnostics.append(
+                _error(
+                    ErrorCode.DSL_SEMANTIC_INVALID_VALUE,
+                    Stage.SEMANTIC,
+                    "Grid motif rows contain an unsupported symbol.",
+                    span,
+                )
+            )
+    return diagnostics
+
+
+def _check_panel(declaration: PanelDecl) -> list[Diagnostic]:
+    diagnostics = _check_fields(declaration.fields, PANEL_FIELDS, "panel")
+    fields = field_map(declaration.fields)
+    for name in ("x", "y"):
+        field = fields.get(name)
+        if field is None:
+            diagnostics.append(_missing_field("panel", name, declaration.span))
+            continue
+        diagnostic = _check_integer_bounds(
+            field,
+            minimum=0,
+            maximum=MAX_MOTIF_DIMENSION,
+            expected=f"an integer in 0..{MAX_MOTIF_DIMENSION}",
+        )
+        if diagnostic is not None:
+            diagnostics.append(diagnostic)
+    for name in ("width", "height"):
+        field = fields.get(name)
+        if field is None:
+            diagnostics.append(_missing_field("panel", name, declaration.span))
+            continue
+        diagnostic = _check_integer_bounds(
+            field,
+            minimum=1,
+            maximum=MAX_MOTIF_DIMENSION,
+            expected=f"an integer in 1..{MAX_MOTIF_DIMENSION}",
+        )
+        if diagnostic is not None:
+            diagnostics.append(diagnostic)
+    for name in ("motif", "colourway"):
+        field = fields.get(name)
+        if field is not None and not isinstance(field.value, IdentifierValue):
+            diagnostics.append(_type_error(field, "a motif/colourway identifier"))
+    tile = fields.get("tile")
+    if tile is not None:
+        diagnostic = _check_boolean(tile)
+        if diagnostic is not None:
+            diagnostics.append(diagnostic)
+    label = fields.get("label")
+    if label is not None:
+        if not isinstance(label.value, StringValue):
+            diagnostics.append(_type_error(label, "a non-empty string"))
+        elif not label.value.text.strip():
+            diagnostics.append(
+                _error(
+                    ErrorCode.DSL_SEMANTIC_INVALID_VALUE,
+                    Stage.SEMANTIC,
+                    "Field 'label' must not be empty.",
+                    label.span,
+                )
+            )
+    return diagnostics
+
+
+def _check_construction(declaration: ConstructionDecl) -> list[Diagnostic]:
+    diagnostics = _check_fields(declaration.fields, CONSTRUCTION_FIELDS, "construction")
+    fields = field_map(declaration.fields)
+    for name in ("finish", "join", "notes"):
+        field = fields.get(name)
+        if field is None:
+            continue
+        if not isinstance(field.value, StringValue):
+            diagnostics.append(_type_error(field, "a non-empty string"))
+        elif not field.value.text.strip():
+            diagnostics.append(
+                _error(
+                    ErrorCode.DSL_SEMANTIC_INVALID_VALUE,
+                    Stage.SEMANTIC,
+                    f"Field {name!r} must not be empty.",
+                    field.span,
+                )
+            )
+    layers = fields.get("layers")
+    if layers is not None:
+        diagnostic = _check_integer_bounds(
+            layers,
+            minimum=1,
+            maximum=8,
+            expected="an integer in 1..8",
+        )
+        if diagnostic is not None:
+            diagnostics.append(diagnostic)
+    return diagnostics
+
+
 def _check_transform(declaration: TransformDecl) -> list[Diagnostic]:
     # Operations form an ordered list: repeating an operation (for example
     # mirror twice or rotate four times) is valid and intentional. Duplicate
@@ -983,7 +1363,21 @@ def _declaration_name(declaration: Declaration) -> str:
         return "transform"
     if isinstance(declaration, LoomDecl):
         return "loom dobby"
-    return "metadata"
+    if isinstance(declaration, MetadataDecl):
+        return "metadata"
+    if isinstance(declaration, DesignDecl):
+        return "design"
+    if isinstance(declaration, PhysicalDecl):
+        return "physical"
+    if isinstance(declaration, ColourwayDecl):
+        return f"colourway {declaration.identifier}"
+    if isinstance(declaration, MotifDecl):
+        return f"motif {declaration.identifier}"
+    if isinstance(declaration, PanelDecl):
+        return f"panel {declaration.identifier}"
+    if isinstance(declaration, ConstructionDecl):
+        return "construction"
+    raise AssertionError(f"unhandled declaration {type(declaration).__name__}")
 
 
 def _check_declarations(program: Program) -> list[Diagnostic]:
@@ -1016,6 +1410,18 @@ def _check_declarations(program: Program) -> list[Diagnostic]:
             diagnostics.extend(_check_loom(declaration))
         elif isinstance(declaration, MetadataDecl):
             diagnostics.extend(_check_metadata(declaration))
+        elif isinstance(declaration, DesignDecl):
+            diagnostics.extend(_check_design(declaration))
+        elif isinstance(declaration, PhysicalDecl):
+            diagnostics.extend(_check_physical(declaration))
+        elif isinstance(declaration, ColourwayDecl):
+            diagnostics.extend(_check_colourway(declaration))
+        elif isinstance(declaration, MotifDecl):
+            diagnostics.extend(_check_motif(declaration))
+        elif isinstance(declaration, PanelDecl):
+            diagnostics.extend(_check_panel(declaration))
+        elif isinstance(declaration, ConstructionDecl):
+            diagnostics.extend(_check_construction(declaration))
 
     if program.yarn("warp") is None:
         diagnostics.append(
@@ -1172,6 +1578,46 @@ def _check_pairs(program: Program) -> list[Diagnostic]:
                     "Constraint max_treadles exceeds the explicit loom treadle cap.",
                     max_treadles.span,
                     actual=str(max_treadles.value.number),
+                )
+            )
+    motif_ids = {declaration.identifier for declaration in program.motifs()}
+    colourway_ids = {
+        declaration.identifier for declaration in program.colourways()
+    }
+    for panel in program.panels():
+        panel_fields = field_map(panel.fields)
+        motif = panel_fields.get("motif")
+        if (
+            motif is not None
+            and isinstance(motif.value, IdentifierValue)
+            and motif.value.name not in motif_ids
+        ):
+            diagnostics.append(
+                _error(
+                    ErrorCode.DSL_SEMANTIC_INVALID_VALUE,
+                    Stage.SEMANTIC,
+                    f"Panel {panel.identifier!r} references unknown motif "
+                    f"{motif.value.name!r}.",
+                    motif.span,
+                    expected=tuple(sorted(motif_ids)),
+                    actual=motif.value.name,
+                )
+            )
+        colourway = panel_fields.get("colourway")
+        if (
+            colourway is not None
+            and isinstance(colourway.value, IdentifierValue)
+            and colourway.value.name not in colourway_ids
+        ):
+            diagnostics.append(
+                _error(
+                    ErrorCode.DSL_SEMANTIC_INVALID_VALUE,
+                    Stage.SEMANTIC,
+                    f"Panel {panel.identifier!r} references unknown colourway "
+                    f"{colourway.value.name!r}.",
+                    colourway.span,
+                    expected=tuple(sorted(colourway_ids)),
+                    actual=colourway.value.name,
                 )
             )
     return diagnostics

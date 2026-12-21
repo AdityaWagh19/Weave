@@ -32,11 +32,94 @@ def test_synthetic_dataset_generation_is_grouped_reproducible_and_bounded() -> N
     categories = set(manifest["coverage"]["by_category"])
     assert {"plain", "basket", "twill", "satin", "diamond", "herringbone"} <= categories
     assert {"ambiguous", "conflict", "unsupported"} <= categories
-    statuses = manifest["coverage"]["by_status"]
+    assert {
+        "creative_application",
+        "creative_physical",
+        "creative_colourway",
+        "creative_construction",
+        "creative_motif_grid",
+        "creative_motif_stripes",
+        "creative_motif_checker",
+        "creative_motif_diamond",
+        "creative_motif_border",
+        "creative_panel",
+        "creative_limitations",
+        "creative_update",
+        "creative_ambiguous",
+        "creative_conflict",
+        "creative_unsupported",
+        "creative_unseen",
+    } <= categories
+    coverage = manifest["coverage"]
+    assert set(coverage["creative_fields"]) == {
+        "application",
+        "physical_dimensions",
+        "colourways",
+        "motifs",
+        "panels",
+        "construction",
+    }
+    assert {"grid", "stripes", "checker", "diamond", "border"} <= set(
+        coverage["motif_kinds"]
+    )
+    assert {"invert", "warp_over", "weft_over", "keep"} <= set(
+        coverage["motif_effects"]
+    )
+    assert coverage["update_records"] == coverage["by_category"]["creative_update"]
+    statuses = coverage["by_status"]
     assert statuses["ok"] > 1000
     assert statuses["clarify"] > 0 and statuses["unsupported"] > 0
     assert manifest["split_hashes"]["train"] != manifest["split_hashes"]["validation"]
     assert len(manifest["dataset_hash"]) == 64
+
+    # Non-creative categories stay additive and omit creative documents/targets.
+    legacy_categories = {
+        "plain",
+        "basket",
+        "twill",
+        "satin",
+        "diamond",
+        "herringbone",
+        "ambiguous",
+        "conflict",
+        "unsupported",
+    }
+    creative_fields = {
+        "application",
+        "physical_dimensions",
+        "colourways",
+        "motifs",
+        "panels",
+        "construction",
+    }
+    legacy_records = [r for r in records if r["category"] in legacy_categories]
+    assert legacy_records
+    assert all(
+        not (creative_fields & set(r["expected_design_spec"])) for r in legacy_records
+    )
+    assert all(
+        not (creative_fields & set(r["model_target"])) for r in legacy_records
+    )
+
+    # Multi-turn refinement records keep required fields valid plus update metadata.
+    update_records = [r for r in records if r["category"] == "creative_update"]
+    assert update_records
+    assert all(
+        isinstance(r.get("previous_prompt"), str) and r["previous_prompt"].strip()
+        for r in update_records
+    )
+    assert all(
+        isinstance(r.get("update_patch"), dict) and r["update_patch"]
+        for r in update_records
+    )
+
+    # Novel combination category is held out entirely in validation via groups.
+    unseen_records = [r for r in records if r["category"] == "creative_unseen"]
+    assert unseen_records
+    assert all(r["split"] == "validation" for r in unseen_records)
+    unseen_groups = {r["group_id"] for r in unseen_records}
+    assert not (unseen_groups & train_groups)
+    assert unseen_groups <= val_groups
 
     second_records, second_manifest = generate()
     assert second_manifest["split_hashes"] == manifest["split_hashes"]
@@ -51,6 +134,45 @@ def test_dataset_validator_enforces_record_and_human_provenance_contracts() -> N
     report = validate_records(sample)
     assert report["ok"] is True, report["errors"]
     assert report["counts"]["human_authored"] == 0
+
+    creative_records = [
+        record for record in records if record["category"].startswith("creative_")
+    ]
+    assert creative_records
+    creative_report = validate_records(creative_records)
+    assert creative_report["ok"] is True, creative_report["errors"][:10]
+    assert creative_report["counts"]["creative_records"] == len(creative_records)
+    assert creative_report["counts"]["creative_update_records"] == sum(
+        1 for record in creative_records if record["category"] == "creative_update"
+    )
+    assert creative_report["counts"]["human_authored"] == 0
+
+    # Creative regex/invariant contracts fail loudly when a payload is tampered with.
+    grid_record = next(
+        record for record in records if record["category"] == "creative_motif_grid"
+    )
+    tampered_creative = json.loads(json.dumps(grid_record))
+    tampered_creative["expected_design_spec"]["motifs"][0]["id"] = "bad-id"
+    tampered_creative["expected_design_spec"]["design_spec_id"] = None
+    creative_tamper_report = validate_records([tampered_creative])
+    assert creative_tamper_report["ok"] is False
+    assert any("regex" in error for error in creative_tamper_report["errors"])
+
+    invalid_palette = json.loads(json.dumps(grid_record))
+    invalid_palette["expected_design_spec"]["motifs"][0]["palette"] = {
+        "on": "gold"
+    }
+    palette_report = validate_records([invalid_palette])
+    assert palette_report["ok"] is False
+    assert any("appear in rows" in error for error in palette_report["errors"])
+
+    update_record = next(
+        record for record in records if record["category"] == "creative_update"
+    )
+    bad_update = {**update_record, "update_patch": {}}
+    update_report = validate_records([bad_update])
+    assert update_report["ok"] is False
+    assert any("update_patch" in error for error in update_report["errors"])
 
     # Synthetic records cannot pass the human-authored requirement merely by
     # flagging themselves human without author metadata.

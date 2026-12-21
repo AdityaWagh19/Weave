@@ -10,6 +10,7 @@ resolution-markers = [
 members = [
     "weave",
     "weave-compiler",
+    "weave-design",
     "weave-domain",
     "weave-drafts",
     "weave-dsl",
@@ -459,6 +460,7 @@ version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
     { name = "weave-compiler" },
+    { name = "weave-design" },
     { name = "weave-domain" },
     { name = "weave-drafts" },
     { name = "weave-dsl" },
@@ -480,6 +482,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "weave-compiler", editable = "packages/compiler" },
+    { name = "weave-design", editable = "packages/design" },
     { name = "weave-domain", editable = "packages/domain" },
     { name = "weave-drafts", editable = "packages/drafts" },
     { name = "weave-dsl", editable = "packages/dsl" },
@@ -511,6 +514,33 @@ dependencies = [
 requires-dist = [
     { name = "weave-domain", editable = "packages/domain" },
     { name = "weave-dsl", editable = "packages/dsl" },
+]
+
+[[package]]
+name = "weave-design"
+version = "0.1.0"
+source = { editable = "packages/design" }
+dependencies = [
+    { name = "weave-compiler" },
+    { name = "weave-domain" },
+    { name = "weave-drafts" },
+    { name = "weave-dsl" },
+    { name = "weave-language" },
+    { name = "weave-patterns" },
+    { name = "weave-simulator" },
+    { name = "weave-validation" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "weave-compiler", editable = "packages/compiler" },
+    { name = "weave-domain", editable = "packages/domain" },
+    { name = "weave-drafts", editable = "packages/drafts" },
+    { name = "weave-dsl", editable = "packages/dsl" },
+    { name = "weave-language", editable = "packages/language" },
+    { name = "weave-patterns", editable = "packages/patterns" },
+    { name = "weave-simulator", editable = "packages/simulator" },
+    { name = "weave-validation", editable = "packages/validation" },
 ]
 
 [[package]]

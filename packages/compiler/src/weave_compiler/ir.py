@@ -28,6 +28,16 @@ DOMAIN_CONVENTION = "rows=picks; columns=ends; warp_over=1"
 _IR_VERSION_RE = re.compile(r"^1\.[0-9]+$")
 _GRAMMAR_VERSION_RE = re.compile(r"^1\.[0-9]+$")
 _HASH_RE = re.compile(r"^[0-9a-f]{64}$")
+_CREATIVE_IR_KEYS = frozenset(
+    {
+        "application",
+        "physical_dimensions",
+        "colourways",
+        "motifs",
+        "panels",
+        "construction",
+    }
+)
 
 
 def is_supported_ir_version(version: str) -> bool:
@@ -146,6 +156,7 @@ class WeaveIR:
     constraints: tuple[ConstraintIR, ...]
     loom_target: LoomTarget
     provenance: Provenance
+    creative: Mapping[str, FrozenValue] | None = None
 
     def __post_init__(self) -> None:
         if not is_supported_ir_version(self.ir_version):
@@ -193,6 +204,14 @@ class WeaveIR:
         names = [constraint.name for constraint in self.constraints]
         if names != sorted(names) or len(names) != len(set(names)):
             raise IRError("constraints must be unique and sorted by name")
+        if self.creative is not None:
+            if not isinstance(self.creative, Mapping) or not self.creative:
+                raise IRError("creative IR must be a non-empty mapping when present")
+            unknown = set(self.creative) - _CREATIVE_IR_KEYS
+            if unknown:
+                raise IRError(
+                    "unknown creative IR key(s): " + ", ".join(sorted(unknown))
+                )
         self._freeze()
 
     def _freeze(self) -> None:
@@ -245,13 +264,17 @@ class WeaveIR:
                 domain_convention=self.provenance.domain_convention,
             ),
         )
+        if self.creative is not None:
+            object.__setattr__(
+                self, "creative", _freeze_mapping(self.creative)
+            )
 
     @property
     def repeat(self) -> RepeatIR:
         return self.structure.repeat
 
     def to_document(self) -> dict[str, object]:
-        return {
+        document: dict[str, object] = {
             "ir_version": self.ir_version,
             "design_id": self.design_id,
             "source": {
@@ -300,6 +323,11 @@ class WeaveIR:
                 "domain_convention": self.provenance.domain_convention,
             },
         }
+        # Creative IR is additive and optional: omitted when absent so existing
+        # non-creative IR documents and hashes stay byte-identical.
+        if self.creative is not None:
+            document["creative"] = thaw_value(self.creative)
+        return document
 
     def canonical_json(self) -> str:
         return canonical_json(self.to_document())

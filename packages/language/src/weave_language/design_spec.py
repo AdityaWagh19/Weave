@@ -32,6 +32,7 @@ DESIGN_SPEC_SCHEMA_VERSION = "1.0"
 DESIGN_SPEC_SCHEMA_ID = "https://weave.local/schema/design-spec-1.0.json"
 MAX_REPEAT = 256
 _ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+_CREATIVE_ID_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _HEX_COLOUR_RE = re.compile(r"^#[0-9a-f]{6}$")
 
 SUPPORTED_STRUCTURES: tuple[str, ...] = tuple(sorted(STRUCTURE_SPECS))
@@ -62,7 +63,18 @@ _STRUCTURE_PARAMETER_FIELDS: Mapping[str, tuple[str, ...]] = MappingProxyType(
     }
 )
 _SCALAR_TYPES = (str, int, bool, type(None))
-_INPUT_FIELDS = frozenset(
+CREATIVE_MOTIF_KINDS: tuple[str, ...] = (
+    "grid",
+    "stripes",
+    "checker",
+    "diamond",
+    "border",
+)
+MOTIF_EFFECTS: tuple[str, ...] = ("invert", "warp_over", "weft_over", "keep")
+MAX_MOTIF_DIMENSION = 256
+_MOTIF_SYMBOL_RE = re.compile(r"^[A-Za-z0-9._#-]$")
+_PALETTE_KEY_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+_BASE_INPUT_FIELDS = frozenset(
     {
         "schema_version",
         "design_id",
@@ -83,6 +95,17 @@ _INPUT_FIELDS = frozenset(
         "notes",
     }
 )
+_CREATIVE_INPUT_FIELDS = frozenset(
+    {
+        "application",
+        "physical_dimensions",
+        "colourways",
+        "motifs",
+        "panels",
+        "construction",
+    }
+)
+_INPUT_FIELDS = _BASE_INPUT_FIELDS | _CREATIVE_INPUT_FIELDS
 _SPEC_DOCUMENT_FIELDS = _INPUT_FIELDS | {"design_spec_id"}
 _CONSTRAINT_FIELDS = frozenset(
     {
@@ -583,6 +606,423 @@ class TransformationSpec:
 
 
 @dataclass(frozen=True, slots=True)
+class ApplicationSpec:
+    """Creative product/application context for a weaving design."""
+
+    product: str
+    use: str | None = None
+    style: str | None = None
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.product, str) or not self.product.strip():
+            raise DesignSpecError("application.product must be a non-empty string")
+        object.__setattr__(self, "product", self.product.strip())
+        for name in ("use", "style"):
+            value = getattr(self, name)
+            if value is not None and (
+                not isinstance(value, str) or not value.strip()
+            ):
+                raise DesignSpecError(
+                    f"application.{name} must be a non-empty string or null"
+                )
+            if value is not None:
+                object.__setattr__(self, name, value.strip())
+
+    def to_document(self) -> dict[str, object]:
+        return {"product": self.product, "use": self.use, "style": self.style}
+
+    @classmethod
+    def from_document(cls, value: object) -> ApplicationSpec:
+        document = _require_mapping(value, "application")
+        unknown = set(document) - {"product", "use", "style"}
+        if unknown:
+            raise DesignSpecError(
+                "unknown application field(s): "
+                + ", ".join(sorted(str(k) for k in unknown))
+            )
+        raw_use = document.get("use")
+        raw_style = document.get("style")
+        return cls(
+            product=_require_str(document.get("product"), "application.product"),
+            use=None if raw_use is None else _require_str(raw_use, "application.use"),
+            style=(
+                None if raw_style is None else _require_str(raw_style, "application.style")
+            ),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class PhysicalSizeSpec:
+    """Intended physical size of the finished woven piece in centimetres."""
+
+    width_cm: int
+    length_cm: int
+
+    def __post_init__(self) -> None:
+        object.__setattr__(
+            self,
+            "width_cm",
+            _require_int(self.width_cm, "physical_dimensions.width_cm", 1, 100_000),
+        )
+        object.__setattr__(
+            self,
+            "length_cm",
+            _require_int(self.length_cm, "physical_dimensions.length_cm", 1, 100_000),
+        )
+
+    def to_document(self) -> dict[str, int]:
+        return {"width_cm": self.width_cm, "length_cm": self.length_cm}
+
+    @classmethod
+    def from_document(cls, value: object) -> PhysicalSizeSpec:
+        document = _require_mapping(value, "physical_dimensions")
+        if set(document) != {"width_cm", "length_cm"}:
+            raise DesignSpecError(
+                "physical_dimensions must contain exactly width_cm and length_cm"
+            )
+        return cls(
+            width_cm=cast("int", document["width_cm"]),
+            length_cm=cast("int", document["length_cm"]),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class ColourwaySpec:
+    """Named creative colourway mapping warp and weft colour sequences."""
+
+    id: str
+    warp: Sequence[str] = ()
+    weft: Sequence[str] = ()
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.id, str) or not _CREATIVE_ID_RE.fullmatch(self.id):
+            raise DesignSpecError("colourway id must be a stable identifier")
+        warp = tuple(_normalize_colour(item, "colourway.warp") for item in self.warp)
+        weft = tuple(_normalize_colour(item, "colourway.weft") for item in self.weft)
+        if not warp and not weft:
+            raise DesignSpecError("colourway requires at least one warp or weft colour")
+        object.__setattr__(self, "warp", warp)
+        object.__setattr__(self, "weft", weft)
+
+    def to_document(self) -> dict[str, object]:
+        return {"id": self.id, "warp": list(self.warp), "weft": list(self.weft)}
+
+    @classmethod
+    def from_document(cls, value: object) -> ColourwaySpec:
+        document = _require_mapping(value, "colourway")
+        unknown = set(document) - {"id", "warp", "weft"}
+        if unknown:
+            raise DesignSpecError(
+                "unknown colourway field(s): "
+                + ", ".join(sorted(str(k) for k in unknown))
+            )
+        raw_warp = document.get("warp", [])
+        raw_weft = document.get("weft", [])
+        if not isinstance(raw_warp, list) or not isinstance(raw_weft, list):
+            raise DesignSpecError("colourway warp/weft must be lists")
+        return cls(
+            id=_require_str(document.get("id"), "colourway.id"),
+            warp=tuple(cast("list[str]", raw_warp)),
+            weft=tuple(cast("list[str]", raw_weft)),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class MotifSpec:
+    """Structured motif definition: explicit grid or deterministic procedural mask."""
+
+    id: str
+    kind: str
+    width: int
+    height: int
+    effect: str = "invert"
+    rows: Sequence[str] = ()
+    palette: Mapping[str, str] = field(
+        default_factory=lambda: MappingProxyType({})
+    )
+    cell: int | None = None
+    period: int | None = None
+    direction: str | None = None
+    margin: int | None = None
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.id, str) or not _CREATIVE_ID_RE.fullmatch(self.id):
+            raise DesignSpecError("motif id must be a stable identifier")
+        if self.kind not in CREATIVE_MOTIF_KINDS:
+            raise DesignSpecError(
+                f"unsupported motif kind {self.kind!r}; expected "
+                + "|".join(CREATIVE_MOTIF_KINDS)
+            )
+        object.__setattr__(
+            self,
+            "width",
+            _require_int(self.width, "motif.width", 1, MAX_MOTIF_DIMENSION),
+        )
+        object.__setattr__(
+            self,
+            "height",
+            _require_int(self.height, "motif.height", 1, MAX_MOTIF_DIMENSION),
+        )
+        if self.effect not in MOTIF_EFFECTS:
+            raise DesignSpecError(
+                f"unsupported motif effect {self.effect!r}; expected "
+                + "|".join(MOTIF_EFFECTS)
+            )
+        rows = tuple(self.rows)
+        if any(not isinstance(row, str) for row in rows):
+            raise DesignSpecError("motif rows must be strings")
+        if self.kind == "grid":
+            if len(rows) != self.height:
+                raise DesignSpecError(
+                    "grid motif rows must match declared height"
+                )
+            for row in rows:
+                if len(row) != self.width:
+                    raise DesignSpecError(
+                        "grid motif row length must match declared width"
+                    )
+                if any(_MOTIF_SYMBOL_RE.fullmatch(char) is None for char in row):
+                    raise DesignSpecError(
+                        "grid motif rows contain an unsupported symbol"
+                    )
+        elif rows:
+            raise DesignSpecError("rows are only valid for grid motifs")
+        object.__setattr__(self, "rows", rows)
+        palette = dict(self.palette)
+        frozen_palette: dict[str, str] = {}
+        for symbol, colour in palette.items():
+            if not isinstance(symbol, str) or not _PALETTE_KEY_RE.fullmatch(symbol):
+                raise DesignSpecError(
+                    "motif palette keys must be identifier-like symbols"
+                )
+            frozen_palette[symbol] = _normalize_colour(
+                colour, f"motif.palette[{symbol}]"
+            )
+        object.__setattr__(self, "palette", MappingProxyType(frozen_palette))
+        for name in ("cell", "period", "margin"):
+            value = getattr(self, name)
+            if value is not None:
+                object.__setattr__(
+                    self, name, _require_int(value, f"motif.{name}", 1, MAX_MOTIF_DIMENSION)
+                )
+        if self.direction is not None and self.direction not in ("vertical", "horizontal"):
+            raise DesignSpecError("motif.direction must be vertical or horizontal")
+        if self.kind == "stripes" and self.direction is None:
+            object.__setattr__(self, "direction", "vertical")
+
+    def to_document(self) -> dict[str, object]:
+        return {
+            "id": self.id,
+            "kind": self.kind,
+            "width": self.width,
+            "height": self.height,
+            "effect": self.effect,
+            "rows": list(self.rows),
+            "palette": dict(sorted(self.palette.items())),
+            "cell": self.cell,
+            "period": self.period,
+            "direction": self.direction,
+            "margin": self.margin,
+        }
+
+    @classmethod
+    def from_document(cls, value: object) -> MotifSpec:
+        document = _require_mapping(value, "motif")
+        unknown = set(document) - {
+            "id",
+            "kind",
+            "width",
+            "height",
+            "effect",
+            "rows",
+            "palette",
+            "cell",
+            "period",
+            "direction",
+            "margin",
+        }
+        if unknown:
+            raise DesignSpecError(
+                "unknown motif field(s): "
+                + ", ".join(sorted(str(k) for k in unknown))
+            )
+        raw_rows = document.get("rows", [])
+        if not isinstance(raw_rows, list):
+            raise DesignSpecError("motif rows must be a list")
+        raw_palette = document.get("palette", {})
+        if not isinstance(raw_palette, Mapping):
+            raise DesignSpecError("motif palette must be an object")
+        return cls(
+            id=_require_str(document.get("id"), "motif.id"),
+            kind=_require_str(document.get("kind"), "motif.kind"),
+            width=cast("int", document.get("width")),
+            height=cast("int", document.get("height")),
+            effect=_require_str(document.get("effect", "invert"), "motif.effect"),
+            rows=tuple(cast("list[str]", raw_rows)),
+            palette={
+                _require_str(key, "motif.palette key"): _require_str(
+                    item, "motif.palette colour"
+                )
+                for key, item in raw_palette.items()
+            },
+            cell=cast("int | None", document.get("cell")),
+            period=cast("int | None", document.get("period")),
+            direction=cast("str | None", document.get("direction")),
+            margin=cast("int | None", document.get("margin")),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class RegionSpec:
+    """Zero-based placement rectangle in cell coordinates."""
+
+    x: int
+    y: int
+    width: int
+    height: int
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "x", _require_int(self.x, "region.x", 0, MAX_MOTIF_DIMENSION))
+        object.__setattr__(self, "y", _require_int(self.y, "region.y", 0, MAX_MOTIF_DIMENSION))
+        object.__setattr__(
+            self,
+            "width",
+            _require_int(self.width, "region.width", 1, MAX_MOTIF_DIMENSION),
+        )
+        object.__setattr__(
+            self,
+            "height",
+            _require_int(self.height, "region.height", 1, MAX_MOTIF_DIMENSION),
+        )
+
+    def to_document(self) -> dict[str, int]:
+        return {"x": self.x, "y": self.y, "width": self.width, "height": self.height}
+
+    @classmethod
+    def from_document(cls, value: object) -> RegionSpec:
+        document = _require_mapping(value, "region")
+        if set(document) != {"x", "y", "width", "height"}:
+            raise DesignSpecError("region must contain exactly x, y, width and height")
+        return cls(
+            x=cast("int", document["x"]),
+            y=cast("int", document["y"]),
+            width=cast("int", document["width"]),
+            height=cast("int", document["height"]),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class PanelSpec:
+    """Named placement region with optional motif and colourway application."""
+
+    id: str
+    region: RegionSpec
+    motif: str | None = None
+    colourway: str | None = None
+    tile: bool = True
+    label: str | None = None
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.id, str) or not _CREATIVE_ID_RE.fullmatch(self.id):
+            raise DesignSpecError("panel id must be a stable identifier")
+        if not isinstance(self.region, RegionSpec):
+            raise DesignSpecError("panel region must be a RegionSpec")
+        for name in ("motif", "colourway"):
+            value = getattr(self, name)
+            if value is not None and (
+                not isinstance(value, str) or not _CREATIVE_ID_RE.fullmatch(value)
+            ):
+                raise DesignSpecError(f"panel {name} must be a stable identifier or null")
+        if not isinstance(self.tile, bool):
+            raise DesignSpecError("panel tile must be a boolean")
+        if self.label is not None and (
+            not isinstance(self.label, str) or not self.label.strip()
+        ):
+            raise DesignSpecError("panel label must be a non-empty string or null")
+
+    def to_document(self) -> dict[str, object]:
+        return {
+            "id": self.id,
+            "region": self.region.to_document(),
+            "motif": self.motif,
+            "colourway": self.colourway,
+            "tile": self.tile,
+            "label": self.label,
+        }
+
+    @classmethod
+    def from_document(cls, value: object) -> PanelSpec:
+        document = _require_mapping(value, "panel")
+        unknown = set(document) - {"id", "region", "motif", "colourway", "tile", "label"}
+        if unknown:
+            raise DesignSpecError(
+                "unknown panel field(s): "
+                + ", ".join(sorted(str(k) for k in unknown))
+            )
+        return cls(
+            id=_require_str(document.get("id"), "panel.id"),
+            region=RegionSpec.from_document(document.get("region")),
+            motif=cast("str | None", document.get("motif")),
+            colourway=cast("str | None", document.get("colourway")),
+            tile=cast("bool", document.get("tile", True)),
+            label=cast("str | None", document.get("label")),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class ConstructionSpec:
+    """Creative finishing/construction intent beyond the woven structure."""
+
+    finish: str | None = None
+    join: str | None = None
+    layers: int = 1
+    notes: str | None = None
+
+    def __post_init__(self) -> None:
+        for name in ("finish", "join", "notes"):
+            value = getattr(self, name)
+            if value is not None and (
+                not isinstance(value, str) or not value.strip()
+            ):
+                raise DesignSpecError(
+                    f"construction.{name} must be a non-empty string or null"
+                )
+        object.__setattr__(self, "layers", _require_int(self.layers, "construction.layers", 1, 8))
+
+    def is_empty(self) -> bool:
+        return (
+            self.finish is None
+            and self.join is None
+            and self.layers == 1
+            and self.notes is None
+        )
+
+    def to_document(self) -> dict[str, object]:
+        return {
+            "finish": self.finish,
+            "join": self.join,
+            "layers": self.layers,
+            "notes": self.notes,
+        }
+
+    @classmethod
+    def from_document(cls, value: object) -> ConstructionSpec:
+        document = _require_mapping(value, "construction")
+        unknown = set(document) - {"finish", "join", "layers", "notes"}
+        if unknown:
+            raise DesignSpecError(
+                "unknown construction field(s): "
+                + ", ".join(sorted(str(k) for k in unknown))
+            )
+        return cls(
+            finish=cast("str | None", document.get("finish")),
+            join=cast("str | None", document.get("join")),
+            layers=cast("int", document.get("layers", 1)),
+            notes=cast("str | None", document.get("notes")),
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class Clarification:
     question: str
     field: str
@@ -763,6 +1203,12 @@ class DesignSpec:
     notes: str | None = None
     design_id: str | None = None
     schema_version: str = DESIGN_SPEC_SCHEMA_VERSION
+    application: ApplicationSpec | None = None
+    physical_dimensions: PhysicalSizeSpec | None = None
+    colourways: tuple[ColourwaySpec, ...] = ()
+    motifs: tuple[MotifSpec, ...] = ()
+    panels: tuple[PanelSpec, ...] = ()
+    construction: ConstructionSpec | None = None
 
     def __post_init__(self) -> None:
         if self.schema_version != DESIGN_SPEC_SCHEMA_VERSION:
@@ -846,6 +1292,43 @@ class DesignSpec:
             object.__setattr__(self, name, values)
         if self.notes is not None and not isinstance(self.notes, str):
             raise DesignSpecError("notes must be a string or null")
+        if self.application is not None and not isinstance(
+            self.application, ApplicationSpec
+        ):
+            raise DesignSpecError("application must be an ApplicationSpec or null")
+        if self.physical_dimensions is not None and not isinstance(
+            self.physical_dimensions, PhysicalSizeSpec
+        ):
+            raise DesignSpecError(
+                "physical_dimensions must be a PhysicalSizeSpec or null"
+            )
+        for creative_name, creative_type in (
+            ("colourways", ColourwaySpec),
+            ("motifs", MotifSpec),
+            ("panels", PanelSpec),
+        ):
+            values = tuple(getattr(self, creative_name))
+            if any(not isinstance(item, creative_type) for item in values):
+                raise DesignSpecError(f"{creative_name} contains an invalid item")
+            ids = [item.id for item in values]
+            if len(ids) != len(set(ids)):
+                raise DesignSpecError(f"{creative_name} ids must be unique")
+            object.__setattr__(self, creative_name, values)
+        if self.construction is not None and not isinstance(
+            self.construction, ConstructionSpec
+        ):
+            raise DesignSpecError("construction must be a ConstructionSpec or null")
+        motif_ids = {item.id for item in self.motifs}
+        colourway_ids = {item.id for item in self.colourways}
+        for panel in self.panels:
+            if panel.motif is not None and panel.motif not in motif_ids:
+                raise DesignSpecError(
+                    f"panel {panel.id!r} references unknown motif {panel.motif!r}"
+                )
+            if panel.colourway is not None and panel.colourway not in colourway_ids:
+                raise DesignSpecError(
+                    f"panel {panel.id!r} references unknown colourway {panel.colourway!r}"
+                )
 
         if not isinstance(self.provenance, Mapping):
             raise DesignSpecError("provenance must be an object")
@@ -897,6 +1380,18 @@ class DesignSpec:
             required_provenance.add("transformations")
         if self.notes is not None:
             required_provenance.add("notes")
+        if self.application is not None:
+            required_provenance.add("application")
+        if self.physical_dimensions is not None:
+            required_provenance.add("physical_dimensions")
+        if self.colourways:
+            required_provenance.add("colourways")
+        if self.motifs:
+            required_provenance.add("motifs")
+        if self.panels:
+            required_provenance.add("panels")
+        if self.construction is not None and not self.construction.is_empty():
+            required_provenance.add("construction")
         missing = sorted(required_provenance - set(self.provenance))
         if missing:
             raise DesignSpecError(
@@ -978,7 +1473,7 @@ class DesignSpec:
         )
 
     def identity_document(self) -> dict[str, Any]:
-        return {
+        document: dict[str, Any] = {
             "schema_version": self.schema_version,
             "design_id": self.design_id,
             "status": self.status.value,
@@ -1015,6 +1510,21 @@ class DesignSpec:
             },
             "notes": self.notes,
         }
+        # Creative fields are additive and optional: omit them when absent so
+        # canonical documents/hashes of non-creative P6 specs are unchanged.
+        if self.application is not None:
+            document["application"] = self.application.to_document()
+        if self.physical_dimensions is not None:
+            document["physical_dimensions"] = self.physical_dimensions.to_document()
+        if self.colourways:
+            document["colourways"] = [item.to_document() for item in self.colourways]
+        if self.motifs:
+            document["motifs"] = [item.to_document() for item in self.motifs]
+        if self.panels:
+            document["panels"] = [item.to_document() for item in self.panels]
+        if self.construction is not None:
+            document["construction"] = self.construction.to_document()
+        return document
 
     def to_document(self) -> dict[str, Any]:
         document = self.identity_document()
@@ -1133,6 +1643,38 @@ class DesignSpec:
             raw_design_id = document.get("design_id")
             if raw_design_id is not None and not isinstance(raw_design_id, str):
                 raise DesignSpecError("design_id must be a string or null")
+            raw_application = document.get("application")
+            application = (
+                None
+                if raw_application is None
+                else ApplicationSpec.from_document(raw_application)
+            )
+            raw_physical = document.get("physical_dimensions")
+            physical_dimensions = (
+                None
+                if raw_physical is None
+                else PhysicalSizeSpec.from_document(raw_physical)
+            )
+            raw_colourways = document.get("colourways", [])
+            if not isinstance(raw_colourways, list):
+                raise DesignSpecError("colourways must be a list")
+            colourways = tuple(
+                ColourwaySpec.from_document(item) for item in raw_colourways
+            )
+            raw_motifs = document.get("motifs", [])
+            if not isinstance(raw_motifs, list):
+                raise DesignSpecError("motifs must be a list")
+            motifs = tuple(MotifSpec.from_document(item) for item in raw_motifs)
+            raw_panels = document.get("panels", [])
+            if not isinstance(raw_panels, list):
+                raise DesignSpecError("panels must be a list")
+            panels = tuple(PanelSpec.from_document(item) for item in raw_panels)
+            raw_construction = document.get("construction")
+            construction = (
+                None
+                if raw_construction is None
+                else ConstructionSpec.from_document(raw_construction)
+            )
             spec = cls(
                 status=DesignSpecStatus(raw_status),
                 structure=raw_structure,
@@ -1152,6 +1694,12 @@ class DesignSpec:
                 notes=raw_notes,
                 design_id=raw_design_id,
                 schema_version=schema_version,
+                application=application,
+                physical_dimensions=physical_dimensions,
+                colourways=colourways,
+                motifs=motifs,
+                panels=panels,
+                construction=construction,
             )
         except DesignSpecError:
             raise
@@ -1334,6 +1882,48 @@ def normalize_design_spec(raw: Mapping[str, object]) -> DesignSpec:
         loom_target = LoomTargetSpec.from_document(raw_loom)
         if not loom_target.is_empty():
             prov("loom_target")
+    raw_application = raw.get("application")
+    application = None
+    if raw_application is not None:
+        application = ApplicationSpec.from_document(raw_application)
+        prov("application")
+    raw_physical = raw.get("physical_dimensions")
+    physical_dimensions = None
+    if raw_physical is not None:
+        physical_dimensions = PhysicalSizeSpec.from_document(raw_physical)
+        prov("physical_dimensions")
+    raw_colourways = raw.get("colourways")
+    colourways: tuple[ColourwaySpec, ...] = ()
+    if raw_colourways is not None:
+        if not isinstance(raw_colourways, list):
+            raise DesignSpecError("colourways must be a list")
+        colourways = tuple(
+            ColourwaySpec.from_document(item) for item in raw_colourways
+        )
+        if colourways:
+            prov("colourways")
+    raw_motifs = raw.get("motifs")
+    motifs: tuple[MotifSpec, ...] = ()
+    if raw_motifs is not None:
+        if not isinstance(raw_motifs, list):
+            raise DesignSpecError("motifs must be a list")
+        motifs = tuple(MotifSpec.from_document(item) for item in raw_motifs)
+        if motifs:
+            prov("motifs")
+    raw_panels = raw.get("panels")
+    panels: tuple[PanelSpec, ...] = ()
+    if raw_panels is not None:
+        if not isinstance(raw_panels, list):
+            raise DesignSpecError("panels must be a list")
+        panels = tuple(PanelSpec.from_document(item) for item in raw_panels)
+        if panels:
+            prov("panels")
+    raw_construction = raw.get("construction")
+    construction = None
+    if raw_construction is not None:
+        construction = ConstructionSpec.from_document(raw_construction)
+        if not construction.is_empty():
+            prov("construction")
 
     # Unsupported structure / variant handling.
     if structure_raw is not None and structure is None and structure_raw not in STRUCTURE_SPECS:
@@ -1762,6 +2352,12 @@ def normalize_design_spec(raw: Mapping[str, object]) -> DesignSpec:
         "loom_target",
         "transformations",
         "notes",
+        "application",
+        "physical_dimensions",
+        "colourways",
+        "motifs",
+        "panels",
+        "construction",
         *{f"parameters.{key}" for key in params},
     }
     provenance = {
@@ -1802,6 +2398,12 @@ def normalize_design_spec(raw: Mapping[str, object]) -> DesignSpec:
         notes=raw_notes,
         design_id=design_id,
         schema_version=DESIGN_SPEC_SCHEMA_VERSION,
+        application=application,
+        physical_dimensions=physical_dimensions,
+        colourways=colourways,
+        motifs=motifs,
+        panels=panels,
+        construction=construction,
     )
 
 
@@ -1869,11 +2471,13 @@ def design_spec_json_schema() -> dict[str, object]:
         "title": "WEAVE DesignSpec 1.0",
         "description": (
             "Versioned normalized interpretation contract with field provenance, "
-            "clarifications, assumptions and explicit unsupported items."
+            "clarifications, assumptions and explicit unsupported items. Optional "
+            "creative fields (application, physical dimensions, colourways, motifs, "
+            "panels and construction) are additive and omitted when absent."
         ),
         "type": "object",
         "additionalProperties": False,
-        "required": sorted(_INPUT_FIELDS),
+        "required": sorted(_BASE_INPUT_FIELDS),
         "properties": {
             "schema_version": {"const": DESIGN_SPEC_SCHEMA_VERSION},
             "design_id": {"type": ["string", "null"]},
@@ -1910,6 +2514,113 @@ def design_spec_json_schema() -> dict[str, object]:
             "provenance": provenance_schema,
             "notes": {"type": ["string", "null"]},
             "design_spec_id": {"type": "string"},
+            "application": {
+                "oneOf": [
+                    {"type": "null"},
+                    {
+                        "type": "object",
+                        "additionalProperties": False,
+                        "required": ["product"],
+                        "properties": {
+                            "product": {"type": "string", "minLength": 1},
+                            "use": {"type": ["string", "null"]},
+                            "style": {"type": ["string", "null"]},
+                        },
+                    },
+                ]
+            },
+            "physical_dimensions": {
+                "oneOf": [
+                    {"type": "null"},
+                    {
+                        "type": "object",
+                        "additionalProperties": False,
+                        "required": ["width_cm", "length_cm"],
+                        "properties": {
+                            "width_cm": {"type": "integer", "minimum": 1},
+                            "length_cm": {"type": "integer", "minimum": 1},
+                        },
+                    },
+                ]
+            },
+            "colourways": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "additionalProperties": False,
+                    "required": ["id"],
+                    "properties": {
+                        "id": {"type": "string"},
+                        "warp": {"type": "array", "items": {"type": "string"}},
+                        "weft": {"type": "array", "items": {"type": "string"}},
+                    },
+                },
+            },
+            "motifs": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "additionalProperties": False,
+                    "required": ["id", "kind", "width", "height"],
+                    "properties": {
+                        "id": {"type": "string"},
+                        "kind": {"enum": list(CREATIVE_MOTIF_KINDS)},
+                        "width": {"type": "integer", "minimum": 1},
+                        "height": {"type": "integer", "minimum": 1},
+                        "effect": {"enum": list(MOTIF_EFFECTS)},
+                        "rows": {"type": "array", "items": {"type": "string"}},
+                        "palette": {
+                            "type": "object",
+                            "additionalProperties": {"type": "string"},
+                        },
+                        "cell": {"type": ["integer", "null"], "minimum": 1},
+                        "period": {"type": ["integer", "null"], "minimum": 1},
+                        "direction": {"enum": ["vertical", "horizontal", None]},
+                        "margin": {"type": ["integer", "null"], "minimum": 1},
+                    },
+                },
+            },
+            "panels": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "additionalProperties": False,
+                    "required": ["id", "region"],
+                    "properties": {
+                        "id": {"type": "string"},
+                        "region": {
+                            "type": "object",
+                            "additionalProperties": False,
+                            "required": ["x", "y", "width", "height"],
+                            "properties": {
+                                "x": {"type": "integer", "minimum": 0},
+                                "y": {"type": "integer", "minimum": 0},
+                                "width": {"type": "integer", "minimum": 1},
+                                "height": {"type": "integer", "minimum": 1},
+                            },
+                        },
+                        "motif": {"type": ["string", "null"]},
+                        "colourway": {"type": ["string", "null"]},
+                        "tile": {"type": "boolean"},
+                        "label": {"type": ["string", "null"]},
+                    },
+                },
+            },
+            "construction": {
+                "oneOf": [
+                    {"type": "null"},
+                    {
+                        "type": "object",
+                        "additionalProperties": False,
+                        "properties": {
+                            "finish": {"type": ["string", "null"]},
+                            "join": {"type": ["string", "null"]},
+                            "layers": {"type": "integer", "minimum": 1},
+                            "notes": {"type": ["string", "null"]},
+                        },
+                    },
+                ]
+            },
         },
     }
     return copy.deepcopy(schema)
@@ -1919,22 +2630,32 @@ DESIGN_SPEC_SCHEMA: Mapping[str, object] = MappingProxyType(design_spec_json_sch
 
 
 __all__ = [
+    "CREATIVE_MOTIF_KINDS",
     "DESIGN_SPEC_SCHEMA",
     "DESIGN_SPEC_SCHEMA_ID",
     "DESIGN_SPEC_SCHEMA_VERSION",
+    "MAX_MOTIF_DIMENSION",
+    "MOTIF_EFFECTS",
     "SATIN_VARIANTS",
     "SUPPORTED_STRUCTURES",
     "TWILL_VARIANTS",
+    "ApplicationSpec",
     "Assumption",
     "Clarification",
+    "ColourwaySpec",
     "ConstraintsSpec",
+    "ConstructionSpec",
     "DensitySpec",
     "DesignSpec",
     "DesignSpecError",
     "DesignSpecStatus",
     "FieldProvenance",
     "LoomTargetSpec",
+    "MotifSpec",
+    "PanelSpec",
+    "PhysicalSizeSpec",
     "ProvenanceSource",
+    "RegionSpec",
     "RepeatSpec",
     "TransformationSpec",
     "UnsupportedItem",

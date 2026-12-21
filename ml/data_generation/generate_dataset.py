@@ -17,7 +17,7 @@ import argparse
 import json
 import random
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from weave_compiler import compile_source
@@ -37,20 +37,40 @@ from weave_language.model_contract import (
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_OUTPUT = REPO_ROOT / "datasets" / "raw" / "p6-synthetic-v9"
+DEFAULT_OUTPUT = REPO_ROOT / "datasets" / "raw" / "p6-creative-v1"
 DEFAULT_MANIFEST = (
-    REPO_ROOT / "ml" / "data_generation" / "manifests" / "p6-synthetic-v9.manifest.json"
+    REPO_ROOT / "ml" / "data_generation" / "manifests" / "p6-creative-v1.manifest.json"
 )
-DATASET_VERSION = "p6-synthetic-v9"
+DATASET_VERSION = "p6-creative-v1"
 SCHEMA_VERSION = "1.0"
 GRAMMAR_VERSION = "1.0"
 VOCABULARY_VERSION = "d11-r1-1.0"
-GENERATOR_VERSION = "9.0.0"
+GENERATOR_VERSION = "9.1.0"
 DEFAULT_SEED = 20261219
 MAX_TEMPLATES_PER_CASE = 16
 
 MATERIALS = ("cotton", "linen", "wool", "silk", "bamboo", "hemp")
 PALETTE = ("blue", "white", "red", "grey", "navy", "cream", "green", "gold", "brown")
+
+CREATIVE_FIELDS = (
+    "application",
+    "physical_dimensions",
+    "colourways",
+    "motifs",
+    "panels",
+    "construction",
+)
+HOLDOUT_CATEGORIES = frozenset({"creative_unseen"})
+NEGATIVE_CATEGORIES = frozenset(
+    {
+        "ambiguous",
+        "conflict",
+        "unsupported",
+        "creative_ambiguous",
+        "creative_conflict",
+        "creative_unsupported",
+    }
+)
 
 
 @dataclass(frozen=True)
@@ -60,6 +80,7 @@ class Case:
     raw_candidate: dict[str, object]
     prompts: tuple[str, ...]
     template_family: str
+    metadata: dict[str, object] = field(default_factory=dict)
 
 
 def _sha(value: object) -> str:
@@ -815,6 +836,2062 @@ def build_positive_cases() -> list[Case]:
     return cases
 
 
+def _creative_ok(**fields: object) -> dict[str, object]:
+    """Build an explicit OK creative candidate; omitted fields stay additive."""
+    raw = _candidate_ok(
+        structure=fields.pop("structure", "plain"),
+        variant=fields.pop("variant", None),
+        repeat=fields.pop("repeat", (4, 4)),
+        dimensions=fields.pop("dimensions", None),
+        parameters=fields.pop("parameters", None),
+        yarn_systems=fields.pop("yarn_systems", None),
+        constraints=fields.pop("constraints", None),
+        design_id=fields.pop("design_id", None),
+        notes=fields.pop("notes", None),
+    )
+    if isinstance(raw.get("repeat"), tuple):
+        repeat = raw["repeat"]
+        assert isinstance(repeat, tuple)
+        raw["repeat"] = {"warp": repeat[0], "weft": repeat[1]}
+    if isinstance(raw.get("dimensions"), tuple):
+        dimensions = raw["dimensions"]
+        assert isinstance(dimensions, tuple)
+        raw["dimensions"] = {"warp": dimensions[0], "weft": dimensions[1]}
+    raw.update(fields)
+    return raw
+
+
+def _application(
+    product: str, use: str | None = None, style: str | None = None
+) -> dict[str, object]:
+    application: dict[str, object] = {"product": product}
+    if use is not None:
+        application["use"] = use
+    if style is not None:
+        application["style"] = style
+    return application
+
+
+def _physical(width_cm: int, length_cm: int) -> dict[str, int]:
+    return {"width_cm": width_cm, "length_cm": length_cm}
+
+
+def _colourway(
+    colourway_id: str,
+    *,
+    warp: tuple[str, ...] = (),
+    weft: tuple[str, ...] = (),
+) -> dict[str, object]:
+    return {"id": colourway_id, "warp": list(warp), "weft": list(weft)}
+
+
+def _grid_motif(
+    motif_id: str,
+    *,
+    width: int,
+    height: int,
+    rows: tuple[str, ...],
+    effect: str,
+    palette: dict[str, str],
+    cell: int | None = None,
+    period: int | None = None,
+    direction: str | None = None,
+    margin: int | None = None,
+) -> dict[str, object]:
+    assert len(rows) == height
+    assert all(len(row) == width for row in rows)
+    joined_rows = "".join(rows)
+    for symbol in palette:
+        assert symbol in joined_rows, f"grid palette key {symbol!r} missing from rows"
+    motif: dict[str, object] = {
+        "id": motif_id,
+        "kind": "grid",
+        "width": width,
+        "height": height,
+        "effect": effect,
+        "rows": list(rows),
+        "palette": dict(palette),
+    }
+    for key, value in (
+        ("cell", cell),
+        ("period", period),
+        ("direction", direction),
+        ("margin", margin),
+    ):
+        if value is not None:
+            motif[key] = value
+    return motif
+
+
+def _procedural_motif(
+    motif_id: str,
+    kind: str,
+    *,
+    width: int,
+    height: int,
+    effect: str,
+    palette: dict[str, str] | None = None,
+    cell: int | None = None,
+    period: int | None = None,
+    direction: str | None = None,
+    margin: int | None = None,
+) -> dict[str, object]:
+    motif: dict[str, object] = {
+        "id": motif_id,
+        "kind": kind,
+        "width": width,
+        "height": height,
+        "effect": effect,
+        "rows": [],
+    }
+    if palette:
+        motif["palette"] = dict(palette)
+    for key, value in (
+        ("cell", cell),
+        ("period", period),
+        ("direction", direction),
+        ("margin", margin),
+    ):
+        if value is not None:
+            motif[key] = value
+    return motif
+
+
+def _panel(
+    panel_id: str,
+    region: tuple[int, int, int, int],
+    *,
+    motif: str | None = None,
+    colourway: str | None = None,
+    tile: bool = True,
+    label: str | None = None,
+) -> dict[str, object]:
+    panel: dict[str, object] = {
+        "id": panel_id,
+        "region": {"x": region[0], "y": region[1], "width": region[2], "height": region[3]},
+        "tile": tile,
+    }
+    if motif is not None:
+        panel["motif"] = motif
+    if colourway is not None:
+        panel["colourway"] = colourway
+    if label is not None:
+        panel["label"] = label
+    return panel
+
+
+def _construction(
+    *,
+    finish: str | None = None,
+    join: str | None = None,
+    layers: int | None = None,
+    notes: str | None = None,
+) -> dict[str, object]:
+    construction: dict[str, object] = {}
+    if finish is not None:
+        construction["finish"] = finish
+    if join is not None:
+        construction["join"] = join
+    if layers is not None:
+        construction["layers"] = layers
+    if notes is not None:
+        construction["notes"] = notes
+    return construction
+
+
+def _creative_base_phrase(raw: dict[str, object]) -> str:
+    structure = raw.get("structure")
+    variant = raw.get("variant")
+    repeat = raw.get("repeat")
+    dimensions = raw.get("dimensions")
+    if structure and isinstance(repeat, dict):
+        repeat_text = f"{repeat['warp']}x{repeat['weft']}"
+        if structure in ("plain", "basket"):
+            text = f"A {structure} weave with a {repeat_text} repeat"
+        elif structure == "satin":
+            variant_text = f"{variant} " if variant else ""
+            text = f"A {variant_text}satin weave with a {repeat_text} repeat"
+        else:
+            variant_text = f"{variant} " if variant else ""
+            text = f"A {variant_text}{structure} weave with a {repeat_text} repeat"
+    else:
+        text = f"A {structure or 'woven'} design"
+    if isinstance(dimensions, dict):
+        text += f" and {dimensions['warp']}x{dimensions['weft']} dimensions"
+    return text
+
+
+def _creative_details(raw: dict[str, object]) -> list[str]:
+    details: list[str] = []
+    application = raw.get("application")
+    if isinstance(application, dict):
+        text = f"application {application['product']}"
+        if application.get("use"):
+            text += f" for {application['use']}"
+        if application.get("style"):
+            text += f" in {application['style']} style"
+        details.append(text)
+    physical = raw.get("physical_dimensions")
+    if isinstance(physical, dict):
+        details.append(
+            f"physical dimensions {physical['width_cm']} cm wide by "
+            f"{physical['length_cm']} cm long"
+        )
+    colourways = raw.get("colourways")
+    if isinstance(colourways, list):
+        for colourway in colourways:
+            if not isinstance(colourway, dict):
+                continue
+            parts: list[str] = []
+            if colourway.get("warp"):
+                parts.append("warp " + ", ".join(str(c) for c in colourway["warp"]))
+            if colourway.get("weft"):
+                parts.append("weft " + ", ".join(str(c) for c in colourway["weft"]))
+            details.append(
+                f"colourway {colourway['id']} with " + " and ".join(parts)
+            )
+    motifs = raw.get("motifs")
+    if isinstance(motifs, list):
+        for motif in motifs:
+            if not isinstance(motif, dict):
+                continue
+            text = (
+                f"{motif['kind']} motif {motif['id']} at {motif['width']}x"
+                f"{motif['height']} with effect {motif['effect']}"
+            )
+            if motif.get("kind") == "grid":
+                rows = motif.get("rows") or []
+                text += " rows " + " / ".join(f'"{row}"' for row in rows)
+            attrs: list[str] = []
+            for key in ("direction", "cell", "period", "margin"):
+                if motif.get(key) is not None:
+                    attrs.append(f"{key} {motif[key]}")
+            if attrs and motif.get("kind") != "grid":
+                text += " " + ", ".join(attrs)
+            palette = motif.get("palette") or {}
+            if isinstance(palette, dict) and palette:
+                text += " palette " + ", ".join(
+                    f"{key}={value}" for key, value in sorted(palette.items())
+                )
+            details.append(text)
+    panels = raw.get("panels")
+    if isinstance(panels, list):
+        for panel in panels:
+            if not isinstance(panel, dict):
+                continue
+            region = panel["region"]
+            assert isinstance(region, dict)
+            text = (
+                f"panel {panel['id']} at ({region['x']},{region['y']}) size "
+                f"{region['width']}x{region['height']}"
+            )
+            if panel.get("motif") is not None:
+                text += f" with motif {panel['motif']}"
+            if panel.get("colourway") is not None:
+                text += f" and colourway {panel['colourway']}"
+            text += " tiled" if panel.get("tile", True) else " not tiled"
+            if panel.get("label") is not None:
+                text += f' labelled "{panel["label"]}"'
+            details.append(text)
+    construction = raw.get("construction")
+    if isinstance(construction, dict):
+        parts: list[str] = []
+        for key in ("finish", "join", "layers", "notes"):
+            if construction.get(key) is not None:
+                parts.append(f"{key} {construction[key]}")
+        if parts:
+            details.append("construction " + ", ".join(parts))
+    return details
+
+
+def _creative_prompt_set(base: str, details: list[str]) -> tuple[str, ...]:
+    cleaned = [part.strip().rstrip(".") for part in details if part.strip()]
+    detail_text = "; ".join(cleaned)
+    base_text = base.strip().rstrip(".")
+    forms = (
+        f"{base_text}. {detail_text[:1].upper()}{detail_text[1:]}.",
+        f"{base_text}, with {detail_text}.",
+        f"Design {base_text[:1].lower()}{base_text[1:]}: {detail_text}.",
+        f"{base_text}. Include {detail_text}.",
+    )
+    return tuple(forms)
+
+
+def _creative_case(
+    category: str,
+    intent: str,
+    raw: dict[str, object],
+    *,
+    template_family: str = "creative-templates-v1",
+    metadata: dict[str, object] | None = None,
+    prompts: tuple[str, ...] | None = None,
+) -> Case:
+    if prompts is None:
+        prompts = _creative_prompt_set(
+            _creative_base_phrase(raw), _creative_details(raw)
+        )
+    return Case(
+        category=category,
+        intent=intent,
+        raw_candidate=raw,
+        prompts=prompts,
+        template_family=template_family,
+        metadata=dict(metadata or {}),
+    )
+
+
+def _motif_cases_for_kind(kind: str, motifs: list[dict[str, object]]) -> list[Case]:
+    cases: list[Case] = []
+    for motif in motifs:
+        effect = str(motif["effect"])
+        raw = _creative_ok(repeat=(4, 4), motifs=[motif])
+        cases.append(
+            _creative_case(
+                f"creative_motif_{kind}",
+                f"creative-motif-{kind}-{effect}",
+                raw,
+                template_family=f"creative-motif-{kind}-v1",
+            )
+        )
+    return cases
+
+
+def build_creative_cases() -> list[Case]:
+    cases: list[Case] = []
+
+    # Creative application + physical dimensions + colourways + construction.
+    application_specs: list[tuple[str, dict[str, object]]] = (
+        (
+            "creative-application-scarf",
+            _creative_ok(
+                repeat=(4, 4),
+                application=_application("scarf", "winter wear", "minimal"),
+            ),
+        ),
+        (
+            "creative-application-runner",
+            _creative_ok(
+                repeat=(4, 4),
+                application=_application("table runner", "dining", "geometric"),
+                physical_dimensions=_physical(30, 120),
+            ),
+        ),
+        (
+            "creative-application-cushion",
+            _creative_ok(
+                structure="twill",
+                variant="2/2",
+                repeat=(4, 4),
+                application=_application("cushion cover", style="rustic"),
+                physical_dimensions=_physical(40, 40),
+                design_id="cushion_rustic",
+                notes="envelope back closure",
+            ),
+        ),
+        (
+            "creative-application-tote",
+            _creative_ok(
+                repeat=(4, 4),
+                application=_application("tote bag", "market", "casual"),
+                design_id="market_tote",
+            ),
+        ),
+        (
+            "creative-application-tea-towel",
+            _creative_ok(
+                structure="basket",
+                repeat=(4, 4),
+                application=_application("tea towel", "kitchen"),
+            ),
+        ),
+    )
+    for intent, raw in application_specs:
+        cases.append(
+            _creative_case(
+                "creative_application",
+                intent,
+                raw,
+                template_family="creative-application-v1",
+            )
+        )
+
+    physical_specs: list[tuple[str, dict[str, object]]] = (
+        (
+            "creative-physical-sash",
+            _creative_ok(repeat=(2, 2), physical_dimensions=_physical(18, 160)),
+        ),
+        (
+            "creative-physical-stole",
+            _creative_ok(
+                structure="twill",
+                variant="2/2",
+                repeat=(4, 4),
+                physical_dimensions=_physical(50, 200),
+            ),
+        ),
+        (
+            "creative-physical-coaster",
+            _creative_ok(
+                repeat=(4, 4),
+                dimensions=(8, 8),
+                physical_dimensions=_physical(12, 12),
+            ),
+        ),
+        (
+            "creative-physical-wrap",
+            _creative_ok(
+                structure="basket",
+                repeat=(4, 4),
+                physical_dimensions=_physical(45, 180),
+                application=_application("wrap", "evening", "soft"),
+            ),
+        ),
+    )
+    for intent, raw in physical_specs:
+        cases.append(
+            _creative_case(
+                "creative_physical",
+                intent,
+                raw,
+                template_family="creative-physical-v1",
+            )
+        )
+
+    colourway_specs: list[tuple[str, dict[str, object]]] = (
+        (
+            "creative-colourway-harbour",
+            _creative_ok(
+                repeat=(4, 4),
+                colourways=[
+                    _colourway(
+                        "harbour",
+                        warp=("navy", "white"),
+                        weft=("cream",),
+                    )
+                ],
+            ),
+        ),
+        (
+            "creative-colourway-sunset",
+            _creative_ok(
+                structure="twill",
+                variant="2/2",
+                repeat=(4, 4),
+                colourways=[
+                    _colourway(
+                        "sunset",
+                        warp=("red", "gold"),
+                        weft=("#112233",),
+                    )
+                ],
+            ),
+        ),
+        (
+            "creative-colourway-duo",
+            _creative_ok(
+                repeat=(4, 4),
+                colourways=[
+                    _colourway(
+                        "daybreak",
+                        warp=("blue", "white"),
+                        weft=("cream",),
+                    ),
+                    _colourway("dusk", warp=("navy",), weft=("gold",)),
+                ],
+            ),
+        ),
+        (
+            "creative-colourway-ruby",
+            _creative_ok(
+                structure="twill",
+                variant="2/1",
+                repeat=(3, 3),
+                colourways=[
+                    _colourway(
+                        "ruby",
+                        warp=("red",),
+                        weft=("#aabbcc", "gold"),
+                    )
+                ],
+                design_id="ruby_twill",
+                notes="colourway study",
+            ),
+        ),
+    )
+    for intent, raw in colourway_specs:
+        cases.append(
+            _creative_case(
+                "creative_colourway",
+                intent,
+                raw,
+                template_family="creative-colourway-v1",
+            )
+        )
+
+    construction_specs: list[tuple[str, dict[str, object]]] = (
+        (
+            "creative-construction-fringed",
+            _creative_ok(
+                repeat=(4, 4),
+                construction=_construction(
+                    finish="twisted fringe",
+                    join="seamed ends",
+                    layers=1,
+                    notes="lined with plain cotton",
+                ),
+            ),
+        ),
+        (
+            "creative-construction-double",
+            _creative_ok(
+                structure="twill",
+                variant="2/2",
+                repeat=(4, 4),
+                construction=_construction(
+                    finish="hemmed",
+                    join="French seam",
+                    layers=2,
+                    notes="double-layer sash",
+                ),
+            ),
+        ),
+        (
+            "creative-construction-rolled",
+            _creative_ok(
+                repeat=(4, 4),
+                construction=_construction(
+                    finish="hand-rolled hem",
+                    layers=3,
+                ),
+            ),
+        ),
+    )
+    for intent, raw in construction_specs:
+        cases.append(
+            _creative_case(
+                "creative_construction",
+                intent,
+                raw,
+                template_family="creative-construction-v1",
+            )
+        )
+
+    # Every motif kind with every supported effect.
+    grid_motifs = [
+        _grid_motif(
+            "grid_inv",
+            width=4,
+            height=4,
+            rows=("X.X.", "X.X.", "X.X.", "X.X."),
+            effect="invert",
+            palette={"X": "gold"},
+            cell=1,
+        ),
+        _grid_motif(
+            "grid_warp",
+            width=4,
+            height=2,
+            rows=("XoXo", "XoXo"),
+            effect="warp_over",
+            palette={"X": "blue", "o": "cream"},
+        ),
+        _grid_motif(
+            "grid_weft",
+            width=4,
+            height=4,
+            rows=("XXXX", "X..X", "X..X", "XXXX"),
+            effect="weft_over",
+            palette={"X": "red"},
+        ),
+        _grid_motif(
+            "grid_keep",
+            width=4,
+            height=4,
+            rows=("X..X", ".XX.", ".XX.", "X..X"),
+            effect="keep",
+            palette={"X": "#aabbcc"},
+        ),
+    ]
+    stripe_motifs = [
+        _procedural_motif(
+            "stripe_inv",
+            "stripes",
+            width=8,
+            height=8,
+            effect="invert",
+            direction="vertical",
+            cell=1,
+            period=4,
+            palette={"on": "blue", "off": "cream"},
+        ),
+        _procedural_motif(
+            "stripe_warp",
+            "stripes",
+            width=6,
+            height=6,
+            effect="warp_over",
+            direction="horizontal",
+            cell=2,
+            period=3,
+            palette={"on": "navy", "off": "white"},
+        ),
+        _procedural_motif(
+            "stripe_weft",
+            "stripes",
+            width=4,
+            height=4,
+            effect="weft_over",
+            direction="vertical",
+            cell=1,
+            period=2,
+            palette={"on": "#112233", "off": "gold"},
+        ),
+        _procedural_motif(
+            "stripe_keep",
+            "stripes",
+            width=8,
+            height=4,
+            effect="keep",
+            direction="horizontal",
+            cell=2,
+            period=4,
+            palette={"on": "green", "off": "beige"},
+        ),
+    ]
+    checker_motifs = [
+        _procedural_motif(
+            "check_inv",
+            "checker",
+            width=4,
+            height=4,
+            effect="invert",
+            cell=1,
+            palette={"on": "red", "off": "white"},
+        ),
+        _procedural_motif(
+            "check_warp",
+            "checker",
+            width=6,
+            height=4,
+            effect="warp_over",
+            cell=2,
+            palette={"on": "navy", "off": "gold"},
+        ),
+        _procedural_motif(
+            "check_weft",
+            "checker",
+            width=6,
+            height=6,
+            effect="weft_over",
+            cell=3,
+            palette={"on": "green", "off": "cream"},
+        ),
+        _procedural_motif(
+            "check_keep",
+            "checker",
+            width=4,
+            height=4,
+            effect="keep",
+            cell=2,
+            palette={"on": "#334455", "off": "beige"},
+        ),
+    ]
+    diamond_motifs = [
+        _procedural_motif(
+            "diamond_inv",
+            "diamond",
+            width=8,
+            height=8,
+            effect="invert",
+            cell=2,
+            palette={"on": "purple", "off": "cream"},
+        ),
+        _procedural_motif(
+            "diamond_warp",
+            "diamond",
+            width=6,
+            height=6,
+            effect="warp_over",
+            cell=1,
+            palette={"on": "blue", "off": "white"},
+        ),
+        _procedural_motif(
+            "diamond_weft",
+            "diamond",
+            width=4,
+            height=4,
+            effect="weft_over",
+            cell=2,
+            palette={"on": "red", "off": "#aabbcc"},
+        ),
+        _procedural_motif(
+            "diamond_keep",
+            "diamond",
+            width=8,
+            height=4,
+            effect="keep",
+            cell=4,
+            palette={"on": "gold", "off": "navy"},
+        ),
+    ]
+    border_motifs = [
+        _procedural_motif(
+            "border_inv",
+            "border",
+            width=8,
+            height=8,
+            effect="invert",
+            margin=1,
+            palette={"on": "gold", "off": "navy"},
+        ),
+        _procedural_motif(
+            "border_warp",
+            "border",
+            width=6,
+            height=6,
+            effect="warp_over",
+            margin=2,
+            palette={"on": "red", "off": "white"},
+        ),
+        _procedural_motif(
+            "border_weft",
+            "border",
+            width=4,
+            height=4,
+            effect="weft_over",
+            margin=1,
+            palette={"on": "#112233", "off": "cream"},
+        ),
+        _procedural_motif(
+            "border_keep",
+            "border",
+            width=8,
+            height=8,
+            effect="keep",
+            margin=2,
+            palette={"on": "green", "off": "beige"},
+        ),
+    ]
+    cases.extend(_motif_cases_for_kind("grid", grid_motifs))
+    cases.extend(_motif_cases_for_kind("stripes", stripe_motifs))
+    cases.extend(_motif_cases_for_kind("checker", checker_motifs))
+    cases.extend(_motif_cases_for_kind("diamond", diamond_motifs))
+    cases.extend(_motif_cases_for_kind("border", border_motifs))
+
+    # Panel placement, tiling, labels and declared references.
+    panel_specs: list[dict[str, object]] = [
+        _creative_ok(
+            repeat=(4, 4),
+            dimensions=(8, 8),
+            colourways=[
+                _colourway("harbour", warp=("navy", "white"), weft=("cream",))
+            ],
+            motifs=[
+                _grid_motif(
+                    "panel_grid",
+                    width=4,
+                    height=4,
+                    rows=("X.X.", ".X.X", "X.X.", ".X.X"),
+                    effect="invert",
+                    palette={"X": "gold"},
+                )
+            ],
+            panels=[
+                _panel(
+                    "centre",
+                    (2, 2, 4, 4),
+                    motif="panel_grid",
+                    colourway="harbour",
+                    tile=True,
+                    label="Centre field",
+                )
+            ],
+        ),
+        _creative_ok(
+            structure="twill",
+            variant="2/2",
+            repeat=(4, 4),
+            dimensions=(12, 12),
+            colourways=[
+                _colourway("main", warp=("blue", "white"), weft=("cream",)),
+                _colourway("edge", warp=("red",), weft=("gold",)),
+            ],
+            motifs=[
+                _procedural_motif(
+                    "panel_stripes",
+                    "stripes",
+                    width=4,
+                    height=4,
+                    effect="warp_over",
+                    direction="horizontal",
+                    cell=1,
+                    period=2,
+                    palette={"on": "navy", "off": "white"},
+                ),
+                _procedural_motif(
+                    "panel_border",
+                    "border",
+                    width=4,
+                    height=4,
+                    effect="invert",
+                    margin=1,
+                    palette={"on": "gold", "off": "navy"},
+                ),
+            ],
+            panels=[
+                _panel(
+                    "field",
+                    (0, 0, 8, 12),
+                    motif="panel_stripes",
+                    colourway="main",
+                    tile=True,
+                    label="Field",
+                ),
+                _panel(
+                    "band",
+                    (8, 0, 4, 12),
+                    motif="panel_border",
+                    colourway="edge",
+                    tile=True,
+                    label="Border band",
+                ),
+            ],
+        ),
+        _creative_ok(
+            repeat=(4, 4),
+            dimensions=(8, 8),
+            colourways=[
+                _colourway("calm", warp=("blue",), weft=("cream",))
+            ],
+            panels=[
+                _panel(
+                    "ground",
+                    (0, 0, 8, 8),
+                    colourway="calm",
+                    tile=False,
+                    label="Ground",
+                )
+            ],
+        ),
+        _creative_ok(
+            repeat=(4, 4),
+            dimensions=(8, 8),
+            motifs=[
+                _procedural_motif(
+                    "panel_checker",
+                    "checker",
+                    width=4,
+                    height=4,
+                    effect="weft_over",
+                    cell=2,
+                    palette={"on": "red", "off": "white"},
+                )
+            ],
+            panels=[
+                _panel(
+                    "patch",
+                    (1, 1, 4, 4),
+                    motif="panel_checker",
+                    tile=False,
+                )
+            ],
+        ),
+        _creative_ok(
+            structure="basket",
+            repeat=(4, 4),
+            dimensions=(8, 8),
+            colourways=[
+                _colourway("harbour", warp=("navy", "white"), weft=("cream",)),
+                _colourway("dusk", warp=("navy",), weft=("gold",)),
+            ],
+            motifs=[
+                _procedural_motif(
+                    "panel_frame",
+                    "border",
+                    width=4,
+                    height=4,
+                    effect="keep",
+                    margin=1,
+                    palette={"on": "gold", "off": "navy"},
+                )
+            ],
+            panels=[
+                _panel(
+                    "full",
+                    (0, 0, 8, 8),
+                    motif="panel_frame",
+                    colourway="harbour",
+                    tile=True,
+                    label="Full field",
+                ),
+                _panel(
+                    "overlay",
+                    (2, 2, 4, 4),
+                    colourway="dusk",
+                    tile=False,
+                    label="Overlay",
+                ),
+            ],
+        ),
+    ]
+    for index, raw in enumerate(panel_specs, 1):
+        cases.append(
+            _creative_case(
+                "creative_panel",
+                f"creative-panel-{index}",
+                raw,
+                template_family="creative-panel-v1",
+            )
+        )
+
+    # Deliberate limitation scenarios: schema-valid placements that clip/lower.
+    limitation_specs: list[tuple[str, dict[str, object]]] = (
+        (
+            "creative-limitation-out-of-bounds",
+            _creative_ok(
+                repeat=(4, 4),
+                dimensions=(8, 8),
+                colourways=[
+                    _colourway("harbour", warp=("navy", "white"), weft=("cream",))
+                ],
+                motifs=[
+                    _grid_motif(
+                        "limit_grid",
+                        width=4,
+                        height=4,
+                        rows=("X..X", ".XX.", ".XX.", "X..X"),
+                        effect="invert",
+                        palette={"X": "gold"},
+                    )
+                ],
+                panels=[
+                    _panel(
+                        "wide",
+                        (6, 6, 8, 8),
+                        motif="limit_grid",
+                        colourway="harbour",
+                        tile=True,
+                        label="Out-of-bounds panel",
+                    )
+                ],
+            ),
+        ),
+        (
+            "creative-limitation-motif-clip",
+            _creative_ok(
+                repeat=(4, 4),
+                dimensions=(8, 8),
+                motifs=[
+                    _procedural_motif(
+                        "limit_diamond",
+                        "diamond",
+                        width=8,
+                        height=8,
+                        effect="invert",
+                        cell=2,
+                        palette={"on": "blue", "off": "cream"},
+                    )
+                ],
+                panels=[
+                    _panel(
+                        "small",
+                        (2, 2, 4, 4),
+                        motif="limit_diamond",
+                        tile=False,
+                        label="Clipped motif panel",
+                    )
+                ],
+            ),
+        ),
+    )
+    for intent, raw in limitation_specs:
+        cases.append(
+            _creative_case(
+                "creative_limitations",
+                intent,
+                raw,
+                template_family="creative-limitations-v1",
+            )
+        )
+
+    # Multi-turn refinement records carry explicit previous prompt/patch metadata.
+    update_defs: list[tuple[str, dict[str, object], str, dict[str, object]]] = (
+        (
+            "creative-update-scarf-style",
+            _creative_ok(
+                repeat=(4, 4),
+                application=_application("scarf", style="minimal"),
+                colourways=[
+                    _colourway(
+                        "harbour",
+                        warp=("navy", "white"),
+                        weft=("cream",),
+                    )
+                ],
+            ),
+            "A plain weave scarf with a 4x4 repeat and no colourway yet.",
+            {"application.style": "minimal", "colourways": ["harbour"]},
+        ),
+        (
+            "creative-update-stripe-effect",
+            _creative_ok(
+                repeat=(4, 4),
+                motifs=[
+                    _procedural_motif(
+                        "stripes_update",
+                        "stripes",
+                        width=8,
+                        height=8,
+                        effect="warp_over",
+                        direction="horizontal",
+                        cell=2,
+                        period=4,
+                        palette={"on": "blue", "off": "cream"},
+                    )
+                ],
+            ),
+            "A plain weave 4x4 with vertical invert stripes.",
+            {
+                "motifs[0].effect": "warp_over",
+                "motifs[0].direction": "horizontal",
+            },
+        ),
+        (
+            "creative-update-panel-label",
+            _creative_ok(
+                repeat=(4, 4),
+                dimensions=(8, 8),
+                colourways=[
+                    _colourway(
+                        "harbour",
+                        warp=("navy", "white"),
+                        weft=("cream",),
+                    )
+                ],
+                motifs=[
+                    _grid_motif(
+                        "panel_grid_update",
+                        width=4,
+                        height=4,
+                        rows=("X.X.", ".X.X", "X.X.", ".X.X"),
+                        effect="invert",
+                        palette={"X": "gold"},
+                    )
+                ],
+                panels=[
+                    _panel(
+                        "centre",
+                        (2, 2, 4, 4),
+                        motif="panel_grid_update",
+                        colourway="harbour",
+                        tile=False,
+                        label="Centre panel",
+                    )
+                ],
+            ),
+            "A plain weave 8x8 with a tiled centre panel and no label.",
+            {
+                "panels[0].tile": False,
+                "panels[0].label": "Centre panel",
+            },
+        ),
+        (
+            "creative-update-length",
+            _creative_ok(
+                structure="twill",
+                variant="2/2",
+                repeat=(4, 4),
+                application=_application("table runner", "dining", "geometric"),
+                physical_dimensions=_physical(30, 140),
+            ),
+            "A 2/2 twill table runner 30 cm wide and 120 cm long.",
+            {"physical_dimensions.length_cm": 140},
+        ),
+        (
+            "creative-update-palette",
+            _creative_ok(
+                repeat=(4, 4),
+                motifs=[
+                    _procedural_motif(
+                        "diamond_update",
+                        "diamond",
+                        width=8,
+                        height=8,
+                        effect="weft_over",
+                        cell=2,
+                        palette={"on": "gold", "off": "#112233"},
+                    )
+                ],
+            ),
+            "A plain weave 4x4 with an invert diamond motif in red and white.",
+            {
+                "motifs[0].effect": "weft_over",
+                "motifs[0].palette": {"on": "gold", "off": "#112233"},
+            },
+        ),
+        (
+            "creative-update-construction",
+            _creative_ok(
+                structure="basket",
+                repeat=(4, 4),
+                construction=_construction(
+                    finish="twisted fringe",
+                    join="seamed ends",
+                    layers=2,
+                    notes="lined with cotton",
+                ),
+            ),
+            "A 2/2 basket weave with a hemmed single-layer finish.",
+            {
+                "construction.finish": "twisted fringe",
+                "construction.join": "seamed ends",
+                "construction.layers": 2,
+            },
+        ),
+        (
+            "creative-update-colourway-size",
+            _creative_ok(
+                repeat=(4, 4),
+                application=_application("cushion cover", "living room", "rustic"),
+                physical_dimensions=_physical(45, 45),
+                colourways=[
+                    _colourway(
+                        "moss",
+                        warp=("green", "white"),
+                        weft=("beige",),
+                    )
+                ],
+            ),
+            "A plain weave cushion cover 40 cm square in blue and cream.",
+            {
+                "application.style": "rustic",
+                "physical_dimensions.width_cm": 45,
+                "colourways": ["moss"],
+            },
+        ),
+        (
+            "creative-update-panel-region",
+            _creative_ok(
+                structure="twill",
+                variant="2/2",
+                repeat=(4, 4),
+                dimensions=(8, 8),
+                colourways=[
+                    _colourway(
+                        "harbour",
+                        warp=("navy", "white"),
+                        weft=("cream",),
+                    )
+                ],
+                motifs=[
+                    _procedural_motif(
+                        "checker_update",
+                        "checker",
+                        width=4,
+                        height=4,
+                        effect="invert",
+                        cell=2,
+                        palette={"on": "red", "off": "white"},
+                    )
+                ],
+                panels=[
+                    _panel(
+                        "field",
+                        (0, 0, 8, 8),
+                        motif="checker_update",
+                        colourway="harbour",
+                        tile=True,
+                        label="Main field",
+                    )
+                ],
+            ),
+            "A 2/2 twill 8x8 with a 6x6 checker panel field.",
+            {"panels[0].region": {"x": 0, "y": 0, "width": 8, "height": 8}},
+        ),
+    )
+    for intent, raw, previous_prompt, update_patch in update_defs:
+        base_phrase = _creative_base_phrase(raw)
+        prompts = _creative_prompt_set(
+            f"Refine the previous design to {base_phrase[:1].lower()}{base_phrase[1:]}",
+            _creative_details(raw),
+        )
+        cases.append(
+            _creative_case(
+                "creative_update",
+                intent,
+                raw,
+                template_family="creative-update-v1",
+                metadata={
+                    "previous_prompt": previous_prompt,
+                    "update_patch": update_patch,
+                },
+                prompts=prompts,
+            )
+        )
+
+    # Unseen palette+motif+application combinations, held out by category split.
+    unseen_defs: list[dict[str, object]] = [
+        _creative_ok(
+            repeat=(4, 4),
+            dimensions=(8, 8),
+            application=_application("poncho", "festival", "bohemian"),
+            physical_dimensions=_physical(70, 180),
+            colourways=[
+                _colourway(
+                    "aurora",
+                    warp=("#123456", "cream"),
+                    weft=("#abcdef",),
+                )
+            ],
+            motifs=[
+                _procedural_motif(
+                    "unseen_border",
+                    "border",
+                    width=8,
+                    height=8,
+                    effect="invert",
+                    margin=2,
+                    palette={"on": "#ffd700", "off": "navy"},
+                )
+            ],
+            panels=[
+                _panel(
+                    "field",
+                    (0, 0, 8, 8),
+                    motif="unseen_border",
+                    colourway="aurora",
+                    tile=True,
+                    label="Aurora field",
+                )
+            ],
+            design_id="aurora_poncho",
+        ),
+        _creative_ok(
+            structure="twill",
+            variant="2/2",
+            repeat=(4, 4),
+            dimensions=(8, 8),
+            application=_application("wall hanging", "living room", "modern"),
+            physical_dimensions=_physical(60, 90),
+            colourways=[
+                _colourway(
+                    "lagoon",
+                    warp=("blue", "green"),
+                    weft=("cream",),
+                )
+            ],
+            motifs=[
+                _procedural_motif(
+                    "unseen_diamond",
+                    "diamond",
+                    width=8,
+                    height=8,
+                    effect="warp_over",
+                    cell=2,
+                    palette={"on": "gold", "off": "#112233"},
+                )
+            ],
+        ),
+        _creative_ok(
+            repeat=(4, 4),
+            application=_application("bookmark", "reading", "vintage"),
+            physical_dimensions=_physical(5, 20),
+            colourways=[
+                _colourway(
+                    "ember",
+                    warp=("red", "gold"),
+                    weft=("brown",),
+                )
+            ],
+            motifs=[
+                _procedural_motif(
+                    "unseen_stripes",
+                    "stripes",
+                    width=4,
+                    height=8,
+                    effect="weft_over",
+                    direction="horizontal",
+                    cell=1,
+                    period=2,
+                    palette={"on": "#aa3300", "off": "cream"},
+                )
+            ],
+        ),
+        _creative_ok(
+            structure="basket",
+            repeat=(4, 4),
+            dimensions=(8, 8),
+            application=_application("apron", "cooking", "farmhouse"),
+            physical_dimensions=_physical(70, 90),
+            colourways=[
+                _colourway(
+                    "orchid",
+                    warp=("purple", "white"),
+                    weft=("cream",),
+                )
+            ],
+            motifs=[
+                _procedural_motif(
+                    "unseen_checker",
+                    "checker",
+                    width=4,
+                    height=4,
+                    effect="keep",
+                    cell=2,
+                    palette={"on": "purple", "off": "#f5f5dc"},
+                )
+            ],
+            construction=_construction(
+                finish="hemmed",
+                join="seamed edges",
+                layers=1,
+                notes="twill tape ties",
+            ),
+        ),
+        _creative_ok(
+            repeat=(4, 4),
+            application=_application("lunch bag", "school", "playful"),
+            physical_dimensions=_physical(25, 30),
+            colourways=[
+                _colourway(
+                    "monsoon",
+                    warp=("navy", "green"),
+                    weft=("grey",),
+                )
+            ],
+            motifs=[
+                _grid_motif(
+                    "unseen_grid",
+                    width=4,
+                    height=4,
+                    rows=("X.X.", ".X.X", "X.X.", ".X.X"),
+                    effect="invert",
+                    palette={"X": "#445566"},
+                )
+            ],
+        ),
+        _creative_ok(
+            repeat=(4, 4),
+            dimensions=(12, 8),
+            application=_application("curtain panel", "bedroom", "calm"),
+            physical_dimensions=_physical(120, 220),
+            colourways=[
+                _colourway(
+                    "saffron",
+                    warp=("yellow", "cream"),
+                    weft=("orange",),
+                )
+            ],
+            motifs=[
+                _procedural_motif(
+                    "unseen_diamond_wide",
+                    "diamond",
+                    width=8,
+                    height=4,
+                    effect="invert",
+                    cell=4,
+                    palette={"on": "orange", "off": "cream"},
+                )
+            ],
+            panels=[
+                _panel(
+                    "drape",
+                    (0, 0, 12, 8),
+                    motif="unseen_diamond_wide",
+                    colourway="saffron",
+                    tile=True,
+                    label="Drape field",
+                )
+            ],
+        ),
+        _creative_ok(
+            structure="twill",
+            variant="2/1",
+            repeat=(3, 3),
+            dimensions=(6, 6),
+            application=_application("shawl", "evening", "elegant"),
+            physical_dimensions=_physical(55, 190),
+            colourways=[
+                _colourway(
+                    "sea_glass",
+                    warp=("green", "white"),
+                    weft=("#aabbcc",),
+                )
+            ],
+            motifs=[
+                _procedural_motif(
+                    "unseen_border_fine",
+                    "border",
+                    width=8,
+                    height=8,
+                    effect="warp_over",
+                    margin=1,
+                    palette={"on": "gold", "off": "green"},
+                )
+            ],
+        ),
+        _creative_ok(
+            repeat=(4, 4),
+            application=_application("pot holder", "kitchen", "rustic"),
+            physical_dimensions=_physical(18, 18),
+            colourways=[
+                _colourway(
+                    "cinder",
+                    warp=("grey", "black"),
+                    weft=("orange",),
+                )
+            ],
+            motifs=[
+                _procedural_motif(
+                    "unseen_checker_small",
+                    "checker",
+                    width=4,
+                    height=4,
+                    effect="invert",
+                    cell=1,
+                    palette={"on": "orange", "off": "black"},
+                )
+            ],
+            construction=_construction(layers=2, finish="bound edges"),
+        ),
+        _creative_ok(
+            repeat=(4, 4),
+            application=_application("pencil case", "school", "geometric"),
+            physical_dimensions=_physical(22, 10),
+            colourways=[
+                _colourway(
+                    "meadow",
+                    warp=("green", "white"),
+                    weft=("cream",),
+                )
+            ],
+            motifs=[
+                _procedural_motif(
+                    "unseen_stripes_vertical",
+                    "stripes",
+                    width=8,
+                    height=4,
+                    effect="keep",
+                    direction="vertical",
+                    cell=2,
+                    period=4,
+                    palette={"on": "green", "off": "white"},
+                )
+            ],
+        ),
+        _creative_ok(
+            structure="twill",
+            variant="3/1",
+            repeat=(4, 4),
+            dimensions=(8, 8),
+            application=_application("floor cushion", "reading nook", "eclectic"),
+            physical_dimensions=_physical(55, 55),
+            colourways=[
+                _colourway(
+                    "twilight",
+                    warp=("navy", "purple"),
+                    weft=("gold",),
+                )
+            ],
+            motifs=[
+                _procedural_motif(
+                    "unseen_diamond_twilight",
+                    "diamond",
+                    width=8,
+                    height=8,
+                    effect="weft_over",
+                    cell=2,
+                    palette={"on": "purple", "off": "navy"},
+                )
+            ],
+            design_id="twilight_floor_cushion",
+        ),
+        _creative_ok(
+            repeat=(4, 4),
+            dimensions=(12, 12),
+            application=_application("hammock", "garden", "tropical"),
+            physical_dimensions=_physical(100, 200),
+            colourways=[
+                _colourway(
+                    "coral",
+                    warp=("orange", "red"),
+                    weft=("cream",),
+                )
+            ],
+            motifs=[
+                _procedural_motif(
+                    "unseen_stripes_wide",
+                    "stripes",
+                    width=4,
+                    height=8,
+                    effect="invert",
+                    direction="horizontal",
+                    cell=1,
+                    period=2,
+                    palette={"on": "#ff7f50", "off": "cream"},
+                )
+            ],
+            panels=[
+                _panel(
+                    "body",
+                    (0, 0, 12, 12),
+                    motif="unseen_stripes_wide",
+                    colourway="coral",
+                    tile=True,
+                    label="Body field",
+                )
+            ],
+        ),
+        _creative_ok(
+            repeat=(4, 4),
+            dimensions=(8, 8),
+            application=_application("table mat", "dining", "scandinavian"),
+            physical_dimensions=_physical(35, 45),
+            colourways=[
+                _colourway(
+                    "slate",
+                    warp=("grey", "white"),
+                    weft=("navy",),
+                )
+            ],
+            motifs=[
+                _procedural_motif(
+                    "unseen_border_slate",
+                    "border",
+                    width=4,
+                    height=4,
+                    effect="keep",
+                    margin=1,
+                    palette={"on": "navy", "off": "white"},
+                )
+            ],
+        ),
+    ]
+    for index, raw in enumerate(unseen_defs, 1):
+        cases.append(
+            _creative_case(
+                "creative_unseen",
+                f"creative-unseen-combo-{index}",
+                raw,
+                template_family="creative-unseen-v1",
+            )
+        )
+
+    # Creative clarify cases: missing structure or variant with creative intent.
+    ambiguous_defs: list[tuple[str, dict[str, object], str]] = []
+    ambiguous_defs.append(
+        (
+            "creative-ambiguous-missing-structure-panel",
+            {
+                "schema_version": SCHEMA_VERSION,
+                "status": "ok",
+                "application": _application("scarf", "winter wear", "minimal"),
+                "physical_dimensions": _physical(25, 160),
+                "colourways": [
+                    _colourway(
+                        "harbour",
+                        warp=("navy", "white"),
+                        weft=("cream",),
+                    )
+                ],
+                "motifs": [
+                    _procedural_motif(
+                        "amb_stripes",
+                        "stripes",
+                        width=4,
+                        height=4,
+                        effect="invert",
+                        direction="vertical",
+                        cell=1,
+                        period=2,
+                        palette={"on": "blue", "off": "white"},
+                    )
+                ],
+                "panels": [
+                    _panel(
+                        "field",
+                        (0, 0, 4, 4),
+                        motif="amb_stripes",
+                        colourway="harbour",
+                        tile=True,
+                        label="Field",
+                    )
+                ],
+            },
+            "A woven scarf 25 cm wide and 160 cm long in harbour navy, white and cream with the striped panel field",
+        )
+    )
+    ambiguous_defs.append(
+        (
+            "creative-ambiguous-missing-structure-construction",
+            {
+                "schema_version": SCHEMA_VERSION,
+                "status": "ok",
+                "application": _application("table runner", "dining", "rustic"),
+                "colourways": [
+                    _colourway(
+                        "harbour",
+                        warp=("navy",),
+                        weft=("cream",),
+                    )
+                ],
+                "motifs": [
+                    _grid_motif(
+                        "amb_grid",
+                        width=4,
+                        height=4,
+                        rows=("X..X", ".XX.", ".XX.", "X..X"),
+                        effect="keep",
+                        palette={"X": "gold"},
+                    )
+                ],
+                "construction": _construction(
+                    finish="twisted fringe",
+                    join="seamed ends",
+                    notes="lined with cotton",
+                ),
+            },
+            "A table runner with twisted fringe, harbour colourway and the amb_grid motif",
+        )
+    )
+    ambiguous_defs.append(
+        (
+            "creative-ambiguous-missing-variant-twill",
+            {
+                "schema_version": SCHEMA_VERSION,
+                "status": "ok",
+                "structure": "twill",
+                "repeat": {"warp": 4, "weft": 4},
+                "application": _application("scarf", "winter wear", "soft"),
+                "motifs": [
+                    _procedural_motif(
+                        "amb_twill_stripes",
+                        "stripes",
+                        width=4,
+                        height=4,
+                        effect="warp_over",
+                        direction="horizontal",
+                        cell=1,
+                        period=2,
+                        palette={"on": "navy", "off": "white"},
+                    )
+                ],
+                "colourways": [
+                    _colourway(
+                        "harbour",
+                        warp=("navy", "white"),
+                        weft=("cream",),
+                    )
+                ],
+            },
+            "A twill weave scarf with a 4x4 repeat, harbour colourway and horizontal stripes",
+        )
+    )
+    ambiguous_defs.append(
+        (
+            "creative-ambiguous-missing-variant-diamond",
+            {
+                "schema_version": SCHEMA_VERSION,
+                "status": "ok",
+                "structure": "diamond",
+                "repeat": {"warp": 8, "weft": 8},
+                "application": _application("cushion", "living room", "geometric"),
+                "colourways": [
+                    _colourway(
+                        "dusk",
+                        warp=("navy",),
+                        weft=("gold",),
+                    )
+                ],
+                "motifs": [
+                    _grid_motif(
+                        "amb_diamond_grid",
+                        width=4,
+                        height=4,
+                        rows=("X.X.", "X.X.", "X.X.", "X.X."),
+                        effect="invert",
+                        palette={"X": "gold"},
+                    )
+                ],
+            },
+            "A diamond weave cushion, 8x8 repeat, dusk colourway and amb_diamond_grid motif",
+        )
+    )
+    ambiguous_defs.append(
+        (
+            "creative-ambiguous-missing-variant-satin",
+            {
+                "schema_version": SCHEMA_VERSION,
+                "status": "ok",
+                "structure": "satin",
+                "application": _application("cushion cover", "bedroom", "elegant"),
+                "colourways": [
+                    _colourway(
+                        "calm",
+                        warp=("blue",),
+                        weft=("cream",),
+                    )
+                ],
+                "motifs": [
+                    _procedural_motif(
+                        "amb_satin_border",
+                        "border",
+                        width=4,
+                        height=4,
+                        effect="invert",
+                        margin=1,
+                        palette={"on": "gold", "off": "navy"},
+                    )
+                ],
+                "construction": _construction(finish="hemmed"),
+            },
+            "A satin weave cushion cover with calm blue warp, cream weft and hemmed finish",
+        )
+    )
+    ambiguous_defs.append(
+        (
+            "creative-ambiguous-missing-variant-herringbone",
+            {
+                "schema_version": SCHEMA_VERSION,
+                "status": "ok",
+                "structure": "herringbone",
+                "repeat": {"warp": 8, "weft": 4},
+                "application": _application("placemat", "dining", "rustic"),
+                "colourways": [
+                    _colourway(
+                        "mono",
+                        warp=("black", "white"),
+                        weft=("grey",),
+                    )
+                ],
+                "motifs": [
+                    _procedural_motif(
+                        "amb_herring_checker",
+                        "checker",
+                        width=4,
+                        height=4,
+                        effect="weft_over",
+                        cell=2,
+                        palette={"on": "red", "off": "white"},
+                    )
+                ],
+            },
+            "A herringbone weave placemat, 8x4 repeat, mono colourway and checker motif",
+        )
+    )
+    for intent, raw, base in ambiguous_defs:
+        prompts = _creative_prompt_set(base, _creative_details(raw))
+        cases.append(
+            _creative_case(
+                "creative_ambiguous",
+                intent,
+                raw,
+                template_family="creative-ambiguous-v1",
+                prompts=prompts,
+            )
+        )
+
+    # Creative conflict cases retain creative intent alongside clarification.
+    conflict_defs: list[tuple[str, dict[str, object], str]] = (
+        (
+            "creative-conflict-twill-counts",
+            _creative_ok(
+                structure="twill",
+                variant="2/2",
+                repeat=(4, 4),
+                parameters={"warp_over": 3, "weft_over": 1},
+                application=_application("scarf", "winter wear", "minimal"),
+                physical_dimensions=_physical(22, 150),
+                colourways=[
+                    _colourway(
+                        "harbour",
+                        warp=("navy", "white"),
+                        weft=("cream",),
+                    )
+                ],
+                motifs=[
+                    _procedural_motif(
+                        "conflict_stripes",
+                        "stripes",
+                        width=4,
+                        height=4,
+                        effect="invert",
+                        direction="vertical",
+                        cell=1,
+                        period=2,
+                        palette={"on": "blue", "off": "white"},
+                    )
+                ],
+            ),
+            "A 2/2 twill scarf with 3 warp-over, 1 weft-over, harbour colourway and stripes",
+        ),
+        (
+            "creative-conflict-satin-move",
+            _creative_ok(
+                structure="satin",
+                variant="5-end",
+                repeat=(5, 5),
+                parameters={"move": 4},
+                colourways=[
+                    _colourway(
+                        "sunset",
+                        warp=("red", "gold"),
+                        weft=("#112233",),
+                    )
+                ],
+                motifs=[
+                    _procedural_motif(
+                        "conflict_border",
+                        "border",
+                        width=4,
+                        height=4,
+                        effect="invert",
+                        margin=1,
+                        palette={"on": "gold", "off": "navy"},
+                    )
+                ],
+            ),
+            "A 5-end satin with move 4, sunset colourway and a border motif",
+        ),
+        (
+            "creative-conflict-dimensions",
+            _creative_ok(
+                repeat=(2, 2),
+                dimensions=(3, 3),
+                application=_application("coaster", "dining", "rustic"),
+                colourways=[
+                    _colourway(
+                        "mono",
+                        warp=("black", "white"),
+                        weft=("grey",),
+                    )
+                ],
+                motifs=[
+                    _procedural_motif(
+                        "conflict_checker",
+                        "checker",
+                        width=4,
+                        height=4,
+                        effect="keep",
+                        cell=2,
+                        palette={"on": "navy", "off": "cream"},
+                    )
+                ],
+                panels=[
+                    _panel(
+                        "patch",
+                        (0, 0, 2, 2),
+                        motif="conflict_checker",
+                        colourway="mono",
+                        tile=True,
+                        label="Patch",
+                    )
+                ],
+            ),
+            "A plain weave with a 2x2 repeat and 3x3 dimensions, mono colourway and checker panel",
+        ),
+        (
+            "creative-conflict-structure-mentions",
+            {
+                "schema_version": SCHEMA_VERSION,
+                "status": "clarify",
+                "clarifications": [
+                    {
+                        "question": "More than one structure was mentioned. Which one should be used?",
+                        "field": "structure",
+                        "reason": "Conflicting structure mentions.",
+                        "candidates": ["plain", "twill"],
+                    }
+                ],
+                "application": _application("scarf", "winter wear", "minimal"),
+                "colourways": [
+                    _colourway(
+                        "harbour",
+                        warp=("navy", "white"),
+                        weft=("cream",),
+                    )
+                ],
+                "motifs": [
+                    _grid_motif(
+                        "conflict_grid",
+                        width=4,
+                        height=4,
+                        rows=("X.X.", "X.X.", "X.X.", "X.X."),
+                        effect="invert",
+                        palette={"X": "gold"},
+                    )
+                ],
+            },
+            "A plain or twill scarf with harbour colourway and the conflict_grid motif",
+        ),
+    )
+    for intent, raw, base in conflict_defs:
+        prompts = _creative_prompt_set(base, _creative_details(raw))
+        cases.append(
+            _creative_case(
+                "creative_conflict",
+                intent,
+                raw,
+                template_family="creative-conflict-v1",
+                prompts=prompts,
+            )
+        )
+
+    # Creative unsupported cases preserve explicit creative fields.
+    unsupported_defs: list[tuple[str, dict[str, object], str]] = (
+        (
+            "creative-unsupported-jacquard",
+            _creative_ok(
+                structure="jacquard",
+                repeat=(4, 4),
+                dimensions=(8, 8),
+                application=_application("tapestry", "wall art", "ornate"),
+                physical_dimensions=_physical(80, 120),
+                colourways=[
+                    _colourway(
+                        "harbour",
+                        warp=("navy", "white"),
+                        weft=("cream",),
+                    )
+                ],
+                motifs=[
+                    _grid_motif(
+                        "unsupported_grid",
+                        width=4,
+                        height=4,
+                        rows=("X.X.", ".X.X", "X.X.", ".X.X"),
+                        effect="invert",
+                        palette={"X": "gold"},
+                    )
+                ],
+                panels=[
+                    _panel(
+                        "portrait",
+                        (0, 0, 8, 8),
+                        motif="unsupported_grid",
+                        colourway="harbour",
+                        tile=True,
+                        label="Portrait field",
+                    )
+                ],
+            ),
+            "A jacquard tapestry 80 by 120 cm with harbour colourway and portrait field panel",
+        ),
+        (
+            "creative-unsupported-waffle",
+            _creative_ok(
+                structure="waffle",
+                repeat=(4, 4),
+                application=_application("towel", "bath", "spa"),
+                colourways=[
+                    _colourway(
+                        "foam",
+                        warp=("white", "blue"),
+                        weft=("white",),
+                    )
+                ],
+                motifs=[
+                    _procedural_motif(
+                        "unsupported_waffle_border",
+                        "border",
+                        width=4,
+                        height=4,
+                        effect="invert",
+                        margin=1,
+                        palette={"on": "gold", "off": "navy"},
+                    )
+                ],
+            ),
+            "A waffle weave towel in foam white and blue with a border motif",
+        ),
+        (
+            "creative-unsupported-twill-variant",
+            _creative_ok(
+                structure="twill",
+                variant="4/4",
+                repeat=(4, 4),
+                application=_application("scarf", "winter wear", "minimal"),
+                motifs=[
+                    _procedural_motif(
+                        "unsupported_stripes",
+                        "stripes",
+                        width=4,
+                        height=4,
+                        effect="warp_over",
+                        direction="vertical",
+                        cell=1,
+                        period=2,
+                        palette={"on": "navy", "off": "white"},
+                    )
+                ],
+            ),
+            "A 4/4 twill scarf with vertical navy and white stripes",
+        ),
+        (
+            "creative-unsupported-twill-step",
+            _creative_ok(
+                structure="twill",
+                variant="2/2",
+                repeat=(4, 4),
+                parameters={"step": 2},
+                application=_application("runner", "dining", "geometric"),
+                motifs=[
+                    _procedural_motif(
+                        "unsupported_checker",
+                        "checker",
+                        width=4,
+                        height=4,
+                        effect="weft_over",
+                        cell=2,
+                        palette={"on": "red", "off": "white"},
+                    )
+                ],
+            ),
+            "A 2/2 twill runner with step 2 and a red and white checker motif",
+        ),
+        (
+            "creative-unsupported-double-cloth",
+            _creative_ok(
+                structure="double cloth",
+                repeat=(4, 4),
+                application=_application("blanket", "bedroom", "cosy"),
+                colourways=[
+                    _colourway(
+                        "night",
+                        warp=("navy", "purple"),
+                        weft=("gold",),
+                    )
+                ],
+                motifs=[
+                    _procedural_motif(
+                        "unsupported_double_checker",
+                        "checker",
+                        width=4,
+                        height=4,
+                        effect="invert",
+                        cell=1,
+                        palette={"on": "gold", "off": "navy"},
+                    )
+                ],
+            ),
+            "A double cloth blanket with night colourway and a gold navy checker motif",
+        ),
+    )
+    for intent, raw, base in unsupported_defs:
+        prompts = _creative_prompt_set(base, _creative_details(raw))
+        cases.append(
+            _creative_case(
+                "creative_unsupported",
+                intent,
+                raw,
+                template_family="creative-unsupported-v1",
+                prompts=prompts,
+            )
+        )
+
+    return cases
+
+
 def build_negative_cases() -> list[Case]:
     cases: list[Case] = []
 
@@ -1463,6 +3540,8 @@ def _group_for(spec: DesignSpec, category: str, negative: bool, intent: str) -> 
 
 
 def _split_for_group(group_id: str, category: str, seed: int) -> str:
+    if category in HOLDOUT_CATEGORIES:
+        return "validation"
     bucket = int(_sha({"seed": seed, "group": group_id, "category": category})[:8], 16) % 100
     return "validation" if bucket < 15 else "train"
 
@@ -1493,6 +3572,21 @@ def select_training_stream(records: list[dict[str, object]]) -> list[dict[str, o
         "ambiguous": 70,
         "conflict": 70,
         "unsupported": 150,
+        "creative_application": 48,
+        "creative_physical": 32,
+        "creative_colourway": 40,
+        "creative_construction": 24,
+        "creative_motif_grid": 40,
+        "creative_motif_stripes": 40,
+        "creative_motif_checker": 40,
+        "creative_motif_diamond": 40,
+        "creative_motif_border": 40,
+        "creative_panel": 64,
+        "creative_limitations": 16,
+        "creative_update": 48,
+        "creative_ambiguous": 32,
+        "creative_conflict": 24,
+        "creative_unsupported": 40,
     }
     train_rows = [r for r in records if r["split"] == "train"]
     by_category: dict[str, list[dict[str, object]]] = defaultdict(list)
@@ -1533,7 +3627,11 @@ def select_training_stream(records: list[dict[str, object]]) -> list[dict[str, o
 
 
 def generate(seed: int = DEFAULT_SEED) -> tuple[list[dict[str, object]], dict[str, object]]:
-    cases = build_positive_cases() + build_negative_cases()
+    cases = (
+        build_positive_cases()
+        + build_creative_cases()
+        + build_negative_cases()
+    )
     grouped: dict[tuple[str, str], list[tuple[Case, DesignSpec, str]]] = defaultdict(list)
     errors: list[str] = []
     for case in cases:
@@ -1550,7 +3648,7 @@ def generate(seed: int = DEFAULT_SEED) -> tuple[list[dict[str, object]], dict[st
         group_id = _group_for(
             spec,
             case.category,
-            negative=case.category in {"ambiguous", "conflict", "unsupported"},
+            negative=case.category in NEGATIVE_CATEGORIES,
             intent=case.intent,
         )
         grouped[(case.category, group_id)].append((case, spec, group_id))
@@ -1563,20 +3661,20 @@ def generate(seed: int = DEFAULT_SEED) -> tuple[list[dict[str, object]], dict[st
     for (category, group_id), entries in sorted(grouped.items()):
         # Merge all prompts from cases sharing the same group.
         split = _split_for_group(group_id, category, seed)
-        prompts: list[tuple[str, str, str, int]] = []
+        prompts: list[tuple[str, Case, int]] = []
         for case, _spec, _gid in entries:
             for template_index, prompt in enumerate(case.prompts):
-                prompts.append(
-                    (prompt, case.intent, case.template_family, template_index)
-                )
+                prompts.append((prompt, case, template_index))
         # Deduplicate prompts within the group.
         seen_local: set[str] = set()
-        for prompt, intent, template_family, template_index in prompts:
+        for prompt, case, template_index in prompts:
             if prompt in seen_local or prompt in prompt_seen:
                 continue
             seen_local.add(prompt)
             prompt_seen.add(prompt)
             spec = entries[0][1]
+            intent = case.intent
+            template_family = case.template_family
             target_dsl = emit_dsl(spec) if spec.status == DesignSpecStatus.OK else None
             record_id = f"syn_{len(records) + 1:05d}"
             record = {
@@ -1607,6 +3705,8 @@ def generate(seed: int = DEFAULT_SEED) -> tuple[list[dict[str, object]], dict[st
                 "template_index": template_index,
                 "prompt_hash": _sha({"prompt": prompt}),
             }
+            for meta_key, meta_value in case.metadata.items():
+                record[meta_key] = meta_value
             records.append(record)
         groups_meta.append(
             {
@@ -1652,6 +3752,19 @@ def generate(seed: int = DEFAULT_SEED) -> tuple[list[dict[str, object]], dict[st
     }
     leakage = sorted(set(split_groups["train"]) & set(split_groups["validation"]))
 
+    creative_field_counts: Counter[str] = Counter()
+    motif_kind_counts: Counter[str] = Counter()
+    motif_effect_counts: Counter[str] = Counter()
+    for record in records:
+        expected_doc = record["expected_design_spec"]
+        if isinstance(expected_doc, dict):
+            for field_name in CREATIVE_FIELDS:
+                if field_name in expected_doc:
+                    creative_field_counts[field_name] += 1
+            for motif in expected_doc.get("motifs", []) or []:
+                if isinstance(motif, dict):
+                    motif_kind_counts[str(motif.get("kind"))] += 1
+                    motif_effect_counts[str(motif.get("effect"))] += 1
     coverage = {
         "by_split": {name: len(rows) for name, rows in split_records.items()},
         "by_category": dict(sorted(Counter(str(r["category"]) for r in records).items())),
@@ -1676,6 +3789,10 @@ def generate(seed: int = DEFAULT_SEED) -> tuple[list[dict[str, object]], dict[st
             name: dict(sorted(Counter(str(r["category"]) for r in rows).items()))
             for name, rows in split_records.items()
         },
+        "creative_fields": dict(sorted(creative_field_counts.items())),
+        "motif_kinds": dict(sorted(motif_kind_counts.items())),
+        "motif_effects": dict(sorted(motif_effect_counts.items())),
+        "update_records": sum(1 for r in records if "update_patch" in r),
         "groups": {
             "total": len({str(r["group_id"]) for r in records}),
             "train": len(split_groups["train"]),

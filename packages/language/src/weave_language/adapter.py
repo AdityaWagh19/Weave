@@ -60,6 +60,12 @@ _CANDIDATE_FIELDS = frozenset(
         "provenance",
         "notes",
         "design_spec_id",
+        "application",
+        "physical_dimensions",
+        "colourways",
+        "motifs",
+        "panels",
+        "construction",
     }
 )
 

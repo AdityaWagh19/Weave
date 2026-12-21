@@ -80,6 +80,394 @@ LARGE_MODELS = {
     "Qwen/Qwen2.5-1.5B-Instruct",
     "HuggingFaceTB/SmolLM2-1.7B-Instruct",
 }
+CREATIVE_FIELDS = (
+    "application",
+    "physical_dimensions",
+    "colourways",
+    "motifs",
+    "panels",
+    "construction",
+)
+CREATIVE_NEGATIVE_STATUSES = ("clarify", "unsupported")
+
+
+def _creative_subset(projection: dict[str, object] | None) -> dict[str, object]:
+    if not isinstance(projection, dict):
+        return {}
+    return {
+        key: projection[key]
+        for key in CREATIVE_FIELDS
+        if key in projection and projection[key] not in (None, [], {})
+    }
+
+
+def _motif_kind_map(projection: dict[str, object] | None) -> dict[str, str]:
+    if not isinstance(projection, dict):
+        return {}
+    motifs = projection.get("motifs")
+    result: dict[str, str] = {}
+    if isinstance(motifs, list):
+        for item in motifs:
+            if isinstance(item, dict) and isinstance(item.get("id"), str):
+                result[item["id"]] = str(item.get("kind"))
+    return result
+
+
+def _panel_reference_map(
+    projection: dict[str, object] | None,
+) -> dict[str, tuple[str | None, str | None]]:
+    if not isinstance(projection, dict):
+        return {}
+    panels = projection.get("panels")
+    result: dict[str, tuple[str | None, str | None]] = {}
+    if isinstance(panels, list):
+        for item in panels:
+            if not isinstance(item, dict) or not isinstance(item.get("id"), str):
+                continue
+            motif = item.get("motif") if isinstance(item.get("motif"), str) else None
+            colourway = (
+                item.get("colourway")
+                if isinstance(item.get("colourway"), str)
+                else None
+            )
+            result[item["id"]] = (motif, colourway)
+    return result
+
+
+def _panel_reference_list(
+    reference_map: dict[str, tuple[str | None, str | None]],
+) -> list[tuple[str, str, str]]:
+    references: list[tuple[str, str, str]] = []
+    for panel_id, (motif, colourway) in reference_map.items():
+        if motif is not None:
+            references.append((panel_id, "motif", motif))
+        if colourway is not None:
+            references.append((panel_id, "colourway", colourway))
+    return references
+
+
+def _new_creative_accumulator() -> dict[str, Any]:
+    return {
+        "creative_expected_cases": 0,
+        "creative_exact_match_cases": 0,
+        "fields": {
+            key: {
+                "expected_cases": 0,
+                "presence_matches": 0,
+                "exact_matches": 0,
+                "false_positives": 0,
+            }
+            for key in CREATIVE_FIELDS
+        },
+        "motif_kinds": {
+            "cases": 0,
+            "matched_cases": 0,
+            "expected": 0,
+            "matched": 0,
+            "by_kind": {},
+        },
+        "panels": {
+            "cases": 0,
+            "matched_cases": 0,
+            "expected_references": 0,
+            "matched_references": 0,
+        },
+        "status_handling": {
+            status: {
+                "expected": 0,
+                "status_correct": 0,
+                "creative_fields_exact": 0,
+                "predicted_ok": 0,
+            }
+            for status in CREATIVE_NEGATIVE_STATUSES
+        },
+        "updates": {
+            "cases": 0,
+            "exact_matches": 0,
+            "creative_exact_matches": 0,
+            "status_correct": 0,
+            "previous_prompt_context": 0,
+            "patch_fields": Counter(),
+        },
+        "by_category": Counter(),
+    }
+
+
+def _creative_metrics(
+    expected_projection: dict[str, object],
+    predicted_projection: dict[str, object] | None,
+) -> dict[str, Any]:
+    expected_subset = _creative_subset(expected_projection)
+    predicted_subset = _creative_subset(predicted_projection)
+    expected_kinds = _motif_kind_map(expected_projection)
+    predicted_kinds = _motif_kind_map(predicted_projection)
+    expected_panels = _panel_reference_map(expected_projection)
+    predicted_panels = _panel_reference_map(predicted_projection)
+    return {
+        "expected_subset": expected_subset,
+        "predicted_subset": predicted_subset,
+        "expected_creative": bool(expected_subset),
+        "creative_exact_match": expected_subset == predicted_subset,
+        "expected_kinds": expected_kinds,
+        "predicted_kinds": predicted_kinds,
+        "motif_kind_match": (
+            expected_kinds == predicted_kinds if expected_kinds else None
+        ),
+        "expected_panels": expected_panels,
+        "predicted_panels": predicted_panels,
+        "panel_reference_match": (
+            expected_panels == predicted_panels if expected_panels else None
+        ),
+    }
+
+
+def _update_creative_accumulator(
+    accumulator: dict[str, Any],
+    *,
+    expected_projection: dict[str, object],
+    predicted_projection: dict[str, object] | None,
+    expected_status: str,
+    predicted_status: str,
+    exact_match: bool,
+    category: str,
+    row: dict[str, Any],
+) -> None:
+    metrics = _creative_metrics(expected_projection, predicted_projection)
+    expected_subset = metrics["expected_subset"]
+    predicted_subset = metrics["predicted_subset"]
+    expected_creative = bool(metrics["expected_creative"])
+    if expected_creative:
+        accumulator["creative_expected_cases"] += 1
+        accumulator["by_category"][category] += 1
+        if metrics["creative_exact_match"]:
+            accumulator["creative_exact_match_cases"] += 1
+    for key in CREATIVE_FIELDS:
+        field_stats = accumulator["fields"][key]
+        expected_present = key in expected_subset
+        predicted_present = key in predicted_subset
+        if expected_present:
+            field_stats["expected_cases"] += 1
+            if predicted_present:
+                field_stats["presence_matches"] += 1
+                if expected_subset[key] == predicted_subset[key]:
+                    field_stats["exact_matches"] += 1
+        elif predicted_present:
+            field_stats["false_positives"] += 1
+    expected_kinds = metrics["expected_kinds"]
+    predicted_kinds = metrics["predicted_kinds"]
+    if expected_kinds:
+        bucket = accumulator["motif_kinds"]
+        bucket["cases"] += 1
+        if metrics["motif_kind_match"]:
+            bucket["matched_cases"] += 1
+        for motif_id, kind in expected_kinds.items():
+            bucket["expected"] += 1
+            by_kind = bucket["by_kind"].setdefault(
+                kind, {"expected": 0, "matched": 0}
+            )
+            by_kind["expected"] += 1
+            if predicted_kinds.get(motif_id) == kind:
+                bucket["matched"] += 1
+                by_kind["matched"] += 1
+    expected_panels = metrics["expected_panels"]
+    predicted_panels = metrics["predicted_panels"]
+    if expected_panels:
+        bucket = accumulator["panels"]
+        bucket["cases"] += 1
+        if metrics["panel_reference_match"]:
+            bucket["matched_cases"] += 1
+        expected_refs = _panel_reference_list(expected_panels)
+        predicted_refs = _panel_reference_list(predicted_panels)
+        bucket["expected_references"] += len(expected_refs)
+        for reference in expected_refs:
+            if reference in predicted_refs:
+                bucket["matched_references"] += 1
+    if expected_creative and expected_status in CREATIVE_NEGATIVE_STATUSES:
+        status_bucket = accumulator["status_handling"][expected_status]
+        status_bucket["expected"] += 1
+        if predicted_status == expected_status:
+            status_bucket["status_correct"] += 1
+        if metrics["creative_exact_match"]:
+            status_bucket["creative_fields_exact"] += 1
+        if expected_status == "unsupported" and predicted_status == "ok":
+            status_bucket["predicted_ok"] += 1
+    update_patch = row.get("update_patch")
+    is_update = (isinstance(update_patch, dict) and bool(update_patch)) or (
+        category == "creative_update"
+    )
+    if is_update:
+        bucket = accumulator["updates"]
+        bucket["cases"] += 1
+        if exact_match:
+            bucket["exact_matches"] += 1
+        if metrics["creative_exact_match"]:
+            bucket["creative_exact_matches"] += 1
+        if predicted_status == expected_status:
+            bucket["status_correct"] += 1
+        previous_prompt = row.get("previous_prompt")
+        if isinstance(previous_prompt, str) and previous_prompt.strip():
+            bucket["previous_prompt_context"] += 1
+        if isinstance(update_patch, dict):
+            for key in update_patch:
+                bucket["patch_fields"][str(key)] += 1
+
+
+def _creative_case_fields(
+    expected_projection: dict[str, object],
+    predicted_projection: dict[str, object] | None,
+    *,
+    expected_status: str,
+    predicted_status: str,
+    row: dict[str, Any],
+) -> dict[str, Any]:
+    metrics = _creative_metrics(expected_projection, predicted_projection)
+    expected_subset = metrics["expected_subset"]
+    negative_creative = bool(metrics["expected_creative"]) and (
+        expected_status in CREATIVE_NEGATIVE_STATUSES
+    )
+    update_patch = row.get("update_patch")
+    update_fields = (
+        sorted(str(key) for key in update_patch)
+        if isinstance(update_patch, dict)
+        else []
+    )
+    previous_prompt = row.get("previous_prompt")
+    return {
+        "creative_expected": bool(metrics["expected_creative"]),
+        "creative_exact_match": bool(metrics["creative_exact_match"]),
+        "creative_expected_fields": sorted(expected_subset),
+        "creative_predicted_fields": sorted(metrics["predicted_subset"]),
+        "motif_kind_match": metrics["motif_kind_match"],
+        "panel_reference_match": metrics["panel_reference_match"],
+        "creative_status_handled": (
+            predicted_status == expected_status if negative_creative else None
+        ),
+        "creative_fields_retained": (
+            bool(metrics["creative_exact_match"]) if negative_creative else None
+        ),
+        "update_patch_fields": update_fields,
+        "has_previous_prompt": (
+            isinstance(previous_prompt, str) and bool(previous_prompt.strip())
+        ),
+    }
+
+
+def _summarize_creative(accumulator: dict[str, Any]) -> dict[str, Any]:
+    creative_cases = accumulator["creative_expected_cases"]
+    exact_matches = accumulator["creative_exact_match_cases"]
+    fields: dict[str, Any] = {}
+    for key, stats in accumulator["fields"].items():
+        expected = stats["expected_cases"]
+        presence = stats["presence_matches"]
+        exact = stats["exact_matches"]
+        fields[key] = {
+            "expected_cases": expected,
+            "presence_matches": presence,
+            "presence_rate": round(presence / expected, 4) if expected else 0.0,
+            "exact_matches": exact,
+            "exact_match_rate": round(exact / expected, 4) if expected else 0.0,
+            "false_positives": stats["false_positives"],
+        }
+    motif = accumulator["motif_kinds"]
+    motif_by_kind = {
+        kind: {
+            "expected": stats["expected"],
+            "matched": stats["matched"],
+            "rate": (
+                round(stats["matched"] / stats["expected"], 4)
+                if stats["expected"]
+                else 0.0
+            ),
+        }
+        for kind, stats in sorted(motif["by_kind"].items())
+    }
+    panels = accumulator["panels"]
+    status_handling: dict[str, Any] = {}
+    for status in CREATIVE_NEGATIVE_STATUSES:
+        stats = accumulator["status_handling"][status]
+        expected = stats["expected"]
+        status_handling[status] = {
+            **stats,
+            "status_accuracy": (
+                round(stats["status_correct"] / expected, 4) if expected else 0.0
+            ),
+            "creative_fields_exact_rate": (
+                round(stats["creative_fields_exact"] / expected, 4)
+                if expected
+                else 0.0
+            ),
+        }
+    updates = accumulator["updates"]
+    update_cases = updates["cases"]
+    return {
+        "creative_expected_cases": creative_cases,
+        "creative_exact_match_cases": exact_matches,
+        "creative_field_exact_match_rate": (
+            round(exact_matches / creative_cases, 4) if creative_cases else 0.0
+        ),
+        "creative_cases_by_category": dict(
+            sorted(accumulator["by_category"].items())
+        ),
+        "creative_fields": fields,
+        "motif_kind_accuracy": {
+            "cases": motif["cases"],
+            "matched_cases": motif["matched_cases"],
+            "case_rate": (
+                round(motif["matched_cases"] / motif["cases"], 4)
+                if motif["cases"]
+                else 0.0
+            ),
+            "expected_motifs": motif["expected"],
+            "matched_motifs": motif["matched"],
+            "motif_rate": (
+                round(motif["matched"] / motif["expected"], 4)
+                if motif["expected"]
+                else 0.0
+            ),
+            "by_kind": motif_by_kind,
+        },
+        "panel_reference_accuracy": {
+            "cases": panels["cases"],
+            "matched_cases": panels["matched_cases"],
+            "case_rate": (
+                round(panels["matched_cases"] / panels["cases"], 4)
+                if panels["cases"]
+                else 0.0
+            ),
+            "expected_references": panels["expected_references"],
+            "matched_references": panels["matched_references"],
+            "reference_rate": (
+                round(
+                    panels["matched_references"] / panels["expected_references"],
+                    4,
+                )
+                if panels["expected_references"]
+                else 0.0
+            ),
+        },
+        "creative_status_handling": status_handling,
+        "updates": {
+            "cases": update_cases,
+            "exact_matches": updates["exact_matches"],
+            "exact_match_rate": (
+                round(updates["exact_matches"] / update_cases, 4)
+                if update_cases
+                else 0.0
+            ),
+            "creative_exact_matches": updates["creative_exact_matches"],
+            "creative_exact_match_rate": (
+                round(updates["creative_exact_matches"] / update_cases, 4)
+                if update_cases
+                else 0.0
+            ),
+            "status_correct": updates["status_correct"],
+            "previous_prompt_context": updates["previous_prompt_context"],
+            "patch_field_distribution": {
+                key: value
+                for key, value in sorted(updates["patch_fields"].items())
+            },
+        },
+    }
 
 
 def _load_dataset(path: Path) -> list[dict[str, Any]]:
@@ -174,6 +562,20 @@ def _aggregate(cases: list[dict[str, Any]]) -> dict[str, Any]:
         "cases": total,
         "top_mismatch_fields": dict(mismatch_prefixes.most_common(12)),
         "supported_cases": len(supported),
+        "creative_cases": sum(
+            1 for case in cases if case.get("creative_expected")
+        ),
+        "creative_exact_matches": sum(
+            1
+            for case in cases
+            if case.get("creative_expected") and case.get("creative_exact_match")
+        ),
+        "update_cases": sum(
+            1
+            for case in cases
+            if case.get("update_patch_fields")
+            or case.get("category") == "creative_update"
+        ),
         "clarify_expected_cases": len(clarify_expected),
         "unsupported_cases": len(unsupported),
         "schema_validity_supported": round(
@@ -348,18 +750,45 @@ def evaluate(args: argparse.Namespace) -> dict[str, Any]:
     adapter, adapter_meta = _make_adapter(args)
     gateway = LanguageGateway()
     deterministic = _deterministic_emitter_validation(rows)
+    creative_accumulator = _new_creative_accumulator()
 
     cases: list[dict[str, Any]] = []
     for index, row in enumerate(rows, 1):
         expected = DesignSpec.from_document(row["expected_design_spec"])
+        expected_projection = json.loads(semantic_json(expected))
+        update_context: dict[str, object] = {}
+        if isinstance(row.get("previous_prompt"), str) and row["previous_prompt"].strip():
+            update_context["previous_prompt"] = row["previous_prompt"]
+        if isinstance(row.get("update_patch"), dict):
+            update_context["update_patch"] = row["update_patch"]
         started = time.perf_counter()
         try:
-            result = gateway.interpret_and_compile(row["prompt"], adapter)
+            result = gateway.interpret_and_compile(
+                row["prompt"], adapter, context=update_context or None
+            )
         except Exception as error:
+            category = row.get("category", "unknown")
+            exception_creative_fields = _creative_case_fields(
+                expected_projection,
+                None,
+                expected_status=expected.status.value,
+                predicted_status="error",
+                row=row,
+            )
+            _update_creative_accumulator(
+                creative_accumulator,
+                expected_projection=expected_projection,
+                predicted_projection=None,
+                expected_status=expected.status.value,
+                predicted_status="error",
+                exact_match=False,
+                category=str(category),
+                row=row,
+            )
             cases.append(
                 {
                     "record_id": row["record_id"],
-                    "category": row.get("category", "unknown"),
+                    "category": category,
                     "expected_status": expected.status.value,
                     "predicted_status": "error",
                     "schema_valid": False,
@@ -372,9 +801,14 @@ def evaluate(args: argparse.Namespace) -> dict[str, Any]:
                     "model_latency_s": None,
                     "error_codes": ["HARNESS_EXCEPTION"],
                     "error_message": f"{type(error).__name__}: {error}",
-                    "_slots": (0, 0, len(flatten_slots(json.loads(semantic_json(expected))))),
-                    "expected_hash": sha256_hex(json.loads(semantic_json(expected))),
+                    "_slots": (
+                        0,
+                        0,
+                        len(flatten_slots(expected_projection)),
+                    ),
+                    "expected_hash": sha256_hex(expected_projection),
                     "predicted_hash": None,
+                    **exception_creative_fields,
                 }
             )
             continue
@@ -386,7 +820,6 @@ def evaluate(args: argparse.Namespace) -> dict[str, Any]:
             predicted is not None
             and semantic_json(predicted) == semantic_json(expected)
         )
-        expected_projection = json.loads(semantic_json(expected))
         expected_slots = flatten_slots(expected_projection)
         predicted_projection = (
             json.loads(semantic_json(predicted)) if predicted is not None else {}
@@ -404,6 +837,23 @@ def evaluate(args: argparse.Namespace) -> dict[str, Any]:
         dsl_source_present = result.dsl_source is not None
         dsl_syntax = bool(dsl_source_present and result.compile_result is not None)
         dsl_semantic = bool(dsl_syntax and result.compile_result is not None and result.compile_result.ok)
+        creative_fields = _creative_case_fields(
+            expected_projection,
+            predicted_projection if predicted is not None else None,
+            expected_status=expected.status.value,
+            predicted_status=predicted_status,
+            row=row,
+        )
+        _update_creative_accumulator(
+            creative_accumulator,
+            expected_projection=expected_projection,
+            predicted_projection=predicted_projection if predicted is not None else None,
+            expected_status=expected.status.value,
+            predicted_status=predicted_status,
+            exact_match=exact,
+            category=str(row.get("category", "unknown")),
+            row=row,
+        )
         case = {
             "record_id": row["record_id"],
             "category": row.get("category", "unknown"),
@@ -427,12 +877,13 @@ def evaluate(args: argparse.Namespace) -> dict[str, Any]:
             "model_run_id": result.model_run.run_id if result.model_run is not None else None,
             "error_codes": list(result.error_codes),
             "_slots": (correct, pred_count, exp_count),
-            "expected_hash": sha256_hex(json.loads(semantic_json(expected))),
+            "expected_hash": sha256_hex(expected_projection),
             "predicted_hash": (
-                sha256_hex(json.loads(semantic_json(predicted)))
+                sha256_hex(predicted_projection)
                 if predicted is not None
                 else None
             ),
+            **creative_fields,
         }
         cases.append(case)
         if index % 25 == 0 or index == len(rows):
@@ -451,6 +902,7 @@ def evaluate(args: argparse.Namespace) -> dict[str, Any]:
         by_category[category] = _aggregate(subset)
     for case in cases:
         case.pop("_slots", None)
+    creative_diagnostics = _summarize_creative(creative_accumulator)
 
     human_authored = sum(
         1
@@ -465,6 +917,24 @@ def evaluate(args: argparse.Namespace) -> dict[str, Any]:
         and row["provenance"].get("human_reviewed") is True
     )
     acceptance_eligible = human_authored == len(rows)
+    creative_rows = sum(
+        1
+        for row in rows
+        if isinstance(row.get("expected_design_spec"), dict)
+        and any(
+            key in row["expected_design_spec"] for key in CREATIVE_FIELDS
+        )
+    )
+    creative_categories = sorted(
+        {
+            str(row.get("category", "unknown"))
+            for row in rows
+            if isinstance(row.get("expected_design_spec"), dict)
+            and any(
+                key in row["expected_design_spec"] for key in CREATIVE_FIELDS
+            )
+        }
+    )
 
     model_name = adapter_meta["model"]
     latency_limit = (
@@ -512,6 +982,8 @@ def evaluate(args: argparse.Namespace) -> dict[str, Any]:
             "human_authored_records": human_authored,
             "human_reviewed_records": human_reviewed,
             "acceptance_eligible_human_heldout": acceptance_eligible,
+            "creative_records": creative_rows,
+            "creative_categories": creative_categories,
             "prompt_hashes": sha256_hex({"prompts": [r["prompt"] for r in rows]}),
         },
         "adapter": adapter_meta,
@@ -522,6 +994,7 @@ def evaluate(args: argparse.Namespace) -> dict[str, Any]:
         },
         "deterministic_emitter": deterministic,
         "metrics": overall,
+        "creative_diagnostics": creative_diagnostics,
         "by_category": by_category,
         "gates": {
             "thresholds": D09_THRESHOLDS,
@@ -541,6 +1014,7 @@ def evaluate(args: argparse.Namespace) -> dict[str, Any]:
         },
         "limitations": [
             "Threshold results on synthetic validation/independent sets are diagnostic only and cannot satisfy the human-authored held-out D-09/A1 gate.",
+            "Creative-specific diagnostics (field exact match, motif kind, panel references, creative clarify/unsupported handling and update refinement) are diagnostic breakdowns only and do not alter D-09 thresholds or acceptance eligibility.",
             "Latency was measured on this reference workstation with the recorded model/decoding config; load time is excluded from per-prompt latency.",
             "Raw prompt text is not stored in the report; only hashes and record IDs are recorded.",
         ],

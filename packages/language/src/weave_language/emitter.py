@@ -8,10 +8,13 @@ from collections.abc import Mapping, Sequence
 from weave_domain.registry import COLOUR_PALETTE
 
 from weave_language.design_spec import (
+    ColourwaySpec,
     ConstraintsSpec,
     DesignSpec,
     DesignSpecStatus,
     LoomTargetSpec,
+    MotifSpec,
+    PanelSpec,
     TransformationSpec,
     YarnSystemSpec,
 )
@@ -147,6 +150,104 @@ def _transform_block(transforms: Sequence[TransformationSpec]) -> list[str]:
     return lines
 
 
+def _colourway_block(colourway: ColourwaySpec) -> list[str]:
+    lines = [f"  colourway {colourway.id} {{"]
+    if colourway.warp:
+        tokens = ", ".join(_colour_token(item) for item in colourway.warp)
+        lines.append(f"    warp: [{tokens}]")
+    if colourway.weft:
+        tokens = ", ".join(_colour_token(item) for item in colourway.weft)
+        lines.append(f"    weft: [{tokens}]")
+    lines.append("  }")
+    return lines
+
+
+def _motif_block(motif: MotifSpec) -> list[str]:
+    lines = [f"  motif {motif.id} {{"]
+    lines.append(f"    kind: {motif.kind}")
+    lines.append(f"    width: {motif.width}")
+    lines.append(f"    height: {motif.height}")
+    if motif.effect != "invert":
+        lines.append(f"    effect: {motif.effect}")
+    if motif.rows:
+        lines.append(f"    rows: {_value_token(list(motif.rows))}")
+    if motif.palette:
+        entries = ", ".join(
+            f"{symbol}: {_colour_token(colour)}"
+            for symbol, colour in sorted(motif.palette.items())
+        )
+        lines.append(f"    palette: {{{entries}}}")
+    for name in ("cell", "period", "margin"):
+        value = getattr(motif, name)
+        if value is not None:
+            lines.append(f"    {name}: {value}")
+    if motif.direction is not None and (
+        motif.kind != "stripes" or motif.direction != "vertical"
+    ):
+        lines.append(f"    direction: {motif.direction}")
+    lines.append("  }")
+    return lines
+
+
+def _panel_block(panel: PanelSpec) -> list[str]:
+    lines = [f"  panel {panel.id} {{"]
+    lines.append(f"    x: {panel.region.x}")
+    lines.append(f"    y: {panel.region.y}")
+    lines.append(f"    width: {panel.region.width}")
+    lines.append(f"    height: {panel.region.height}")
+    if panel.motif is not None:
+        lines.append(f"    motif: {panel.motif}")
+    if panel.colourway is not None:
+        lines.append(f"    colourway: {panel.colourway}")
+    if not panel.tile:
+        lines.append("    tile: false")
+    if panel.label is not None:
+        lines.append(f"    label: {_quote(panel.label)}")
+    lines.append("  }")
+    return lines
+
+
+def _creative_blocks(spec: DesignSpec) -> list[str]:
+    """Emit optional creative declarations; empty for non-creative specs."""
+    blocks: list[str] = []
+    if spec.application is not None:
+        lines = ["  design {"]
+        lines.append(f"    product: {_quote(spec.application.product)}")
+        if spec.application.use is not None:
+            lines.append(f"    use: {_quote(spec.application.use)}")
+        if spec.application.style is not None:
+            lines.append(f"    style: {_quote(spec.application.style)}")
+        lines.append("  }")
+        blocks.append("\n".join(lines))
+    if spec.physical_dimensions is not None:
+        lines = [
+            "  physical {",
+            f"    width_cm: {spec.physical_dimensions.width_cm}",
+            f"    length_cm: {spec.physical_dimensions.length_cm}",
+            "  }",
+        ]
+        blocks.append("\n".join(lines))
+    for colourway in spec.colourways:
+        blocks.append("\n".join(_colourway_block(colourway)))
+    for motif in spec.motifs:
+        blocks.append("\n".join(_motif_block(motif)))
+    for panel in spec.panels:
+        blocks.append("\n".join(_panel_block(panel)))
+    if spec.construction is not None and not spec.construction.is_empty():
+        lines = ["  construction {"]
+        if spec.construction.finish is not None:
+            lines.append(f"    finish: {_quote(spec.construction.finish)}")
+        if spec.construction.join is not None:
+            lines.append(f"    join: {_quote(spec.construction.join)}")
+        if spec.construction.layers != 1:
+            lines.append(f"    layers: {spec.construction.layers}")
+        if spec.construction.notes is not None:
+            lines.append(f"    notes: {_quote(spec.construction.notes)}")
+        lines.append("  }")
+        blocks.append("\n".join(lines))
+    return blocks
+
+
 def emit_dsl(spec: DesignSpec) -> str:
     """Emit canonical WEAVE DSL v1.0 from a validated, emittable DesignSpec."""
     if not isinstance(spec, DesignSpec):
@@ -187,6 +288,11 @@ def emit_dsl(spec: DesignSpec) -> str:
         else:
             lines.append(f"    {key}: {_value_token(value)}")
     lines.append("  }")
+
+    creative = _creative_blocks(spec)
+    if creative:
+        lines.append("")
+        lines.append("\n\n".join(creative))
 
     if not spec.constraints.is_empty():
         lines.append("")

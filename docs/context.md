@@ -9,13 +9,17 @@
 | System type | Software-only AIML + computational weaving system |
 | Primary execution target | Software-simulated shaft-based dobby loom |
 | First release | R1 (bounded vertical workflow) |
-| Status | Requirements and decisions baseline; no application code yet |
+| Status | P0–P5 deterministic core implemented; P6 NL layer/training diagnostic in progress; creative weaving layer implemented and tested; A1 blocked on human-authored held-out and human-reviewed data |
 
-WEAVE translates a natural-language textile description into a formal WEAVE DSL
-program, compiles it to a canonical intermediate representation (IR), generates
-and verifies an interlacement structure, maps it to a dobby loom draft, executes
-the draft in a discrete-event simulator, and renders the result in 2D and a
-simplified 3D loom view.
+WEAVE is a deep, weaving-specific creative design system. It translates a
+natural-language creative weaving request into a rich DesignSpec, emits a
+weaving-specific WEAVE DSL program, compiles it to a canonical intermediate
+representation (IR), generates and verifies an interlacement structure, maps it
+to a dobby loom draft, and executes the draft in a discrete-event simulator.
+Alongside the existing pipeline-driven loom simulation (pattern → draft → loom
+simulation → 2D/3D), WEAVE now also has a higher-level creative design preview:
+motif, colour and placement rendered on the design's fabric/panel/garment
+context (implemented, D-18/D-19).
 
 The defining architectural claim is **model containment**: the language model
 interprets language, but deterministic, independently testable modules own
@@ -44,7 +48,10 @@ R1 must demonstrate an end-to-end, reproducible path:
 
 Success is not "the model produced something plausible". Success is that every
 stage either produces a validated artifact or an explicit, structured failure,
-and that accepted artifacts can be reloaded and reproduced.
+and that accepted artifacts can be reloaded and reproduced. The in-progress
+creative weaving layer extends this same rule to creative intent: unrealizable
+motifs, panels or loom limits are reported as structured capability limitations,
+never silently simplified or hidden.
 
 ## 3. Domain primer
 
@@ -90,6 +97,12 @@ is a `Should`; multi-layer/double cloth is `Future`.
 - Discrete-event, legal-transition loom simulator with pause/resume/step/reset,
   ordered events, deterministic replay, and final-topology verification.
 - 2D matrix/draft visualization and a simplified, synchronized 3D loom view.
+- Creative weaving layer (implemented, D-18/D-19): optional additive creative
+  DesignSpec fields (application, physical dimensions, colourways, motifs,
+  panels, construction), optional creative DSL declarations and IR `creative`
+  section, deterministic motif masks and lowering with structured capability
+  limitations, realization through the existing pipeline, higher-level
+  deterministic DesignPreview + SVG, and a separate DesignSession state machine.
 - PostgreSQL-backed projects/artifacts, versioning, exports (`.weave`, JSON;
   PNG/SVG required; CSV/PDF `Should`).
 - Versioned HTTP JSON API and WebSocket simulation event stream.
@@ -117,6 +130,25 @@ prompt
   → discrete-event simulator → events + final fabric state
   → 2D/3D renderer + exports
 ```
+
+The creative weaving layer (in progress) wraps and extends this pipeline without
+replacing it:
+
+```text
+creative request
+  → DesignSession: interpretation → clarification → patch/update
+  → rich DesignSpec (schema 1.0 + optional creative fields)
+  → deterministic emitter → creative DSL declarations (optional)
+  → WeaveIR (v1.0 + optional creative section)
+  → base PatternArtifact → creative lowering (motif masks, panel placement/tiling,
+      structured capability limitations) → lowered PatternArtifact
+  → existing validation → draft → loom simulation
+  → higher-level DesignPreview (motif/colourway/panel/application context) + SVG
+```
+
+The existing pipeline-driven loom simulation and the higher-level creative
+design preview are two distinct layers; DesignSession is also distinct from the
+P5 loom simulator state machine.
 
 The SRS allows a modular monolith for R1: one API service with independently
 testable packages, a separate browser frontend, PostgreSQL, and replaceable
@@ -171,7 +203,7 @@ From SRS §19.2, plus planning assumptions marked explicitly:
 | A-06 | A single-user/local deployment is acceptable for R1 demos. | Planning assumption, not SRS-confirmed. |
 | A-07 | A single API worker can host in-process simulation sessions for R1. | Planning assumption; affects concurrency design. |
 | A-08 | The 16-week schedule in SRS §20.2 is indicative, not a contractual deadline. | Planning assumption. |
-| A-09 | The measured 8 GB RAM / 4 GB GPU workstation is the reference development and training environment; training is local-only with no cloud/remote GPU. | Planning assumption; D-17/Q-19. |
+| A-09 | The measured 8 GB RAM / 4 GB GPU workstation is the reference development and training environment; training is local-only with no cloud/remote GPU. | Planning assumption; D-17/Q-19. D-20 cloud-assisted training assessment is Proposed and not active; it does not change D-17/Q-19 unless explicitly approved. |
 | A-10 | Model weights, adapters, raw datasets and generated artifacts are stored outside Git; only manifests, configs, evaluation reports and generation code are committed. | Engineering policy; see `environment-and-training-profile.md`. |
 
 ## 9. Constraints
@@ -182,7 +214,10 @@ From SRS §19.2, plus planning assumptions marked explicitly:
 - Model training is offline and local-only; request-time inference is local.
 - Local training must fit the measured 4 GB VRAM / 8 GB RAM envelope (D-17).
   No cloud/remote training, no full fine-tuning, no 7B local training and no
-  training from scratch in R1.
+  training from scratch in R1. D-20 records a **Proposed, not-active**
+  assessment of optional cloud-assisted training for synthetic/curriculum data
+  only; it does not change D-17/Q-19 unless explicitly approved, and never
+  permits uploading human-authored held-out prompts.
 - Model weights, adapters, raw datasets and generated artifacts stay out of Git;
   only reproducible configs, manifests, reports and generation code are committed.
 - All inter-module payloads schema-validated and versioned.
@@ -231,6 +266,16 @@ the project owner on 2026-12-15; the normative record is `decisions.md`.
 - Exports (D-16): `.weave`, ZIP/JSON, PNG and SVG are required; CSV/PDF are
   `Should`.
 - Correction (D-15): deferred with an explicit owner waiver.
+- Creative weaving layer (D-18/D-19, implemented): additive optional creative
+  DesignSpec/DSL/IR fields with omission-when-absent hash preservation;
+  deterministic motif masks, lowering with structured capability limitations,
+  DesignPreview + SVG and DesignSession separate from loom simulation. This
+  layer is now in scope and is no longer deferred post-R1 work.
+- Optional cloud-assisted training (D-20): **Proposed assessment only, not
+  active**; optional cloud GPU (e.g. Google Colab CLI) for larger local-scale
+  QLoRA runs on synthetic/curriculum data only, never human-authored held-out
+  prompts; local inference remains first-class; does not change D-17/Q-19
+  unless explicitly approved.
 
 Textile formulas and golden matrices still require domain-review evidence. That
 is an evidence obligation, not an unresolved decision.
@@ -261,7 +306,8 @@ them:
 9. **Export priority** — §14.4 governs: PNG/SVG are required R1 exports; CSV and
    PDF are `Should` (D-16/Q-16).
 10. **2D editor vs inspector** — R1 is inspect/view plus manual DSL/DesignSpec
-    input; interactive editing is post-R1 (D-12/Q-17).
+    input; the higher-level creative DesignPreview renderer is in scope
+    (D-19), while interactive matrix/draft editing remains post-R1 (D-12/Q-17).
 11. **Correction scope** — deferred from R1 with an explicit owner waiver
     (D-15/Q-18); it is not an A1–A8 gate.
 
@@ -306,8 +352,12 @@ See SRS §1.4 for the authoritative glossary. Additional project terms:
 
 | Term | Meaning |
 |---|---|
-| DesignSpec | Normalized, typed interpretation of a request, with assumptions/clarifications. |
-| Weave IR | Versioned canonical compiled design; independent of model and, where practical, loom profile. |
+| DesignSpec | Normalized, typed interpretation of a request, with assumptions/clarifications; schema 1.0 with optional additive creative fields. |
+| Weave IR | Versioned canonical compiled design; independent of model and, where practical, loom profile; optional `creative` section emitted only when present. |
+| Motif / panel / colourway | Declarative creative definitions (deterministic mask, placed/tiled region, named warp/weft colour sequence) with DSL-safe IDs. |
+| Capability limitation | Structured record that part of creative intent is not realized (e.g. panel clipping, out-of-bounds, motif clipping, draft/loom/simulation failure), with no silent simplification. |
+| DesignPreview | Higher-level hash-linked deterministic preview of motif/colour/placement on fabric/panel/garment context, separate from loom simulation views. |
+| DesignSession | Deterministic creative workflow state machine (interpretation → clarification → patch/update → validation → realization → completion), separate from the loom simulator state machine. |
 | PatternArtifact | Generated matrix plus repeat, encoding, generator/transformation provenance and hash. |
 | Draft | Loom realization: threading, tie-up, treadling/lift plan, profile. |
 | Capability error | A structurally valid design that cannot be realized on the selected loom profile. |

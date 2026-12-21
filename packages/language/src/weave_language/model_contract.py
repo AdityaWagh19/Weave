@@ -109,12 +109,31 @@ def _compact_non_null(document: Mapping[str, object]) -> dict[str, object]:
     return {key: value for key, value in document.items() if value is not None}
 
 
+def _creative_documents(spec: DesignSpec) -> dict[str, object]:
+    """Return optional creative fields in canonical document form."""
+    result: dict[str, object] = {}
+    if spec.application is not None:
+        result["application"] = spec.application.to_document()
+    if spec.physical_dimensions is not None:
+        result["physical_dimensions"] = spec.physical_dimensions.to_document()
+    if spec.colourways:
+        result["colourways"] = [item.to_document() for item in spec.colourways]
+    if spec.motifs:
+        result["motifs"] = [item.to_document() for item in spec.motifs]
+    if spec.panels:
+        result["panels"] = [item.to_document() for item in spec.panels]
+    if spec.construction is not None:
+        result["construction"] = spec.construction.to_document()
+    return result
+
+
 def compact_spec_document(spec: DesignSpec) -> dict[str, object]:
     """Compact semantic projection of a normalized DesignSpec (no provenance/id)."""
     result: dict[str, object] = {
         "schema_version": DESIGN_SPEC_SCHEMA_VERSION,
         "status": spec.status.value,
     }
+    result.update(_creative_documents(spec))
     if spec.structure is not None:
         result["structure"] = spec.structure
     if spec.variant is not None:
@@ -217,8 +236,15 @@ def model_target_from_spec(spec: DesignSpec) -> dict[str, object]:
         document["loom_target"] = _compact_non_null(spec.loom_target.to_document())
     if "transformations" in explicit and spec.transformations:
         document["transformations"] = [item.to_document() for item in spec.transformations]
+    for key, value in _creative_documents(spec).items():
+        if key in explicit:
+            document[key] = value
     if "assumptions" in explicit and spec.assumptions:
         document["assumptions"] = [item.to_document() for item in spec.assumptions]
+    if "design_id" in explicit and spec.design_id is not None:
+        document["design_id"] = spec.design_id
+    if "notes" in explicit and spec.notes is not None:
+        document["notes"] = spec.notes
     if spec.clarifications:
         document["clarifications"] = [item.to_document() for item in spec.clarifications]
     if spec.unsupported:

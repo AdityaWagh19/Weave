@@ -28,9 +28,12 @@ from weave_domain.diagnostics import (
 from weave_dsl.ast import (
     BooleanValue,
     ColourValue,
+    ColourwayDecl,
     ConstraintsDecl,
+    ConstructionDecl,
     DecimalValue,
     Declaration,
+    DesignDecl,
     Dimension,
     DimensionValue,
     Field,
@@ -40,6 +43,9 @@ from weave_dsl.ast import (
     LoomDecl,
     MapValue,
     MetadataDecl,
+    MotifDecl,
+    PanelDecl,
+    PhysicalDecl,
     Program,
     Quantity,
     QuantityValue,
@@ -407,6 +413,27 @@ def _declaration(tree: Tree[Any]) -> Declaration:
         return LoomDecl(family="dobby", fields=_fields(child), span=_span(child))
     if child.data == "metadata_decl":
         return MetadataDecl(fields=_fields(child), span=_span(child))
+    if child.data == "design_decl":
+        return DesignDecl(fields=_fields(child), span=_span(child))
+    if child.data == "physical_decl":
+        return PhysicalDecl(fields=_fields(child), span=_span(child))
+    if child.data == "colourway_decl":
+        identifier = _token(child.children[0], "IDENT")
+        return ColourwayDecl(
+            identifier=str(identifier), fields=_fields(child, 1), span=_span(child)
+        )
+    if child.data == "motif_decl":
+        identifier = _token(child.children[0], "IDENT")
+        return MotifDecl(
+            identifier=str(identifier), fields=_fields(child, 1), span=_span(child)
+        )
+    if child.data == "panel_decl":
+        identifier = _token(child.children[0], "IDENT")
+        return PanelDecl(
+            identifier=str(identifier), fields=_fields(child, 1), span=_span(child)
+        )
+    if child.data == "construction_decl":
+        return ConstructionDecl(fields=_fields(child), span=_span(child))
     raise DslParseError(
         Diagnostic(
             code=ErrorCode.DSL_SYNTAX_UNEXPECTED_TOKEN,

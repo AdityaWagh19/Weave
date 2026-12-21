@@ -6,13 +6,18 @@ float limit” — or write a short WEAVE program. WEAVE turns that into a preci
 of loom instructions, checks whether the pattern is structurally valid, and shows
 a 2D draft and a 3D loom simulation before any thread is touched.
 
-For a technical reader: WEAVE is a software-only, shaft-based dobby design system.
-It normalizes intent into a schema-validated **DesignSpec**, emits versioned
-**WEAVE DSL**, compiles it to a canonical **IR**, generates the interlacement
-matrix and loom draft, validates float/repeat/symmetry/capability constraints, and
-executes a deterministic pick-by-pick simulation. The deterministic compiler,
-validator, draft generator and simulator are the product core. The language model
-is a constrained front end, never an authority.
+For a technical reader: WEAVE is a software-only, shaft-based dobby design system
+for weaving-specific creative design. It normalizes natural-language creative
+intent - application/product context, physical dimensions, colourways, structured
+motifs, panel placement, materials, structure and construction - into a
+schema-validated **DesignSpec**, emits versioned **WEAVE DSL**, compiles it to a
+canonical **IR**, generates and lowers the interlacement matrix, validates
+float/repeat/symmetry/capability constraints, and executes a deterministic
+pick-by-pick loom simulation. It also builds a higher-level creative design
+preview (motif, colourway and panel placement on the fabric) alongside the
+pipeline-driven 2D/3D loom simulation. The deterministic compiler, validator,
+draft generator, simulator and creative lowering/preview modules are the product
+core. The language model is a constrained front end, never an authority.
 
 ## Why it matters
 
@@ -22,8 +27,11 @@ intermediate step visible:
 
 - the interpreted design and every assumption are inspectable;
 - the DSL and canonical IR are versioned and reproducible;
+- creative intent (motifs, panels, colourways, application context) is represented
+  faithfully and lowered deterministically, with capability limitations and
+  alternatives reported instead of silently simplifying the design;
 - invalid or unweavable patterns are rejected with structured diagnostics;
-- the same design can be validated, drafted, simulated and exported;
+- the same design can be validated, drafted, simulated and previewed; and
 - the model cannot bypass the compiler or silently invent textile rules.
 
 R1 is **not** a physical loom controller, a Jacquard compiler, a cloth-physics
@@ -33,9 +41,13 @@ simulator or a production certification tool. See
 ## What R1 delivers
 
 - Natural-language interpretation into a schema-validated DesignSpec with field
-  provenance (explicit, inferred, defaulted), clarifications and unsupported items.
+  provenance (explicit, inferred, defaulted), clarifications, unsupported items
+  and additive creative fields (`application`, `physical_dimensions`,
+  `colourways`, `motifs`, `panels`, `construction`).
 - A versioned, declarative WEAVE DSL with a parser, semantic analyser and canonical
-  immutable IR.
+  immutable IR, including optional creative `design`, `physical`, `colourway`,
+  `motif`, `panel` and `construction` declarations that preserve non-creative IR
+  hashes when absent.
 - Pattern generators for the frozen R1 structure set: plain, 2/2 basket, twill
   2/2, 2/1 and 3/1, 5-/8-end satin/sateen, diamond and herringbone, plus the
   frozen ordered transformations.
@@ -45,7 +57,14 @@ simulator or a production certification tool. See
   and capability diagnostics.
 - A discrete-event dobby simulator with atomic pick commit, replay and final
   topology comparison.
-- A 2D matrix/draft inspector and a simplified, synchronized 3D loom view.
+- Deterministic creative lowering (`weave-design`): motif masks, panel
+  placement/tiling, structured capability limitations, realization through the
+  existing validation/draft/simulation pipeline, a higher-level design preview
+  artifact/SVG renderer and a deterministic `DesignSession` state machine for
+  interpretation, clarification, patch/update, validation, realization and
+  completion.
+- A 2D matrix/draft inspector and a simplified, synchronized 3D loom view, plus
+  the higher-level design preview view.
 - FastAPI/PostgreSQL/artifact-store integration and `.weave`, ZIP/JSON, PNG/SVG
   exports. CSV and a human-readable report are optional.
 
@@ -60,22 +79,30 @@ flowchart LR
   NL --> EMIT[Deterministic DSL emitter]
   EMIT --> COMP[Compiler<br/>parser · semantics · IR]
   COMP --> PAT[Pattern engine]
-  PAT --> VAL[Validation engine]
+  PAT --> LOW[Creative lowering<br/>motifs · panels · capabilities]
+  LOW --> VAL[Validation engine]
   VAL --> DRF[Draft generator]
   DRF --> SIM[Loom simulator]
   SIM --> VIZ[2D matrix/draft<br/>3D loom view]
+  LOW --> PREV[Design preview<br/>motif/colour/placement]
+  NL --> SESS[DesignSession<br/>interpret · clarify · update · realize]
+  SESS --> LOW
+  SESS --> PREV
   API --> DB[(PostgreSQL)]
   API --> STORE[(Artifact store)]
   SIM --> STORE
+  PREV --> STORE
   API --> EXP[Export service<br/>.weave · ZIP/JSON · PNG/SVG]
 
-  subgraph CORE[Deterministic core — authoritative]
+  subgraph CORE[Deterministic core - authoritative]
     EMIT
     COMP
     PAT
+    LOW
     VAL
     DRF
     SIM
+    PREV
   end
 ```
 
@@ -94,16 +121,18 @@ guaranteed production path.
    the deterministic emitter.
 4. **Compile** — parse, semantically validate and lower the program into the
    canonical immutable IR.
-5. **Generate** — resolve the structure generator and produce the interlacement
-   matrix, transformations, repeat metadata and provenance.
-6. **Validate** — run matrix, float, repeat, symmetry, conflict and capability
+5. **Generate and lower** - resolve the structure generator, produce the base
+   interlacement matrix, transformations and repeat metadata, then deterministically
+   lower creative motifs/panels onto it and report capability limitations.
+6. **Validate** - run matrix, float, repeat, symmetry, conflict and capability
    rules; return structured findings.
-7. **Draft** — derive threading, tie-up, treadling/lift plan and reconstruct the
+7. **Draft** - derive threading, tie-up, treadling/lift plan and reconstruct the
    matrix from the draft.
-8. **Simulate** — execute the discrete pick cycle, commit each pick atomically at
+8. **Simulate** - execute the discrete pick cycle, commit each pick atomically at
    beat-up, and compare the final fabric with the expected matrix.
-9. **Inspect and export** — view the 2D/3D state, inspect evidence and export a
-   reproducible artifact bundle.
+9. **Preview, inspect and export** - generate the higher-level design preview,
+   view the 2D/3D simulation state, inspect evidence and export a reproducible
+   artifact bundle.
 
 ## DSL and data strategy
 
@@ -112,8 +141,9 @@ This is deliberately not “made-up rules wrapped in a prompt”.
 ### The DSL
 
 - **Declarative and typed.** The language describes structures, repeats, yarns,
-  constraints, transformations and loom targets. It has no loops, functions or
-  host-language code.
+  constraints, transformations, loom targets and optional creative design context
+  (application, physical dimensions, colourways, motifs, panels and construction).
+  It has no loops, functions or host-language code.
 - **Grounded in textile semantics.** Every construct maps to a documented domain
   concept, generator formula or validator rule. The v1 grammar and structure
   registry were frozen before dataset work; textile formulas still require the
@@ -133,9 +163,13 @@ This is deliberately not “made-up rules wrapped in a prompt”.
 There is **no standard public natural-language → weave-DSL dataset**. Building one
 honestly is part of the project:
 
-- **Synthetic prompts from valid structured specifications** — not unconstrained
+- **Synthetic prompts from valid structured specifications** - not unconstrained
   model paraphrasing. Templates vary phrasing across structure, repeat, colour,
-  material, constraints and ambiguity classes.
+  material, constraints and ambiguity classes. The generator also emits the
+  additive creative dataset `p6-creative-v1` (motifs, panels, colourways,
+  application/physical context, construction, multi-turn updates and unseen
+  combinations) while keeping the historical `p6-synthetic-v9` manifest and
+  evidence unchanged.
 - **Human-reviewed seed examples** — grounded in textile references and reviewed
   for terminology and correctness.
 - **Held-out human-authored test set** — never used for training, template design
@@ -163,13 +197,16 @@ data. Working thresholds and the full data/compute plan are in
 | SRS analysis and requirement extraction | Done |
 | Documentation baseline | Done |
 | Ten phase plans and roadmap | Done |
-| Application implementation | In progress; P0 foundation, P1 compiler/IR, P2 pattern engine, P3 validation engine, P4 draft generation/loom mapping, P5 digital loom simulator implemented; P6 deterministic NL layer, grouped dataset pipeline, contained local HF adapter, local 0.5B LoRA training/evaluation harness, model card and containment controls implemented; diagnostic D-09 gates pass on the assistant-authored independent set, while human-reviewed seeds/human-authored held-out prompts (D-17) and the A1 acceptance gate remain pending |
+| Application implementation | In progress; P0 foundation, P1 compiler/IR, P2 pattern engine, P3 validation engine, P4 draft generation/loom mapping, P5 digital loom simulator implemented; P6 deterministic NL layer, grouped dataset pipeline, contained local HF adapter, local 0.5B LoRA training/evaluation harness, model card and containment controls implemented; diagnostic D-09 gates pass on the assistant-authored independent set, while human-reviewed seeds/human-authored held-out prompts (D-17) and the A1 acceptance gate remain pending; creative weaving layer (DesignSpec/DSL/IR extension, `weave-design` lowering/preview/DesignSession, creative baseline extraction and `p6-creative-v1` dataset) implemented and tested; human data/A1 and domain review remain pending |
 | Local model feasibility spike (P0) | Done; all three candidates and the 0.5B/1.5B smoke tests measured locally; no candidate meets D-09 on human-held-out data yet, deterministic emitter remains authoritative ([report](docs/model-spike.md)) |
 | Domain expert review | Not started; required before textile claims are final ([checklist](docs/domain-review-checklist.md)) |
 | Repository/CI scaffold | Done; Python workspace, frontend shell, docs validation and CI |
 
-All 17 decisions and all 19 questions in the register were confirmed by the
-project owner on 2026-12-15. Grammar v1.0 and the R1 structure registry are
+All 17 original decisions and all 19 questions in the register were confirmed by
+the project owner on 2026-12-15. D-18 and D-19 were recorded for the creative
+weaving layer (implemented and tested); D-20 is a **Proposed** assessment of
+optional cloud-assisted training and does not change the confirmed local-only
+training policy (D-17/Q-19). Grammar v1.0 and the R1 structure registry are
 frozen; model selection remains a benchmark process, and textile formulas still
 need domain-review evidence. See [`docs/decisions.md`](docs/decisions.md).
 
@@ -223,6 +260,7 @@ numbering. The mapping and dependency graph are in
 | [`docs/instructions.md`](docs/instructions.md) | Engineering conventions and definition of done. |
 | [`docs/progress.md`](docs/progress.md) | Living phase/gate/decision dashboard. |
 | [`docs/future-plans.md`](docs/future-plans.md) | Deferred capabilities and post-R1 evolution. |
+| [`packages/design/`](packages/design/) | `weave-design`: deterministic motif masks, creative lowering/capability limitations, higher-level design preview/SVG and `DesignSession`. |
 | [`plans/IMPLEMENTATION_ROADMAP.md`](plans/IMPLEMENTATION_ROADMAP.md) | Ordering, milestones, decision gates, vertical slice. |
 
 ## Development environment and model scope
@@ -235,8 +273,9 @@ does not require a model.
 The SLM/training scope is right-sized to this machine without removing R1
 requirements:
 
-- local LoRA/QLoRA for 0.5B–1.5B models, batch 1 and gradient checkpointing;
-- no cloud or remote GPU training; the 0.5B model is the first target and the
+- local LoRA/QLoRA for 0.5B-1.5B models, batch 1 and gradient checkpointing;
+- no cloud or remote GPU training under the current confirmed policy (D-17/Q-19;
+  D-20 is a proposed assessment only); the 0.5B model is the first target and the
   1.5B/1.7B candidates are local smoke-tested stretch targets;
 - no 7B local training/inference, no full fine-tuning and no training from scratch;
 - a deterministic DSL emitter as the reliable production path, with model-authored

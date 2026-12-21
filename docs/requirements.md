@@ -6,8 +6,14 @@ from SRS Appendix A unless marked `DR-` (derived requirement). `NFR-*` identifie
 are normalized from SRS §15–16. Acceptance gates A1–A8 are from SRS §18.1;
 gates `G9`/`G10` are derived integration/release gates.
 
-Status: R1 baseline. All decisions were confirmed on 2026-12-15; textile
-formulas still require the domain-review evidence recorded in D-11.
+Status: R1 baseline. All R1 decisions were confirmed on 2026-12-15; textile
+formulas still require the domain-review evidence recorded in D-11. The
+creative weaving layer (D-18/D-19, recorded 2026-12-21; implemented and
+tested) adds optional creative fields and a higher-level
+design preview/DesignSession on top of this baseline without changing
+non-creative artifact bytes/hashes. D-20 (optional cloud-assisted training) is
+Proposed and not active; it does not change D-17/Q-19 unless explicitly
+approved.
 
 ## 1. Product scope (MVP = R1)
 
@@ -25,6 +31,14 @@ manually supplied DesignSpec (no SLM required) through compile, pattern,
 validation, draft, simulation and matrix equality. The SLM, full structure
 registry, visualization and persistence broaden this slice into R1.
 
+The creative weaving layer (implemented, D-18/D-19) extends the same path for
+natural-language creative weaving requests: rich DesignSpec (application,
+physical dimensions, colourways, motifs, panels, construction) → additive
+creative DSL/IR → deterministic motif masks and lowering with structured
+capability limitations → existing validation/draft/simulation → higher-level
+DesignPreview. It coexists with the existing pipeline-driven loom simulation
+(pattern → draft → loom simulation → 2D/3D) rather than replacing it.
+
 ### In scope
 
 - R1 structure families (D-11): plain, 2/2 basket, twill 2/2, 2/1 and 3/1,
@@ -37,6 +51,13 @@ registry, visualization and persistence broaden this slice into R1.
 - Web application: Python backend, WebGL2-capable frontend, PostgreSQL,
   replaceable artifact storage, versioned APIs and WebSocket events.
 - 2D matrix/draft views and simplified synchronized 3D loom view.
+- Creative weaving layer (implemented, D-18/D-19): optional additive creative
+  DesignSpec fields, creative DSL declarations and IR `creative` section,
+  deterministic motif masks (grid/stripes/checker/diamond/border; effects
+  invert/warp_over/weft_over/keep), creative lowering with capability
+  limitations, realization through the existing pipeline, higher-level
+  deterministic DesignPreview + SVG renderer, and separate DesignSession state
+  machine.
 - Exports: `.weave`, JSON, PNG and SVG required (D-16; §14.4 governs); CSV
   and a human-readable PDF report are `Should`.
 
@@ -81,6 +102,13 @@ methods are defined in `testing.md`.
 | DR-NLP-002 | Record model ID, adapter/version, prompt template, decoding config and output hash per model run. | R1 (implied by §13.3) | P6 | Persistence tests |
 | DR-NLP-003 | Bound repair attempts and never loop indefinitely on invalid model output. | R1 (implied by §6.8) | P6 | Timeout/repair tests |
 | DR-NLP-004 | Training/adaptation must fit the documented local-only compute envelope; record config, dataset hash, adapter and model card. No cloud/remote training, full fine-tune, 7B local training or training from scratch (D-17). | R1 (D-17) | P6 | Model card/environment review |
+
+D-20 (optional cloud-assisted training assessment) is **Proposed and not
+active**; DR-NLP-004 remains in force unchanged unless the owner explicitly
+approves a new decision amending D-17/Q-19. Any such approval would apply only
+to synthetic/curriculum data, must never upload human-authored held-out prompts,
+and keeps local inference first-class with deterministic core and human-data
+requirements unchanged.
 
 ### 3.2 DSL, parser and semantic analysis (FR-DSL)
 
@@ -189,7 +217,10 @@ requires a new decision and a phase plan.
 validation highlighting. §20.1's phrase "2D draft editor" is not accompanied by
 any editing, command, undo or persistence requirement; R1 is an inspect/view
 workspace plus manual DSL/DesignSpec input. Interactive editing was resolved as
-post-R1 (D-12/Q-17) and must not be claimed as delivered.
+post-R1 (D-12/Q-17) and must not be claimed as delivered. The higher-level
+creative design preview (D-19) is a distinct, in-scope deliverable tracked under
+DR-CRT below; it is not interactive editing and does not replace the P7 2D/3D
+loom workspace.
 
 | ID | Requirement | Priority | Phase | Verification |
 |---|---|---|---|---|
@@ -244,6 +275,19 @@ post-R1 (D-12/Q-17) and must not be claimed as delivered.
 | DR-OBS-001 | Structured logs with correlation IDs and stage identifiers. | R1 (§16.4) | P8 | Log tests |
 | DR-OBS-002 | Metrics for compile success, validation categories, model latency/errors, draft failures, simulation duration, renderer performance. | Should (§16.4) | P8 | Metrics review |
 | DR-OBS-003 | Backup/recovery of source, DesignSpec, IR, drafts, validation reports; recovery test re-simulates an accepted design. | R1 (§16.5) | P8/P9 | Recovery test |
+
+### 3.13 Creative weaving layer (DR-CRT; implemented, D-18/D-19)
+
+| ID | Requirement | Priority | Phase | Verification |
+|---|---|---|---|---|
+| DR-CRT-001 | Extend DesignSpec schema 1.0 with optional additive creative fields (`application`, `physical_dimensions`, `colourways`, `motifs`, `panels`, `construction`); omit them from canonical documents and model compact projection/target when absent so non-creative DesignSpec hashes and P6 v9/v10 fixtures/evidence remain unchanged. | Implemented (D-18) | Creative layer | Schema/round-trip/hash-regression tests |
+| DR-CRT-002 | Add optional creative DSL declarations (`design`, `physical`, `colourway`, `motif`, `panel`, `construction`) and optional IR `creative` section, emitted/parsed only when present; retain grammar/IR 1.0 for existing output while readers accept 1.x; keep non-creative DSL/IR bytes and golden hashes unchanged. Creative IDs match `^[A-Za-z_][A-Za-z0-9_]*`. | Implemented (D-18) | Creative layer | Golden bytes/hash regression, parser/semantic tests |
+| DR-CRT-003 | Keep model containment: model contract compact projection/target include creative fields when explicit; model candidate remains untrusted schema-validated DesignSpec with provenance/clarifications/unsupported; deterministic emitter stays authoritative. | Implemented (D-18) | Creative layer/P6 | Containment/schema/emitter tests |
+| DR-CRT-004 | Resolve deterministic motif masks for kinds grid, stripes, checker, diamond and border with effects invert, warp_over, weft_over and keep using frozen palette/`#RRGGBB` rules. | Implemented (D-19) | Creative layer | Unit/determinism tests |
+| DR-CRT-005 | Lower creative motifs/panels onto a base structure matrix (panel placement/tiling; unreferenced motifs tiled on fabric); report panel clipping, out-of-bounds panels, motif clipping and repeat expansion as structured capability limitations without silently simplifying or rejecting creative intent. | Implemented (D-19) | Creative layer | Unit/integration/negative limitation tests |
+| DR-CRT-006 | Realize lowered patterns through the existing PatternArtifact → validation → draft → simulation pipeline; report validation, draft/loom capability and simulation failures as structured limitations. | Implemented (D-19) | Creative layer | Integration/limitation tests |
+| DR-CRT-007 | Provide a deterministic hash-linked higher-level DesignPreview artifact (motif/colourway/panel/application/construction context) and deterministic SVG renderer, separate from pipeline-driven loom simulation and 2D/3D loom views. | Implemented (D-19) | Creative layer/P7 | Preview/SVG determinism tests |
+| DR-CRT-008 | Provide a deterministic DesignSession state machine (interpretation → clarification → patch/update → validation → realization → completion, with unsupported/failed states and ordered history) separate from the P5 loom simulator state machine, wrapping the contained LanguageGateway and deterministically re-emitting/recompiling patched specs. | Implemented (D-19) | Creative layer | State-transition/integration tests |
 
 ## 4. Non-functional requirements
 
@@ -315,16 +359,23 @@ with clear diagnostics; never silently truncate.
 
 | Gate | Condition | Measurable evidence | Status |
 |---|---|---|---|
-| A1 — Language | Held-out supported requests → schema-valid DesignSpec and parseable DSL at a measured, documented rate on the reference environment. | Evaluation report with slot P/R/F1, exact match, schema/DSL validity, hallucination rate, latency. Confirmed thresholds in **D-09**; hardware/model in `environment-and-training-profile.md`. | Confirmed threshold (D-09) |
-| A2 — Compiler | All golden DSL programs compile to expected canonical IR; invalid programs produce structured diagnostics. | Golden IR diffs; negative diagnostic suite. | Defined |
-| A3 — Pattern engine | Every R1 structure has reference tests and reproducible output. | Golden matrices + hash stability. | Defined |
-| A4 — Validation | Known positive/negative constraint cases correctly classified, including cyclic float boundaries. | Validation corpus report. | Defined |
-| A5 — Draft | Supported patterns map to valid draft; reconstructed topology matches intended matrix. | Reconstruction equality tests; capability failures. | Defined |
-| A6 — Simulator | Valid drafts complete; final topology matches draft; illegal transitions are rejected without partial pick commit. | Execution traces + final matrix comparison; a fault after beat-up preserves only the whole committed row and leaves the pick cycle incomplete. | Defined |
-| A7 — Visualization | 2D draft/matrix inspectable; 3D loom shows synchronized execution phases. | Playwright/state-sync tests; phase/pick match at 100% of asserted transitions (D-09); visual review against the D-12 reference scene. | Confirmed threshold (D-09) |
-| A8 — Reproducibility | Artifacts record versions; reload and reproduce under same configuration. | Reload/re-simulate test with hashes. | Defined |
-| G9 — Integration/data (derived) | API + PostgreSQL + artifact store + exports work end-to-end; reload/re-simulate; recovery. | E2E suite. | Derived gate |
-| G10 — Quality/ops (derived) | Performance targets benchmarked; security/input limits verified; docs and known limitations complete. | Benchmark + security + release checklist. | Derived gate |
+| A1 — Language | Held-out supported requests → schema-valid DesignSpec and parseable DSL at a measured, documented rate on the reference environment. | Evaluation report with slot P/R/F1, exact match, schema/DSL validity, hallucination rate, latency. Confirmed thresholds in **D-09**; hardware/model in `environment-and-training-profile.md`. | In progress — blocked on human data; deterministic NL layer and diagnostic gates implemented, but human-authored held-out (150–300) and human-reviewed seeds (300–600) are absent; synthetic/curriculum/independent diagnostic data are not acceptance-eligible. |
+| A2 — Compiler | All golden DSL programs compile to expected canonical IR; invalid programs produce structured diagnostics. | Golden IR diffs; negative diagnostic suite. | Evidence complete (local); domain review pending |
+| A3 — Pattern engine | Every R1 structure has reference tests and reproducible output. | Golden matrices + hash stability. | Evidence complete (local); domain review pending |
+| A4 — Validation | Known positive/negative constraint cases correctly classified, including cyclic float boundaries. | Validation corpus report. | Evidence complete (local); domain review pending |
+| A5 — Draft | Supported patterns map to valid draft; reconstructed topology matches intended matrix. | Reconstruction equality tests; capability failures. | Evidence complete (local); domain review pending |
+| A6 — Simulator | Valid drafts complete; final topology matches draft; illegal transitions are rejected without partial pick commit. | Execution traces + final matrix comparison; a fault after beat-up preserves only the whole committed row and leaves the pick cycle incomplete. | Evidence complete (local); domain review pending |
+| A7 — Visualization | 2D draft/matrix inspectable; 3D loom shows synchronized execution phases. | Playwright/state-sync tests; phase/pick match at 100% of asserted transitions (D-09); visual review against the D-12 reference scene. | Not started (higher-level creative DesignPreview is tracked under DR-CRT/D-19, not A7) |
+| A8 — Reproducibility | Artifacts record versions; reload and reproduce under same configuration. | Reload/re-simulate test with hashes. | Not started |
+| G9 — Integration/data (derived) | API + PostgreSQL + artifact store + exports work end-to-end; reload/re-simulate; recovery. | E2E suite. | Derived gate (not started) |
+| G10 — Quality/ops (derived) | Performance targets benchmarked; security/input limits verified; docs and known limitations complete. | Benchmark + security + release checklist. | Derived gate (not started) |
+
+Acceptance thresholds are unchanged (D-09). P6/A1 remains gated on real
+human-authored held-out (150–300) and human-reviewed seeds (300–600); synthetic,
+curriculum and assistant-authored independent diagnostic data are not
+acceptance-eligible. D-20 (optional cloud-assisted training assessment) is
+Proposed and not active; it does not change D-17/Q-19 unless explicitly
+approved and never makes human-authored held-out prompts upload-eligible.
 
 ## 6. Requirement → architecture → phase → test traceability
 
@@ -332,7 +383,9 @@ Each functional requirement inherits the module(s) and verification approach of
 its group below; the named phase plan contains the corresponding implementation
 tasks and task-level tests. `FR-COR` is deferred by D-15 (owner waiver 2026-12-15).
 The local-only model/training envelope is defined in
-`environment-and-training-profile.md` and D-17.
+`environment-and-training-profile.md` and D-17; D-20 cloud-assisted training is
+a Proposed assessment only and does not change D-17/Q-19 unless explicitly
+approved.
 
 | Requirement group | Architecture components | Phase | Primary verification |
 |---|---|---|---|
@@ -345,6 +398,7 @@ The local-only model/training envelope is defined in
 | FR-DRF | `packages/drafts` | P4 | Reconstruction, capability tests |
 | FR-SIM | `packages/simulator` | P5 | State-machine, replay, completion |
 | FR-VIZ | `apps/web` + `packages/visualization` | P7 | UI, visual regression, sync, accessibility |
+| DR-CRT | `packages/design` (`weave-design`) + additive `language`/`dsl`/`compiler` creative support | Creative layer (in progress) | Unit/integration/negative tests and non-creative golden-hash regression (pending) |
 | FR-DAT | API persistence + PostgreSQL + artifact store | P8 | Integration, versioning, integrity |
 | FR-EXP/DR-API | `apps/api` + export service | P8 | API contract, export schema |
 | NFR-PERF | All modules | P9 | Benchmarks vs reference environment |
@@ -356,6 +410,15 @@ The local-only model/training envelope is defined in
 - A1/A7 thresholds are confirmed in D-09. A1 remains the main quality risk under
   the local-only training constraint (D-17), especially if the 1.5B candidate
   cannot meet the gate; the 0.5B model and data improvements are the fallback.
+  P6/A1 is gated on real human-authored held-out (150–300) and human-reviewed
+  seeds (300–600); synthetic, curriculum and assistant-authored independent
+  diagnostic data are not acceptance-eligible. D-20 optional cloud-assisted
+  training is only a Proposed assessment; it is not active and does not change
+  D-17/Q-19 unless explicitly approved.
+- Creative layer (D-18/D-19) is additive and in progress: non-creative
+  DesignSpec/DSL/IR bytes and hashes, and P6 v9/v10 fixtures/evidence, must stay
+  unchanged; creative lowering must surface limitations rather than silently
+  simplify; tests/commit and full CI evidence for `packages/design` are pending.
 - FR-PAT-002/003 and DR-PAT-001/002 use the frozen D-11 registry. Rib and broken
   twill are deferred; textile formulas still require domain-review evidence.
 - FR-DRF-002/DR-DRF-003 are resolved by D-05: executable drafts, one treadle per

@@ -10,12 +10,14 @@ An **Open** decision blocks any task that would hard-code the choice.
 
 ## Approval record
 
-All 17 decisions in this register were confirmed by the project owner,
+All 17 R1 decisions in this register were confirmed by the project owner,
 **Aditya Wagh**, on **2026-12-15**. Questions Q-01..Q-19 were resolved in the
-same review; the resolutions are recorded in §3. Textile-specific formulas and
-golden matrices still require domain-review evidence before P2/P3 exit, but that
-is an evidence obligation, not an open decision. Changes after this date follow
-the procedure in §4.
+same review; the resolutions are recorded in §3. On 2026-12-21, D-18 and D-19
+were recorded for the creative weaving layer (implemented and tested). D-20 is a **Proposed** assessment only: it is not
+approved and does not change D-17 or Q-19. Textile-specific formulas and golden
+matrices still require domain-review evidence before P2/P3 exit, but that is an
+evidence obligation, not an open decision. Changes after 2026-12-15 follow the
+procedure in §4.
 
 ## 1. Decision summary
 
@@ -38,6 +40,9 @@ the procedure in §4.
 | D-15 | Correction engine scope | Confirmed (deferred) | Not scheduled | R1 scope conflict resolved by owner waiver |
 | D-16 | Export formats and envelope | Confirmed | P8 | API, file formats, compatibility |
 | D-17 | Reference compute envelope and training adaptation | Confirmed (local-only) | P0, P6 | Model size, data budget, local training |
+| D-18 | Creative DesignSpec/DSL/IR additive extension | Confirmed (creative layer, 2026-12-21) | P6, creative layer | Creative artifact schemas, DSL/IR hashing, golden fixtures |
+| D-19 | Creative lowering, capability limitations, DesignSession and two-layer preview | Confirmed (creative layer, 2026-12-21) | Creative layer, P7 | `weave-design` boundaries, limitation reporting, preview/session architecture |
+| D-20 | Optional cloud-assisted training assessment (synthetic/curriculum only) | Proposed (not active) | None unless approved | P6 training policy only if explicitly approved; D-17/Q-19 otherwise unchanged |
 
 ## 2. Decisions
 
@@ -735,6 +740,197 @@ improvement, not cloud training.
 **Impact:** D-08 model choice, P6 dataset/training tasks, P9 reference-environment
 report, packaging and `.gitignore` policy.
 
+---
+
+### D-18 — Creative DesignSpec/DSL/IR additive extension
+
+**Status:** Confirmed for the creative weaving layer (recorded 2026-12-21;
+implemented and tested).
+
+**Problem:** Creative weaving requests carry product intent (application,
+physical size, colourways, motifs, panels, finishing/construction) that the
+original structure-only DesignSpec, DSL and IR do not capture. Adding these
+fields must not break existing non-creative DesignSpec canonical hashes, DSL
+golden bytes, IR hashes or the P6 v9/v10 fixtures and evidence.
+
+**Decision:** Extend the existing contracts additively and optionally:
+
+- **DesignSpec:** `schema_version` stays `"1.0"`. Add six optional creative
+  fields: `application`, `physical_dimensions`, `colourways`, `motifs`,
+  `panels`, `construction`. When absent they are omitted from canonical
+  documents (and from the model contract's compact projection/target), so
+  non-creative DesignSpec canonical bytes and hashes are unchanged.
+- **Creative identifiers:** motif, panel and colourway IDs are DSL-safe
+  identifiers matching `^[A-Za-z_][A-Za-z0-9_]*`.
+- **DSL:** add additive, optional declarations `design`, `physical`,
+  `colourway <id>`, `motif <id>`, `panel <id>` and `construction`. The
+  deterministic emitter emits these blocks only when the corresponding creative
+  fields are present, so non-creative DSL output and golden hashes are
+  byte-identical.
+- **IR:** add an optional `creative` section on `WeaveIR`, populated from
+  creative DSL/DesignSpec data and omitted entirely when absent. The IR version
+  stays `"1.0"` for existing output; readers remain compatible with 1.x
+  grammar/IR versions. Non-creative canonical IR bytes and hashes are
+  unchanged.
+- **Model containment:** the model contract's compact projection and target
+  include creative fields when explicit. The model still produces only an
+  untrusted candidate DesignSpec (with provenance, clarifications and
+  unsupported items); the deterministic emitter remains authoritative and no
+  model path bypasses schema, grammar, semantic or capability validation.
+- **Motif vocabulary (schema-level):** motifs are structured, bounded
+  definitions with kinds `grid`, `stripes`, `checker`, `diamond`, `border` and
+  effects `invert`, `warp_over`, `weft_over`, `keep`; they are declarative data,
+  never executable code.
+
+**Rationale:** Preserves R1 and P6 evidence while allowing a deep
+weaving-specific creative layer on the same deterministic contracts. Optional
+omission-when-absent is the compatibility mechanism: no schema/grammar/IR
+version bump is needed for existing non-creative artifacts.
+
+**Alternatives:** Bump DesignSpec schema/grammar/IR major versions and fork
+non-creative artifacts (rejected: breaks existing fixtures/hashes and adds
+migration cost); store creative data only in free-form metadata (rejected:
+untyped, unvalidated, not lowerable); encode creative fields as required with
+defaults (rejected: changes canonical hashes of old non-creative documents).
+
+**Validation:** Golden regression tests must prove non-creative DesignSpec
+canonical hashes, DSL bytes and IR hashes are unchanged and P6 v9/v10 fixtures
+remain valid; creative round-trip and negative tests cover the new fields.
+
+**Impact:** `weave-language` (DesignSpec, emitter, model contract),
+`weave-dsl` (grammar/parser/semantics/AST), `weave-compiler` (IR/builder),
+creative dataset/model-evaluation targets, and `weave-design`. Any future
+change to canonical creative serialization requires its own compatibility
+review.
+
+---
+
+### D-19 — Creative lowering, capability limitations, DesignSession and two-layer preview
+
+**Status:** Confirmed for the creative weaving layer (recorded 2026-12-21;
+implemented and tested).
+
+**Problem:** Creative intent (motifs, colourways, panels, application context)
+must be realized deterministically without creating a second pattern/draft/
+simulation engine, without silently simplifying unrealizable creative intent,
+and without overloading the P5 loom simulator state machine or conflating the
+loom view with a higher-level design preview.
+
+**Decision:**
+
+- **New package `weave-design` (module `weave_design`):** depends on
+  `weave-domain`, `weave-dsl`, `weave-compiler`, `weave-patterns`,
+  `weave-validation`, `weave-drafts`, `weave-simulator` and `weave-language`.
+  `weave-language` stays independent of `weave-design` (no reverse dependency).
+- **Deterministic motif masks:** resolve `MotifSpec` definitions into explicit
+  masks for kinds `grid`, `stripes`, `checker`, `diamond`, `border` with effects
+  `invert`, `warp_over`, `weft_over`, `keep`; mask/colour resolution is
+  deterministic and uses the frozen palette/`#RRGGBB` rules.
+- **Creative lowering:** compose creative placements onto a base structure
+  matrix generated by the existing P2 pipeline. Panels are placed/tiled into
+  clipped-to-fabric regions; motifs not referenced by any panel are tiled over
+  the whole fabric. Creative intent is never silently simplified or rejected:
+  panel clipping, out-of-bounds panels, motif clipping (non-tiled motif larger
+  than its panel), and repeat expansion are reported through structured,
+  actionable `CapabilityLimitation` records (code, scope, severity, alternative,
+  details) and warnings alongside the lowered pattern.
+- **Realization reuses the existing pipeline:** lowering yields a
+  `PatternArtifact` that flows through the existing deterministic validation →
+  draft generation → loom simulation path. Validation, draft capability/loom,
+  and simulation failures are returned as structured limitations rather than
+  crashes or silent passes.
+- **Two-layer visualization:** keep the existing pipeline-driven loom
+  simulation view (pattern → draft → loom simulation → 2D/3D) separate from a
+  new higher-level deterministic creative design preview. `DesignPreview` is a
+  hash-linked artifact built by `weave-design` from the lowered interlacement,
+  yarn/colourway/motif colours, panel placement and application/construction
+  context, with a deterministic SVG renderer. It does not replace or alter the
+  P5 simulator or D-12 3D reference scene.
+- **Separate design session:** `DesignSession` is a deterministic state machine
+  in `weave-design` (interpretation → clarification → patch/update →
+  validation → realization → completion, with unsupported/failed states and
+  ordered history events). It wraps the contained `LanguageGateway`, re-emits
+  and recompiles patched specs deterministically, and is separate from the P5
+  loom simulator state machine and its session manager.
+- **Scope adjustment:** the creative weaving layer (creative DesignSpec/DSL/IR,
+  motif/colour/placement preview, DesignSession) is now in scope as an
+  in-progress extension, not deferred post-R1 work. Interactive matrix/draft
+  editing (D-12/Q-17), physical/3D garment rendering and unrelated post-R1
+  items remain deferred as recorded in `future-plans.md`.
+
+**Rationale:** Reuses the proven deterministic core and artifact chain so
+creative output remains validated, reproducible and hash-linked, while keeping
+capability limits explicit and preserving the simulator state machine and
+loom-view contracts. Separating the design preview from loom simulation avoids
+mixing "what the cloth looks like as a designed object" with "how the loom
+executes picks".
+
+**Alternatives:** Extend the P5 simulator into a design editor/session
+(rejected: conflates execution with interpretation); add a parallel pattern
+generator for motifs (rejected: duplicates validation/draft logic and topology
+guarantees); reject any design with an unattainable placement/limit (rejected:
+hides partial intent and gives poor diagnostics); add the creative fields as
+mandatory IR fields (rejected: breaks D-18 hash preservation).
+
+**Validation:** Creative unit/integration tests cover motif masks, placement/
+tiling/clipping limitations, lowering no-op when non-creative, validation/draft/
+simulation failure limitation paths, preview determinism/SVG, and DesignSession
+transitions (clarify, patch/update, unsupported, failure, completion). Non-
+creative golden DSL/IR/DesignSpec hashes must remain unchanged.
+
+**Impact:** New `packages/design` boundary and dependency rules; model contract
+and DSL/IR creative support in D-18; P7 frontend may consume `DesignPreview`;
+P6 creative training/evaluation targets. Implementation is tested (838-test
+suite, ruff, mypy and docs checks clean; P6 v9 manifest/evidence preserved and
+creative dataset `p6-creative-v1` manifest added).
+
+---
+
+### D-20 — Optional cloud-assisted training assessment (PROPOSED, not active)
+
+**Status:** **Proposed** (assessment only; not approved, not active). This entry
+records an option under consideration and does not change D-17 or Q-19.
+
+**Problem:** P6/A1 acceptance remains blocked on real human-authored held-out
+prompts (150–300) and human-reviewed seeds (300–600). Local-only training on the
+reference GTX 1650 (4 GB VRAM) / 8 GB RAM envelope limits larger local-scale
+QLoRA runs. The project owner may wish to decide whether optional
+cloud-assisted training via Google Colab CLI / cloud GPU is worth permitting
+for larger local-scale QLoRA experiments.
+
+**Proposed assessment (not policy):** Evaluate optional cloud-assisted training
+for larger local-scale QLoRA runs under an explicit owner policy decision, with
+at minimum:
+
+- Only synthetic/curriculum data may be uploaded; **human-authored held-out
+  prompts must never be uploaded** (and human-authored held-out evaluation data
+  stays local).
+- Local inference remains first-class; no hosted inference dependency is
+  introduced and deterministic stages still run without any model service.
+- Local-only training remains the default (D-17). Nothing changes unless the
+  owner explicitly approves a new decision superseding/amending D-17 and Q-19.
+- Large-model/full fine-tuning, 7B local training and training from scratch
+  remain prohibited; only LoRA/QLoRA remains eligible.
+- Deterministic core and human-data requirements are unchanged: A1 still needs
+  real human-authored held-out (150–300) and human-reviewed seeds (300–600);
+  D-09 thresholds are not weakened; synthetic, curriculum and independent
+  diagnostic data are not acceptance-eligible.
+- Any approval must record provider/platform, data classification and
+  exfiltration review, reproducible configs/logs, adapter provenance, cost and
+  artifact-retention rules, and update `environment-and-training-profile.md`.
+
+**Rationale:** Acknowledges the local hardware bottleneck and gives the owner a
+concrete, auditable decision point without silently changing the confirmed
+local-only policy.
+
+**Alternatives:** Keep local-only indefinitely (status quo; fallback ladder in
+D-17/environment profile); allow unrestricted cloud training (rejected as
+incompatible with data/privacy and containment goals).
+
+**Impact:** No change today. If later approved, it would affect P6 training
+plans, `environment-and-training-profile.md`, P6 operations/privacy docs and
+possibly the training runbook; it would not change validation, DesignSpec/DSL/IR
+contracts or acceptance thresholds.
 
 ---
 
@@ -763,7 +959,7 @@ kept for traceability; the resolution column is authoritative.
 | Q-16 | §14.4 PNG/SVG vs Appendix A Should? | D-16: §14.4 governs; PNG/SVG required; CSV/PDF optional. |
 | Q-17 | 2D draft editor or inspector? | D-12: inspect/view only in R1; editing post-R1. |
 | Q-18 | Is correction mandatory? | D-15: deferred with explicit owner waiver. |
-| Q-19 | Cloud/remote GPU training approved? | D-17: no; local-only for R1. |
+| Q-19 | Cloud/remote GPU training approved? | D-17: no; local-only for R1. D-20 is a Proposed assessment only and does not change this resolution. |
 
 ## 4. Change procedure
 

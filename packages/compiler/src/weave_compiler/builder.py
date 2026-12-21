@@ -6,6 +6,7 @@ import hashlib
 from collections.abc import Mapping
 from decimal import Decimal
 from types import MappingProxyType
+from typing import cast
 
 from weave_dsl import (
     BooleanValue,
@@ -19,6 +20,8 @@ from weave_dsl import (
     ListValue,
     LoomDecl,
     MapValue,
+    MotifDecl,
+    PanelDecl,
     Program,
     QuantityValue,
     StringValue,
@@ -102,7 +105,184 @@ def build_ir(program: Program, source: str) -> WeaveIR:
             assumptions=ASSUMPTIONS,
             domain_convention=DOMAIN_CONVENTION,
         ),
+        creative=_creative(program),
     )
+
+
+def _creative(program: Program) -> Mapping[str, FrozenValue] | None:
+    """Build the optional creative IR section; absent for non-creative DSL."""
+    document: dict[str, object] = {}
+    design = program.design()
+    if design is not None:
+        fields = field_map(design.fields)
+        document["application"] = {
+            "product": _required_text(fields, "product"),
+            "use": _optional_text(fields, "use"),
+            "style": _optional_text(fields, "style"),
+        }
+    physical = program.physical()
+    if physical is not None:
+        fields = field_map(physical.fields)
+        document["physical_dimensions"] = {
+            "width_cm": _required_int(fields, "width_cm"),
+            "length_cm": _required_int(fields, "length_cm"),
+        }
+    if program.colourways():
+        document["colourways"] = [
+            {
+                "id": declaration.identifier,
+                "warp": _colour_tuple(field_map(declaration.fields).get("warp")),
+                "weft": _colour_tuple(field_map(declaration.fields).get("weft")),
+            }
+            for declaration in program.colourways()
+        ]
+    if program.motifs():
+        document["motifs"] = [
+            _motif_document(declaration) for declaration in program.motifs()
+        ]
+    if program.panels():
+        document["panels"] = [
+            _panel_document(declaration) for declaration in program.panels()
+        ]
+    construction = program.construction()
+    if construction is not None:
+        fields = field_map(construction.fields)
+        document["construction"] = {
+            "finish": _optional_text(fields, "finish"),
+            "join": _optional_text(fields, "join"),
+            "layers": _optional_int(fields, "layers") or 1,
+            "notes": _optional_text(fields, "notes"),
+        }
+    if not document:
+        return None
+    return cast("Mapping[str, FrozenValue]", freeze_value(document))
+
+
+def _required_text(fields: Mapping[str, Field], name: str) -> str:
+    value = _optional_text(fields, name)
+    if value is None:
+        raise IRError(f"creative field {name!r} is required")
+    return value
+
+
+def _optional_text(fields: Mapping[str, Field], name: str) -> str | None:
+    field = fields.get(name)
+    if field is None:
+        return None
+    if isinstance(field.value, StringValue):
+        return field.value.text
+    if isinstance(field.value, IdentifierValue):
+        return field.value.name
+    raise IRError(f"creative field {name!r} must be text")
+
+
+def _required_int(fields: Mapping[str, Field], name: str) -> int:
+    value = _optional_int(fields, name)
+    if value is None:
+        raise IRError(f"creative field {name!r} is required")
+    return value
+
+
+def _optional_int(fields: Mapping[str, Field], name: str) -> int | None:
+    field = fields.get(name)
+    if field is None:
+        return None
+    if isinstance(field.value, IntegerValue):
+        return field.value.number
+    raise IRError(f"creative field {name!r} must be an integer")
+
+
+def _required_identifier(fields: Mapping[str, Field], name: str) -> str:
+    value = _optional_identifier(fields, name)
+    if value is None:
+        raise IRError(f"creative field {name!r} is required")
+    return value
+
+
+def _optional_identifier(fields: Mapping[str, Field], name: str) -> str | None:
+    field = fields.get(name)
+    if field is None:
+        return None
+    if isinstance(field.value, IdentifierValue):
+        return field.value.name
+    raise IRError(f"creative field {name!r} must be an identifier")
+
+
+def _colour_value(value: Value) -> str:
+    if isinstance(value, ColourValue):
+        return value.literal.lower()
+    if isinstance(value, IdentifierValue):
+        return value.name
+    raise IRError("colour value must be a palette name or hex colour")
+
+
+def _colour_tuple(field: Field | None) -> tuple[str, ...]:
+    if field is None:
+        return ()
+    value = field.value
+    if not isinstance(value, ListValue):
+        raise IRError(f"field {field.name!r} must be a colour list")
+    return tuple(_colour_value(item) for item in value.items)
+
+
+def _motif_document(declaration: MotifDecl) -> dict[str, object]:
+    fields = field_map(declaration.fields)
+    kind = _required_identifier(fields, "kind")
+    rows: list[str] = []
+    rows_field = fields.get("rows")
+    if rows_field is not None:
+        if not isinstance(rows_field.value, ListValue):
+            raise IRError("motif rows must be a list")
+        for item in rows_field.value.items:
+            if not isinstance(item, StringValue):
+                raise IRError("motif rows must be strings")
+            rows.append(item.text)
+    palette: dict[str, str] = {}
+    palette_field = fields.get("palette")
+    if palette_field is not None:
+        if not isinstance(palette_field.value, MapValue):
+            raise IRError("motif palette must be a map")
+        for symbol, item in palette_field.value.entries:
+            palette[symbol] = _colour_value(item)
+    direction = _optional_identifier(fields, "direction")
+    if direction is None and kind == "stripes":
+        direction = "vertical"
+    return {
+        "id": declaration.identifier,
+        "kind": kind,
+        "width": _required_int(fields, "width"),
+        "height": _required_int(fields, "height"),
+        "effect": _optional_identifier(fields, "effect") or "invert",
+        "rows": rows,
+        "palette": {symbol: palette[symbol] for symbol in sorted(palette)},
+        "cell": _optional_int(fields, "cell"),
+        "period": _optional_int(fields, "period"),
+        "direction": direction,
+        "margin": _optional_int(fields, "margin"),
+    }
+
+
+def _panel_document(declaration: PanelDecl) -> dict[str, object]:
+    fields = field_map(declaration.fields)
+    tile_field = fields.get("tile")
+    tile = True
+    if tile_field is not None:
+        if not isinstance(tile_field.value, BooleanValue):
+            raise IRError("panel tile must be a boolean")
+        tile = tile_field.value.flag
+    return {
+        "id": declaration.identifier,
+        "region": {
+            "x": _required_int(fields, "x"),
+            "y": _required_int(fields, "y"),
+            "width": _required_int(fields, "width"),
+            "height": _required_int(fields, "height"),
+        },
+        "motif": _optional_identifier(fields, "motif"),
+        "colourway": _optional_identifier(fields, "colourway"),
+        "tile": tile,
+        "label": _optional_text(fields, "label"),
+    }
 
 
 def _required_yarn(program: Program, system: str) -> YarnDecl:

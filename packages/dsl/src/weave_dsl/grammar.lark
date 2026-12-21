@@ -15,6 +15,12 @@ declaration: yarn_decl
            | transform_decl
            | loom_decl
            | metadata_decl
+           | design_decl
+           | physical_decl
+           | colourway_decl
+           | motif_decl
+           | panel_decl
+           | construction_decl
 
 yarn_decl: "yarn" YARN_SYSTEM "{" field* "}"
 YARN_SYSTEM: "warp" | "weft"
@@ -24,6 +30,12 @@ constraints_decl: "constraints" "{" field* "}"
 transform_decl: "transform" "{" transform_op* "}"
 loom_decl: "loom" "dobby" "{" field* "}"
 metadata_decl: "metadata" "{" field* "}"
+design_decl: "design" "{" field* "}"
+physical_decl: "physical" "{" field* "}"
+colourway_decl: "colourway" IDENT "{" field* "}"
+motif_decl: "motif" IDENT "{" field* "}"
+panel_decl: "panel" IDENT "{" field* "}"
+construction_decl: "construction" "{" field* "}"
 
 transform_op: IDENT [":" value] [";"]
 
