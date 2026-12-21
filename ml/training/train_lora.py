@@ -31,7 +31,7 @@ for package in (
 ):
     sys.path.insert(0, str(REPO_ROOT / "packages" / package / "src"))
 
-from weave_language.model_contract import build_model_messages  # noqa: E402
+from weave_language.model_contract import build_model_prompt  # noqa: E402
 
 
 def _rss_gb() -> float | None:
@@ -63,10 +63,7 @@ def _encode_example(
     row: dict[str, Any],
     seq_len: int,
 ) -> tuple[list[int], list[int]]:
-    messages = build_model_messages(row["prompt"], include_examples=False)
-    prompt_text = tokenizer.apply_chat_template(
-        messages, tokenize=False, add_generation_prompt=True
-    )
+    prompt_text = build_model_prompt(row["prompt"])
     answer_text = (
         json.dumps(
             row["model_target"],
@@ -256,11 +253,11 @@ def main() -> int:
     if bool(config.get("gradient_checkpointing", True)) and not use_4bit:
         model.gradient_checkpointing_enable()
         model.enable_input_require_grads()
-    if model_name == "Qwen/Qwen2.5-0.5B-Instruct" and not use_4bit:
-        # Keep the small trainable adapter in float32 for stability (P0 finding).
-        for parameter in model.parameters():
-            if parameter.requires_grad and parameter.dtype != torch.float32:
-                parameter.data = parameter.data.float()
+    # Keep the small trainable adapter in float32 for stability (P0 finding),
+    # including QLoRA adapters; only the frozen base stays fp16/NF4.
+    for parameter in model.parameters():
+        if parameter.requires_grad and parameter.dtype != torch.float32:
+            parameter.data = parameter.data.float()
     trainable = sum(
         parameter.numel() for parameter in model.parameters() if parameter.requires_grad
     )

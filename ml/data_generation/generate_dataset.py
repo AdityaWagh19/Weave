@@ -37,17 +37,17 @@ from weave_language.model_contract import (
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_OUTPUT = REPO_ROOT / "datasets" / "raw" / "p6-synthetic-v4"
+DEFAULT_OUTPUT = REPO_ROOT / "datasets" / "raw" / "p6-synthetic-v9"
 DEFAULT_MANIFEST = (
-    REPO_ROOT / "ml" / "data_generation" / "manifests" / "p6-synthetic-v4.manifest.json"
+    REPO_ROOT / "ml" / "data_generation" / "manifests" / "p6-synthetic-v9.manifest.json"
 )
-DATASET_VERSION = "p6-synthetic-v4"
+DATASET_VERSION = "p6-synthetic-v9"
 SCHEMA_VERSION = "1.0"
 GRAMMAR_VERSION = "1.0"
 VOCABULARY_VERSION = "d11-r1-1.0"
-GENERATOR_VERSION = "4.0.0"
+GENERATOR_VERSION = "9.0.0"
 DEFAULT_SEED = 20261219
-MAX_TEMPLATES_PER_CASE = 8
+MAX_TEMPLATES_PER_CASE = 16
 
 MATERIALS = ("cotton", "linen", "wool", "silk", "bamboo", "hemp")
 PALETTE = ("blue", "white", "red", "grey", "navy", "cream", "green", "gold", "brown")
@@ -103,6 +103,12 @@ def _repeat_phrase(repeat: tuple[int, int], variant: int) -> str:
         f"a {warp} by {weft} repeat",
         f"repeat {warp} x {weft}",
         f"a {warp}-by-{weft} repeat",
+        f"{warp}x{weft} repeat",
+        f"{warp} by {weft} repeat",
+        f"a repeat of {warp} by {weft}",
+        f"with repeat {warp} by {weft}",
+        f"repeat {warp}x{weft}",
+        f"with a {warp}x{weft} repeat",
     )
     return forms[variant % len(forms)]
 
@@ -290,6 +296,9 @@ def _extras_blocks(
                 f"max {amount} shafts",
                 f"maximum shafts {amount}",
                 f"{amount} shafts maximum",
+                f"max shaft limit {amount}",
+                f"shaft limit {amount}",
+                f"maximum shaft limit {amount}",
             )
             parts.append(forms[variant % len(forms)])
         if "max_treadles" in constraints and not handled_pair:
@@ -299,6 +308,9 @@ def _extras_blocks(
                 f"max {amount} treadles",
                 f"maximum treadles {amount}",
                 f"{amount} treadles maximum",
+                f"max treadle limit {amount}",
+                f"treadle limit {amount}",
+                f"maximum treadle limit {amount}",
             )
             parts.append(forms[variant % len(forms)])
         if parts:
@@ -324,6 +336,7 @@ def _append_extras(core: str, extras: list[tuple[str, str]], variant: int) -> st
                 f" Yarn details: {clause}.",
                 f" Yarns: {clause}.",
                 f"; {clause}.",
+                f" with {clause}.",
             )
         else:
             templates = (
@@ -333,6 +346,7 @@ def _append_extras(core: str, extras: list[tuple[str, str]], variant: int) -> st
                 f" Also require {clause}.",
                 f" {clause[:1].upper()}{clause[1:]}.",
                 f" With {clause}.",
+                f" with {clause}.",
             )
         text += templates[(variant + index) % len(templates)]
     return text
@@ -349,8 +363,11 @@ def _positive_case_prompts(
     constraints: dict[str, object] | None,
 ) -> tuple[str, ...]:
     prompts: list[str] = []
-    variant_phrase = _variant_phrase(family, variant, len(case_id))
     for index in range(MAX_TEMPLATES_PER_CASE):
+        if family == "twill" and variant == "2/2" and index % 3 != 0:
+            variant_phrase = "two-up two-down"
+        else:
+            variant_phrase = variant
         extras = _extras_blocks(yarns, constraints, index)
         repeat_clause = (
             _repeat_phrase(repeat, index) if repeat is not None else None
@@ -379,21 +396,30 @@ def _positive_case_prompts(
                     if index % 2 == 0
                     else f"with a step of {params['step']}"
                 )
+            elif index % 4 == 2:
+                param_parts.append("step 1")
         elif family == "satin":
-            face = str(params.get("face", "warp"))
+            face = params.get("face")
             move = params.get("move")
-            if face == "weft":
-                param_parts.append(("sateen", "weft-faced", "weft face", "weft face")[index % 4])
-            else:
-                param_parts.append(("warp-faced", "warp face", "warp satin", "warp-faced")[index % 4])
+            if face is not None:
+                if str(face) == "weft":
+                    param_parts.append(("sateen", "weft-faced", "weft face", "weft face")[index % 4])
+                else:
+                    param_parts.append(("warp-faced", "warp face", "warp satin", "warp-faced")[index % 4])
             if move is not None and index % 2 == 0:
                 param_parts.append(f"move {move}")
         elif family in ("diamond", "herringbone") and "block" in params and index % 2 == 0:
             param_parts.append(f"block {params['block']}")
         param_text = (", " + ", ".join(param_parts)) if param_parts else ""
 
-        repeat_suffix = f", {repeat_clause}" if repeat_clause else ""
-        repeat_short = f", {repeat_core}" if repeat_core else ""
+        if repeat_clause:
+            repeat_suffix = f" with {repeat_clause}" if index % 4 == 1 else f", {repeat_clause}"
+        else:
+            repeat_suffix = ""
+        if repeat_core:
+            repeat_short = f" {repeat_core}" if index % 3 in (1, 2) else f", {repeat_core}"
+        else:
+            repeat_short = ""
         dims_suffix = f", {dims_clause}" if dims_clause else ""
         if family == "plain":
             bases = (
@@ -405,6 +431,10 @@ def _positive_case_prompts(
                 f"Make a plain weave fabric{repeat_suffix}{dims_suffix}.",
                 f"Can you do a plain weave?{repeat_suffix}{dims_suffix}",
                 f"A plain-weave cloth{repeat_suffix}{dims_suffix}.",
+                f"I'd like plain weave{repeat_suffix}{dims_suffix}.",
+                f"Give me a plain weave, {repeat_clause or 'standard repeat'}{dims_suffix}.",
+                f"Use plain weave{repeat_suffix}{dims_suffix}.",
+                f"Create a simple plain weave{repeat_suffix}{dims_suffix}.",
             )
         elif family == "basket":
             bases = (
@@ -413,46 +443,103 @@ def _positive_case_prompts(
                 f"Basket weave 2/2 with {repeat_clause or 'the standard repeat'}{dims_suffix}.",
                 f"Use a 2/2 basket weave, return {repeat_core or 'the repeat'}{dims_suffix}.",
                 f"Basket weave please{repeat_suffix}{dims_suffix}.",
-                f"A basket weave (2/2){repeat_suffix}{dims_suffix}.",
+                f"A basket weave{repeat_suffix}{dims_suffix}.",
                 f"Design a two-by-two basket weave{repeat_suffix}{dims_suffix}.",
                 f"Please make a 2/2 basket fabric{repeat_suffix}{dims_suffix}.",
+                f"Basket weave{repeat_short}{dims_suffix}.",
+                f"Give me a 2/2 basket weave{repeat_suffix}{dims_suffix}.",
+                f"Create a basket weave with 2/2 blocks{repeat_suffix}{dims_suffix}.",
+                f"Can you weave a 2/2 basket? {repeat_clause or ''}{dims_suffix}".strip() + ".",
             )
         elif family == "twill":
             ratio_text = f"{variant_phrase} twill"
+            dir_prefix = ""
+            if "direction" in params:
+                dir_prefix = _direction_phrase(str(params["direction"]), index) + " "
             bases = (
                 f"A {ratio_text}{param_text}{repeat_suffix}{dims_suffix}.",
                 f"Use a {ratio_text}{param_text}{repeat_suffix}{dims_suffix}.",
-                f"{variant_phrase.capitalize()} twill{repeat_suffix}{param_text}{dims_suffix}.",
+                f"{variant_phrase.capitalize()} twill{repeat_short}{param_text}{dims_suffix}.",
                 f"Give me a {ratio_text}{param_text}{repeat_suffix}{dims_suffix}.",
                 f"Please make {ratio_text}{param_text}{repeat_suffix}{dims_suffix}.",
                 f"Standard {ratio_text}{param_text}{repeat_suffix}{dims_suffix}.",
                 f"Can you weave a {ratio_text}?{repeat_suffix}{param_text}{dims_suffix}",
                 f"A {ratio_text} fabric{param_text}{repeat_suffix}{dims_suffix}.",
+                f"{dir_prefix.capitalize()}{ratio_text}{repeat_suffix}{dims_suffix}.",
+                f"Weave {ratio_text}{param_text}{repeat_suffix}{dims_suffix}.",
+                f"I'd like a {ratio_text}{param_text}{repeat_suffix}{dims_suffix}.",
+                f"Create a {ratio_text}{param_text}{repeat_suffix}{dims_suffix}.",
             )
         elif family == "satin":
             ratio_text = f"{variant} satin"
-            bases = (
-                f"A {ratio_text}{param_text}{repeat_suffix}{dims_suffix}.",
-                f"Use {variant} {('warp-faced' if str(params.get('face', 'warp')) == 'warp' else 'weft-faced')} satin{param_text}{repeat_suffix}{dims_suffix}.",
-                f"{variant.capitalize()} satin{param_text}{repeat_suffix}{dims_suffix}.",
-                f"Design a {ratio_text} weave{param_text}{repeat_suffix}{dims_suffix}.",
-                f"Can you weave an {variant} satin?{param_text}{repeat_suffix}{dims_suffix}",
-                f"Standard {ratio_text}{param_text}{repeat_suffix}{dims_suffix}.",
-                f"A {ratio_text} fabric{param_text}{repeat_suffix}{dims_suffix}.",
-                f"Please create a {ratio_text}{param_text}{repeat_suffix}{dims_suffix}.",
-            )
+            face = params.get("face")
+            move_value = 2 if variant == "5-end" else 3
+            if face is None:
+                bases = (
+                    f"A {ratio_text}{repeat_suffix}{dims_suffix}.",
+                    f"A {ratio_text}, move {move_value}{repeat_suffix}{dims_suffix}.",
+                    f"Use {ratio_text}, move {move_value}{repeat_suffix}{dims_suffix}.",
+                    f"Standard {ratio_text}{repeat_suffix}{dims_suffix}.",
+                    f"{variant.capitalize()} satin{repeat_short}{dims_suffix}.",
+                    f"{ratio_text.capitalize()}, move {move_value}{repeat_suffix}{dims_suffix}.",
+                    f"Can you weave an {variant} satin?{repeat_suffix}{dims_suffix}",
+                    f"Give me a {ratio_text}{repeat_suffix}{dims_suffix}.",
+                    f"I'd like a {ratio_text}{repeat_suffix}{dims_suffix}.",
+                    f"{variant} satin, move {move_value}{repeat_suffix}{dims_suffix}.",
+                    f"Create a {ratio_text}{repeat_suffix}{dims_suffix}.",
+                    f"Design a {ratio_text} weave{repeat_suffix}{dims_suffix}.",
+                    f"Weave {ratio_text}{repeat_suffix}{dims_suffix}.",
+                    f"Please make a {ratio_text}{repeat_suffix}{dims_suffix}.",
+                    f"{ratio_text.capitalize()} weave{repeat_short}{dims_suffix}.",
+                    f"A simple {ratio_text}{repeat_short}{dims_suffix}.",
+                )
+            else:
+                if str(face) == "weft":
+                    face_long = "weft-faced"
+                    face_word = "weft satin" if index % 2 == 0 else "sateen"
+                else:
+                    face_long = "warp-faced"
+                    face_word = "warp satin"
+                move_value = 2 if variant == "5-end" else 3
+                bases = (
+                    f"A {ratio_text}{face_long}, move {move_value}{repeat_suffix}{dims_suffix}.",
+                    f"Use {variant} {face_word}, move {move_value}{repeat_suffix}{dims_suffix}.",
+                    f"Standard {ratio_text}{face_long}, move {move_value}{repeat_suffix}{dims_suffix}.",
+                    f"{variant.capitalize()} {face_long} satin, move {move_value}{repeat_suffix}{dims_suffix}.",
+                    f"A {variant} {face_word}, move {move_value}{repeat_suffix}{dims_suffix}.",
+                    f"{variant} satin, {face_long}, move {move_value}{repeat_suffix}{dims_suffix}.",
+                    f"Can you weave an {variant} satin? {face_long}, move {move_value}{repeat_suffix}{dims_suffix}",
+                    f"Give me {variant} {face_word}, move {move_value}{repeat_suffix}{dims_suffix}.",
+                    f"I'd like {variant} {face_word}, move {move_value}{repeat_suffix}{dims_suffix}.",
+                    f"{face_word.capitalize()} {variant}, move {move_value}{repeat_suffix}{dims_suffix}.",
+                    f"Create {variant} {face_long} satin, move {move_value}{repeat_suffix}{dims_suffix}.",
+                    f"Design {variant} {face_word}, move {move_value}{repeat_suffix}{dims_suffix}.",
+                    f"Weave {variant} {face_word}, move {move_value}{repeat_suffix}{dims_suffix}.",
+                    f"Please make {variant} {face_long} satin, move {move_value}{repeat_suffix}{dims_suffix}.",
+                    f"{variant.capitalize()} satin {face_long}, move {move_value}{repeat_suffix}{dims_suffix}.",
+                    f"A {variant} {face_long} satin weave, move {move_value}{repeat_suffix}{dims_suffix}.",
+                )
         else:
             bases = (
-                f"{family.capitalize()} weave based on {variant_phrase} twill{repeat_suffix}{param_text}{dims_suffix}.",
-                f"{variant_phrase.capitalize()} {family}{repeat_suffix}{param_text}{dims_suffix}.",
+                f"{family.capitalize()} based on {variant_phrase} twill{repeat_short}{param_text}{dims_suffix}.",
+                f"{variant_phrase.capitalize()} {family}{repeat_short}{param_text}{dims_suffix}.",
                 f"Standard {variant_phrase} {family} weave{repeat_suffix}{param_text}{dims_suffix}.",
                 f"A {variant_phrase} {family} weave{repeat_suffix}{param_text}{dims_suffix}.",
                 f"{family.capitalize()} from {variant_phrase} twill{repeat_suffix}{param_text}{dims_suffix}.",
                 f"A {family} weave with a {variant_phrase} twill base{repeat_suffix}{param_text}{dims_suffix}.",
                 f"{family.capitalize()}, {variant_phrase} base{repeat_suffix}{param_text}{dims_suffix}.",
                 f"Design a {variant_phrase} {family}{repeat_suffix}{param_text}{dims_suffix}.",
+                f"Give me a {variant_phrase} {family}{repeat_suffix}{param_text}{dims_suffix}.",
+                f"Use {variant_phrase} twill for a {family}{repeat_suffix}{param_text}{dims_suffix}.",
+                f"Create {family} using {variant_phrase} twill{repeat_suffix}{param_text}{dims_suffix}.",
+                f"{family.capitalize()} based on {variant_phrase} twill{repeat_short}{param_text}{dims_suffix}.",
             )
         core = bases[index % len(bases)]
+        if repeat is None and index % 4 == 3:
+            if core.endswith("."):
+                core = core[:-1] + " with default repeat."
+            else:
+                core = core + " with default repeat."
         prompt = _append_extras(core, extras, index)
         if prompt not in prompts:
             prompts.append(prompt)
@@ -549,6 +636,17 @@ def build_positive_cases() -> list[Case]:
             },
             {"max_float_warp": 3, "max_float_weft": 3, "symmetry": "vertical"},
         ),
+        ({"weft": _yarn("weft", material="wool")}, None),
+        ({"weft": _yarn("weft", material="cotton")}, None),
+        ({"weft": _yarn("weft", colours=("white",))}, None),
+        (
+            {
+                "warp": _yarn("warp", colours=("blue",)),
+                "weft": _yarn("weft", colours=("white",)),
+            },
+            None,
+        ),
+        ({"warp": _yarn("warp", material="cotton")}, {"max_shafts": 8}),
     ]
 
     structured: list[tuple[str, str, tuple[int, int] | None, dict[str, object]]] = []
@@ -581,6 +679,8 @@ def build_positive_cases() -> list[Case]:
             )
             structured.append(("satin", variant, None, {"face": face}))
         structured.append(("satin", variant, None, {}))
+        structured.append(("satin", variant, (period, period), {}))
+        structured.append(("satin", variant, None, {"move": 2 if period == 5 else 3}))
 
     derived_specs = (
         ("diamond", "2/2", (8, 8), {}),
@@ -621,11 +721,12 @@ def build_positive_cases() -> list[Case]:
 
     base_index = 0
     for family, variant, repeat, params in structured:
-        chosen: list[tuple[int, dict[str, dict[str, object]] | None, dict[str, object] | None]] = []
-        cursor = base_index * 4
+        chosen: list[tuple[int, dict[str, dict[str, object]] | None, dict[str, object] | None]] = [(0, None, None)]
+        cursor = base_index * 2 + 1
         scanned = 0
-        while len(chosen) < 4 and scanned < len(extras_options) * 3:
-            extra_index = (cursor + scanned) % len(extras_options)
+        extra_options_count = len(extras_options)
+        while len(chosen) < 2 and scanned < extra_options_count * 3:
+            extra_index = (cursor + scanned) % extra_options_count
             yarns, constraints = extras_options[extra_index]
             scanned += 3
             if not _compatible(yarns, constraints, repeat):
@@ -957,11 +1058,16 @@ def build_negative_cases() -> list[Case]:
         ),
     }
     for term, prompts in unsupported_structures.items():
+        extra_prompts = (
+            *tuple(prompts),
+            f"{term.capitalize()} weave, please.",
+            f"I want a {term} weave.",
+        )
         add(
             "unsupported",
             f"unsupported-structure-{term}",
             _candidate_ok(structure=term),
-            prompts,
+            extra_prompts,
             "unsupported-structure-v1",
         )
 
@@ -999,6 +1105,10 @@ def build_negative_cases() -> list[Case]:
             "Design a 3/3 basket weave.",
             "Basket weave with 3/3 blocks.",
             "Can you weave a 3/3 basket fabric?",
+            "3/3 basket weave.",
+            "3/3 basket weave, please.",
+            "Basket 3/3 weave.",
+            "A 3/3 basket.",
         ),
         "unsupported-variant-v2",
     )
@@ -1112,6 +1222,26 @@ def build_negative_cases() -> list[Case]:
             "Some fabric for napkins.",
             "A runner for the table.",
         ),
+        "missing-structure-e": (
+            "A cream scarf.",
+            "A blue scarf.",
+            "A red scarf.",
+            "A wool scarf.",
+            "A cotton scarf.",
+            "A knitted-looking scarf.",
+            "A soft scarf for winter.",
+            "A light scarf for spring.",
+        ),
+        "missing-structure-f": (
+            "A fabric for a dress.",
+            "A cloth for a shirt.",
+            "A piece of cloth for a coat.",
+            "A towel.",
+            "A blanket.",
+            "A table runner.",
+            "A cushion cover.",
+            "Some napkins.",
+        ),
     }
     for intent, prompts in ambiguous_prompt_groups.items():
         add(
@@ -1164,6 +1294,8 @@ def build_negative_cases() -> list[Case]:
                 f"{label} twill, warp_over {bad_wo}, weft_over {bad_fo}.",
                 f"Design a {label} twill using {bad_wo} warp-over and {bad_fo} weft-over.",
                 f"Can you weave a {label} twill with warp_over {bad_wo} and weft_over {bad_fo}?",
+                f"{label} twill, 4x4, but warp over {bad_wo} and weft over {bad_fo}.",
+                f"A {label} twill, {bad_wo} warp floats and {bad_fo} weft floats.",
             ),
             "conflict-twill-extra-v1",
         )
@@ -1292,6 +1424,8 @@ def build_negative_cases() -> list[Case]:
                 f"Design a {variant} {family} weave.",
                 f"{variant} {family} fabric.",
                 f"Can you weave a {variant} {family}?",
+                f"{variant} {family} weave.",
+                f"{variant} {family} weave, please.",
             ),
             "unsupported-variant-extra-v1",
         )
@@ -1348,38 +1482,51 @@ def _validate_expected(spec: DesignSpec) -> None:
 
 
 def select_training_stream(records: list[dict[str, object]]) -> list[dict[str, object]]:
-    """Deterministic compact training stream covering every train group.
-
-    Positive-family groups contribute 2 prompts and negative groups
-    (ambiguous/conflict/unsupported) contribute 3. Template indices are chosen
-    deterministically per group hash so all prompt styles are spread across
-    groups instead of repeating one fixed template.
-    """
-    grouped: dict[str, list[dict[str, object]]] = defaultdict(list)
-    for record in records:
-        if record["split"] == "train":
-            grouped[str(record["group_id"])].append(record)
+    """Deterministic balanced compact training stream under the local budget."""
+    quotas = {
+        "plain": 100,
+        "basket": 80,
+        "twill": 220,
+        "satin": 180,
+        "diamond": 90,
+        "herringbone": 100,
+        "ambiguous": 70,
+        "conflict": 70,
+        "unsupported": 150,
+    }
+    train_rows = [r for r in records if r["split"] == "train"]
+    by_category: dict[str, list[dict[str, object]]] = defaultdict(list)
+    for row in train_rows:
+        by_category[str(row["category"])].append(row)
     selected: list[dict[str, object]] = []
-    for group_id in sorted(grouped):
-        rows = grouped[group_id]
-        negative = str(rows[0]["category"]) in {"ambiguous", "conflict", "unsupported"}
-        desired = 3 if negative else 2
+    for category, quota in quotas.items():
+        rows = sorted(
+            by_category.get(category, []),
+            key=lambda row: str(row["record_id"]),
+        )
+        if not rows:
+            continue
         by_index: dict[int, list[dict[str, object]]] = defaultdict(list)
-        for row in sorted(rows, key=lambda item: str(item["record_id"])):
+        for row in rows:
             by_index[int(row.get("template_index", 0))].append(row)
-        rng = random.Random(int(_sha({"stream_group": group_id})[:8], 16))
-        available_indices = sorted(by_index)
-        rng.shuffle(available_indices)
+        rng = random.Random(int(_sha({"quota_category": category})[:8], 16))
+        for items in by_index.values():
+            rng.shuffle(items)
+        indices = sorted(by_index)
+        rng.shuffle(indices)
         chosen: list[dict[str, object]] = []
-        for index in available_indices:
-            if len(chosen) >= desired:
+        round_no = 0
+        while len(chosen) < quota:
+            added = False
+            for index in indices:
+                if len(chosen) >= quota:
+                    break
+                if round_no < len(by_index[index]):
+                    chosen.append(by_index[index][round_no])
+                    added = True
+            if not added:
                 break
-            candidates = by_index[index]
-            chosen.append(candidates[rng.randrange(len(candidates))])
-        if len(chosen) < desired:
-            remaining = [row for row in rows if row not in chosen]
-            rng.shuffle(remaining)
-            chosen.extend(remaining[: desired - len(chosen)])
+            round_no += 1
         selected.extend(chosen)
     selected.sort(key=lambda row: str(row["record_id"]))
     return selected
@@ -1566,8 +1713,7 @@ def generate(seed: int = DEFAULT_SEED) -> tuple[list[dict[str, object]], dict[st
         "training_stream": {
             "records": len(stream_records),
             "hash": stream_hash,
-            "positive_per_group": 2,
-            "negative_per_group": 3,
+            "balanced_category_quotas": True,
             "note": "Deterministic compact training stream covering every train group under the local compute budget.",
         },
         "coverage": coverage,

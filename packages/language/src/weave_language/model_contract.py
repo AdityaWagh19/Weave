@@ -1,4 +1,3 @@
-# ruff: noqa: E501
 """Shared prompt/target contract for the P6 DesignSpec extraction model.
 
 This module is dependency-free and lives in the deterministic language package so
@@ -23,73 +22,33 @@ from weave_language.design_spec import (
     normalize_design_spec,
 )
 
-MODEL_PROMPT_TEMPLATE_VERSION = "p6-designspec-extract-1.4"
+MODEL_PROMPT_TEMPLATE_VERSION = "p6-designspec-extract-1.5"
 MODEL_TARGET_SCHEMA_VERSION = "1.0"
 
-SYSTEM_PROMPT = """Extract WEAVE DesignSpec JSON only. status: ok|clarify|unsupported.
-Use only stated values. Missing/conflicting => clarify with clarifications[{question,field,reason,candidates}]. Unsupported structure/variant/feature => unsupported with unsupported[{item,reason,supported}].
-Keys: status,structure,variant,repeat,dimensions,parameters,yarn_systems,constraints,clarifications,unsupported."""
-
-_FEW_SHOT: tuple[tuple[str, dict[str, object]], ...] = (
-    (
-        "A 2/2 twill, 4 by 4.",
-        {
-            "schema_version": "1.0",
-            "status": "ok",
-            "structure": "twill",
-            "variant": "2/2",
-            "repeat": {"warp": 4, "weft": 4},
-            "parameters": {
-                "direction": "right",
-                "step": 1,
-                "warp_over": 2,
-                "weft_over": 2,
-            },
-        },
-    ),
-    (
-        "Make me something nice.",
-        {
-            "schema_version": "1.0",
-            "status": "clarify",
-            "clarifications": [
-                {
-                    "question": "Which structure would you like to weave?",
-                    "field": "structure",
-                    "reason": "No supported structure was identified.",
-                    "candidates": [
-                        "plain",
-                        "basket",
-                        "twill",
-                        "satin",
-                        "diamond",
-                        "herringbone",
-                    ],
-                }
-            ],
-        },
-    ),
+SYSTEM_PROMPT = (
+    "Extract WEAVE DesignSpec JSON candidate. Output one compact JSON object only."
 )
+
+
+def build_model_prompt(prompt: str, *, previous_error: str | None = None) -> str:
+    """Build the raw text prompt shared by training, evaluation and inference."""
+    text = SYSTEM_PROMPT + "\nRequest: " + prompt.strip() + "\nJSON:"
+    if previous_error:
+        text += "\nPrevious output failed validation: " + previous_error
+        text += "\nCorrected JSON:"
+    return text
 
 
 def build_model_messages(
     prompt: str, *, include_examples: bool = False
 ) -> list[dict[str, str]]:
-    """Return chat messages for the shared extraction prompt template."""
-    messages: list[dict[str, str]] = [{"role": "system", "content": SYSTEM_PROMPT}]
-    if include_examples:
-        for example_prompt, example_output in _FEW_SHOT:
-            messages.append({"role": "user", "content": example_prompt})
-            messages.append(
-                {
-                    "role": "assistant",
-                    "content": json.dumps(
-                        example_output, ensure_ascii=True, separators=(",", ":")
-                    ),
-                }
-            )
-    messages.append({"role": "user", "content": prompt})
-    return messages
+    """Return the message wrapper used by diagnostic tooling.
+
+    Training and local inference use :func:`build_model_prompt` directly; this
+    helper keeps the same user prompt in message form for tests/tooling.
+    """
+    del include_examples
+    return [{"role": "user", "content": build_model_prompt(prompt)}]
 
 
 def extract_json_object(text: object) -> Any | None:
@@ -322,6 +281,7 @@ __all__ = [
     "MODEL_TARGET_SCHEMA_VERSION",
     "SYSTEM_PROMPT",
     "build_model_messages",
+    "build_model_prompt",
     "candidate_roundtrip_matches",
     "compact_spec_document",
     "extract_json_object",

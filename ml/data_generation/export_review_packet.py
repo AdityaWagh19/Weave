@@ -22,7 +22,7 @@ from pathlib import Path
 from weave_domain.canonical import canonical_json, sha256_hex
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_INPUT = REPO_ROOT / "datasets" / "raw" / "p6-synthetic-v4" / "train.jsonl"
+DEFAULT_INPUT = REPO_ROOT / "datasets" / "raw" / "p6-synthetic-v9" / "train.jsonl"
 DEFAULT_OUTPUT = (
     REPO_ROOT / "datasets" / "raw" / "p6-review-packet-v1" / "review-worksheet.jsonl"
 )

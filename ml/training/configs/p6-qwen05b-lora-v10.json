@@ -1,0 +1,48 @@
+{
+  "run_id": "p6-qwen05b-lora-v10",
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "model_revision": "main",
+  "license": "Apache-2.0",
+  "local_files_only": true,
+  "train_data": "datasets/raw/p6-synthetic-v9/phase-v10-train.jsonl",
+  "validation_data": "datasets/raw/p6-synthetic-v9/validation.jsonl",
+  "dataset_manifest": "ml/data_generation/manifests/p6-synthetic-v9.manifest.json",
+  "output_dir": "ml/out/p6-qwen05b-lora-v10",
+  "seed": 20261220,
+  "dtype": "float16",
+  "quantization": null,
+  "full_finetune": false,
+  "train_from_scratch": false,
+  "lora": {
+    "r": 16,
+    "alpha": 32,
+    "dropout": 0.05,
+    "target_modules": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj",
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ]
+  },
+  "gradient_checkpointing": false,
+  "max_steps": 309,
+  "grad_accum": 4,
+  "seq_len": 256,
+  "lr": 5e-05,
+  "weight_decay": 0.01,
+  "warmup_steps": 8,
+  "save_steps": [
+    40,
+    80,
+    120,
+    160,
+    200,
+    240,
+    280
+  ],
+  "negative_repeat": 1,
+  "resume_adapter": "ml/out/p6-qwen05b-lora-v9"
+}

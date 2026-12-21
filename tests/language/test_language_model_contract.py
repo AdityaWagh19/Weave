@@ -17,6 +17,7 @@ from weave_language.model_contract import (
     MODEL_PROMPT_TEMPLATE_VERSION,
     SYSTEM_PROMPT,
     build_model_messages,
+    build_model_prompt,
     candidate_roundtrip_matches,
     extract_json_object,
     flatten_slots,
@@ -89,11 +90,15 @@ def test_model_target_passes_gateway_validation_and_compiles() -> None:
 
 
 def test_prompt_template_and_json_extraction() -> None:
+    prompt = build_model_prompt("A plain weave.")
+    assert prompt.startswith(SYSTEM_PROMPT)
+    assert "A plain weave." in prompt and prompt.endswith("JSON:")
+    assert "Previous output failed validation" in build_model_prompt(
+        "A plain weave.", previous_error="bad schema"
+    )
     messages = build_model_messages("A plain weave.")
-    assert messages[0] == {"role": "system", "content": SYSTEM_PROMPT}
-    assert messages[-1] == {"role": "user", "content": "A plain weave."}
+    assert messages == [{"role": "user", "content": prompt}]
     assert MODEL_PROMPT_TEMPLATE_VERSION.startswith("p6-designspec-extract-")
-    assert build_model_messages("x", include_examples=True)[1]["role"] == "user"
     assert extract_json_object('{"status":"ok"}') == {"status": "ok"}
     assert extract_json_object('prefix ```json\n{"status":"ok"}\n``` suffix') == {
         "status": "ok"

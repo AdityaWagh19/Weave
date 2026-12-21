@@ -1,22 +1,23 @@
-# P6 ? Natural-language instruction layer evidence
+# P6 — Natural-language instruction layer evidence
 
-Status: **In progress ? implementation complete locally; A1 human-authored
-held-out gate pending.** The deterministic language layer (T6.1, T6.2, T6.6,
-T6.7), dataset pipeline (T6.3), local-only model adaptation (T6.4/T6.5),
-frozen evaluation harness (T6.8) and language-layer safety/privacy controls
-(T6.9) are implemented and locally tested. Human-reviewed seeds (300?600) and
-human-authored held-out prompts (150?300) are not present and cannot be
-fabricated; the P0/P6 diagnostic sets are explicitly non-human evidence. See
+Status: **In progress — implementation complete locally; diagnostic D-09 gates
+pass on the assistant-authored diagnostic set; A1 human-authored held-out gate
+pending.** The deterministic language layer (T6.1, T6.2, T6.6, T6.7), dataset
+pipeline (T6.3), local-only model adaptation (T6.4/T6.5), frozen evaluation
+harness (T6.8) and language-layer safety/privacy controls (T6.9) are implemented
+and locally tested. Human-reviewed seeds (300–600) and human-authored held-out
+prompts (150–300) are not present and cannot be fabricated; the P0/P6
+diagnostic sets are explicitly non-human evidence. See
 [`p6-dataset-and-evaluation.md`](p6-dataset-and-evaluation.md),
 [`p6-model-card.md`](p6-model-card.md) and
 [`p6-operations-privacy.md`](p6-operations-privacy.md). This page records the
 DesignSpec contract, deterministic DSL emitter, baseline extractor, contained
 gateway and current limitations. The normative language/IR contract is
 [`language-and-ir.md`](language-and-ir.md); runtime flows are in
-[`workflows.md`](workflows.md) ?2; implementation lives in
+[`workflows.md`](workflows.md) §2; implementation lives in
 `packages/language/src/weave_language`.
 
-Last updated: 2026-12-19.
+Last updated: 2026-12-20.
 
 ## 1. Scope and NL instruction rules
 
@@ -45,7 +46,7 @@ authority for textile correctness or a bypass around the compiler/validator.
 - Training is local-only (D-17): no cloud/remote runs, no full fine-tune, no
   from-scratch training, no 7B model, and thresholds are never lowered.
 
-## 2. Implemented (T6.1?T6.9)
+## 2. Implemented (T6.1–T6.9)
 
 | Task | Deliverable | Location |
 |---|---|---|
@@ -53,8 +54,8 @@ authority for textile correctness or a bypass around the compiler/validator.
 | T6.2 | Deterministic bounded-vocabulary rule baseline and canonical `DesignSpec -> WEAVE DSL` emitter using frozen grammar/registry values; all emitted DSL compiles through the existing compiler; unsupported/ambiguous prompts returned as structured clarification/unsupported results | `baseline.py`, `emitter.py`, `tests/language/test_language_emitter.py` |
 | T6.6 | `DesignSpecAdapter` protocol + `AdapterInfo`; contained timeout-safe `LanguageGateway`; bounded schema/DSL repair; deterministic vs optional model-authored DSL origin; `ModelRunProvenance` (`mr_` ID, model/adapter/prompt-template/decoding config, input/output hashes, latency, attempt); test `FakeAdapter`; no tools/authority | `adapter.py`, `tests/language/test_language_gateway.py` |
 | T6.7 | DesignSpec -> deterministic DSL or gated model DSL -> parser/semantic/IR compile path; structured error/clarification/unsupported results; user-approved assumption recording in provenance before compile; fake adapter end-to-end tests and full P1–P5 vertical slice from NL prompt | `adapter.py`, `tests/language/test_language_integration.py` |
-| T6.3 | Versioned grouped synthetic dataset generator (`p6-synthetic-v4`: 3,479 records / 454 groups; 863-record compact stream), record/provenance/leakage validator, human-authored/reviewed import contract, review worksheet and independent diagnostic set (non-human) | `ml/data_generation/`, `ml/data_generation/manifests/`, [`p6-dataset-and-evaluation.md`](p6-dataset-and-evaluation.md) |
-| T6.4/T6.5 | Local-only Qwen2.5-0.5B-Instruct LoRA adapter training (FP16 base, FP32 LoRA r16, 230 steps, peak memory/time recorded; 1.5B QLoRA fallback rationale from P0) and model card; diagnostic evaluation FAILED D-09, see model card | `ml/training/`, [`p6-model-card.md`](p6-model-card.md) |
+| T6.3 | Versioned grouped synthetic dataset generator (`p6-synthetic-v9`: 3,647 records / 265 groups; 1,060-record compact stream), record/provenance/leakage validator, human-authored/reviewed import contract, review worksheet, curriculum/selection builders and independent diagnostic set (non-human) | `ml/data_generation/`, `ml/data_generation/manifests/`, [`p6-dataset-and-evaluation.md`](p6-dataset-and-evaluation.md) |
+| T6.4/T6.5 | Local-only Qwen2.5-0.5B-Instruct LoRA adapter training (FP16 base, FP32 LoRA r16; final v10 run 309 steps from v9, peak memory/time recorded; 1.5B/SmolLM2 smoke crashes on 4 GB VRAM/8 GB RAM documented) and model card; diagnostic D-09 gates pass on the independent assistant-authored set | `ml/training/`, [`p6-model-card.md`](p6-model-card.md) |
 | T6.6 (local) | `ml/inference/local_hf_adapter.py` contained local HF/PEFT adapter implementing the same contract, lazy ML imports, greedy decoding, local-only model cache, optional model-DSL flag disabled by default | `ml/inference/local_hf_adapter.py`, `tests/language/test_language_local_adapter.py` |
 | T6.8 | Frozen evaluation harness with D-09 threshold checks, by-category metrics/error mismatch analysis, provenance eligibility (`acceptance_eligible_human_heldout`) and committed baseline/model reports | `ml/evaluation/evaluate.py`, `ml/evaluation/results/`, [`p6-dataset-and-evaluation.md`](p6-dataset-and-evaluation.md) |
 | T6.9 | Input/timeout/concurrency/rate-limit bounds, bounded provider retries/backoff, prompt-injection/malformed-output containment tests, no raw prompt logging/hashes only, secret-safe error messages, degraded baseline/manual path; API middleware remains P8 | `adapter.py`, `ml/inference/local_hf_adapter.py`, [`p6-operations-privacy.md`](p6-operations-privacy.md), `tests/language/test_language_safety.py` |
@@ -150,7 +151,7 @@ supported transforms; emitter never performs semantic bypasses.
 
 ## 3. Test evidence
 
-Last full local suite: **765 passed** (all P0?P5 tests unchanged; P6 language/dataset/evaluation/local-adapter/safety tests added); Ruff clean; strict mypy clean
+Last full local suite: **766 passed** (all P0–P5 tests unchanged; P6 language/dataset/evaluation/local-adapter/safety tests added); Ruff clean; strict mypy clean
 across all package source trees; docs validation passes.
 
 - `tests/language/test_language_design_spec.py`: schema properties/immutability,
@@ -185,23 +186,28 @@ across all package source trees; docs validation passes.
 
 ## 4. Outstanding P6 work and honest gate status
 
-- **Human-authored held-out corpus (150?300) and human-reviewed seeds
-
-  Honest current status: P6 is **not complete**; the model quality gate
-  also failed on the diagnostic set (see [`p6-dataset-and-evaluation.md`](p6-dataset-and-evaluation.md)).
-  (300?600):** required by D-17; counts are **0** in this repository. Raw
+- **Human-authored held-out corpus (150–300) and human-reviewed seeds
+  (300–600):** required by D-17; counts are **0** in this repository. Raw
   synthetic and independent diagnostic sets explicitly set `human_authored:
   false`; `ml/data_generation/validate_dataset.py --require-human-authored`
   rejects relabeling. A 300-prompt review worksheet is exported locally by
   `ml/data_generation/export_review_packet.py`; a human reviewer must sign
   decisions, and a human author must author the independent held-out set.
-- **A1 acceptance gate:** diagnostic evaluation on the independent assistant-authored set FAILED D-09 (schema 0.725, exact supported 0.350, E2E compile 0.563, clarification precision 0.222, latency p95 12.181 s; unsupported hallucinations 0/25 and deterministic emitter 100% pass) and is marked `acceptance_eligible_human_heldout = false`. P6 remains **In progress** until local model/data quality improves and the selected adapter is evaluated on human-authored held-out prompts without threshold changes.
-  marked `acceptance_eligible_human_heldout = false` even if diagnostic
-  thresholds pass. P6 remains **In progress** until the selected adapter is
-  evaluated on the human-authored held-out set without threshold changes.
+- **A1 acceptance gate:** the local adapter passes every D-09 quality gate on
+  the assistant-authored independent diagnostic set (`p6-independent-eval-v1`,
+  129 prompts: schema 0.975, exact supported 0.9375, E2E compile 0.950,
+  clarification precision 0.923, latency p95 5.700 s, unsupported
+  hallucinations 0/25, deterministic emitter 100%; see
+  [`p6-dataset-and-evaluation.md`](p6-dataset-and-evaluation.md) and
+  [`p6-model-card.md`](p6-model-card.md)). That report is marked
+  `acceptance_eligible_human_heldout = false` because the set is
+  assistant-authored, not human-authored. P6 remains **In progress** until the
+  selected adapter is evaluated on the human-authored held-out set without
+  threshold changes.
 - **Models not selected as final:** Qwen2.5-1.5B-Instruct / SmolLM2-1.7B remain
-  P0 benchmarked alternatives; 1.5B QLoRA has no 4 GB VRAM margin and the
-  documented fallback selects 0.5B (D-08/D-17).
+  P0 benchmarked alternatives; 1.5B QLoRA has no 4 GB VRAM margin and local
+  1.5B/SmolLM2 smoke loads crashed under the 8 GB RAM limit, so the documented
+  fallback selects 0.5B (D-08/D-17).
 - **Model-authored DSL:** optional and disabled by default (D-07); the
   deterministic emitter is the guaranteed path.
 - **API exposure (P8):** endpoint-level rate-limit middleware, durable
@@ -219,11 +225,18 @@ uv run python scripts/check_docs.py
 
 # local P6 dataset + evaluation (adapter remains gitignored)
 uv run python ml/data_generation/generate_dataset.py
+uv run python ml/data_generation/build_curriculum.py
+uv run python ml/data_generation/build_selection_subset.py
+uv run python ml/data_generation/generate_independent_eval.py
 uv run python ml/data_generation/validate_dataset.py \
-  --dataset datasets/raw/p6-synthetic-v3/train.jsonl \
-  --dataset datasets/raw/p6-synthetic-v3/validation.jsonl \
+  --dataset datasets/raw/p6-synthetic-v9/train.jsonl \
+  --dataset datasets/raw/p6-synthetic-v9/validation.jsonl \
   --require-disjoint-groups
 uv run python ml/evaluation/evaluate.py --adapter baseline \
   --dataset datasets/raw/p6-independent-eval-v1.jsonl \
   --output ml/evaluation/results/baseline-independent-eval-v1.json
 ```
+
+Full training and local-inference commands are in
+[`p6-dataset-and-evaluation.md`](p6-dataset-and-evaluation.md) §5 and
+`ml/README.md`.

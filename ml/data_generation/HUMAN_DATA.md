@@ -75,7 +75,7 @@ human-authored held-out prompts (150?300) must be authored independently.
    ml/.venv/Scripts/python.exe ml/evaluation/evaluate.py \
      --adapter local-hf \
      --model Qwen/Qwen2.5-0.5B-Instruct \
-     --adapter-path ml/out/p6-qwen05b-lora-v1 \
+     --adapter-path ml/out/p6-qwen05b-lora-v10 \
      --dataset datasets/raw/p6-human-v1/heldout_human.jsonl \
      --output ml/evaluation/results/human-heldout.json
    ```

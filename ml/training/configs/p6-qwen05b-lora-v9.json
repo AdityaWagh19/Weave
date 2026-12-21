@@ -1,13 +1,13 @@
 {
-  "run_id": "p6-qwen05b-lora-v4",
+  "run_id": "p6-qwen05b-lora-v9",
   "model": "Qwen/Qwen2.5-0.5B-Instruct",
   "model_revision": "main",
   "license": "Apache-2.0",
   "local_files_only": true,
-  "train_data": "datasets/raw/p6-synthetic-v4/train-stream.jsonl",
-  "validation_data": "datasets/raw/p6-synthetic-v4/validation.jsonl",
-  "dataset_manifest": "ml/data_generation/manifests/p6-synthetic-v4.manifest.json",
-  "output_dir": "ml/out/p6-qwen05b-lora-v4",
+  "train_data": "datasets/raw/p6-synthetic-v9/phase-targeted-train.jsonl",
+  "validation_data": "datasets/raw/p6-synthetic-v9/validation.jsonl",
+  "dataset_manifest": "ml/data_generation/manifests/p6-synthetic-v9.manifest.json",
+  "output_dir": "ml/out/p6-qwen05b-lora-v9",
   "seed": 20261219,
   "dtype": "float16",
   "quantization": null,
@@ -27,16 +27,19 @@
       "down_proj"
     ]
   },
-  "gradient_checkpointing": true,
-  "max_steps": 230,
+  "gradient_checkpointing": false,
+  "max_steps": 189,
   "grad_accum": 4,
-  "seq_len": 512,
-  "lr": 0.0002,
+  "seq_len": 256,
+  "lr": 5e-05,
   "weight_decay": 0.01,
-  "warmup_steps": 10,
+  "warmup_steps": 8,
   "save_steps": [
-    115,
-    230
+    40,
+    80,
+    120,
+    160
   ],
-  "negative_repeat": 1
+  "negative_repeat": 1,
+  "resume_adapter": "ml/out/p6-qwen05b-lora-v8"
 }

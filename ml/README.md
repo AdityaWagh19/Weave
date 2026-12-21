@@ -7,7 +7,7 @@ GPU, no full fine-tune, no training from scratch, no 7B model).
 
 | Path | Purpose |
 |---|---|
-| `ml/data_generation/` | Versioned synthetic/grouped dataset generator, independent diagnostic eval generator, record/provenance validator and human-data import |
+| `ml/data_generation/` | Versioned synthetic/grouped dataset generator, independent diagnostic eval generator, curriculum/selection builders, record/provenance validator and human-data import |
 | `ml/training/` | Reproducible local LoRA/QLoRA trainer and configs |
 | `ml/evaluation/` | Frozen D-09 evaluation harness and committed report summaries |
 | `ml/inference/` | Contained local HF/PEFT adapter behind the `DesignSpecAdapter` contract |
@@ -20,15 +20,31 @@ GPU, no full fine-tune, no training from scratch, no 7B model).
 ```bash
 uv run python ml/data_generation/generate_dataset.py
 uv run python ml/data_generation/validate_dataset.py \
-  --dataset datasets/raw/p6-synthetic-v4/train.jsonl \
-  --dataset datasets/raw/p6-synthetic-v4/validation.jsonl \
+  --dataset datasets/raw/p6-synthetic-v9/train.jsonl \
+  --dataset datasets/raw/p6-synthetic-v9/validation.jsonl \
   --require-disjoint-groups
+uv run python ml/data_generation/build_curriculum.py
+uv run python ml/data_generation/build_selection_subset.py
+uv run python ml/data_generation/generate_independent_eval.py
+
+uv run python ml/evaluation/evaluate.py --adapter baseline \
+  --dataset datasets/raw/p6-synthetic-v9/validation.jsonl \
+  --output ml/evaluation/results/baseline-validation.json
+uv run python ml/evaluation/evaluate.py --adapter baseline \
+  --dataset datasets/raw/p6-independent-eval-v1.jsonl \
+  --output ml/evaluation/results/baseline-independent-eval-v1.json
+
 ml/.venv/Scripts/python.exe ml/training/train_lora.py \
-  --config ml/training/configs/p6-qwen05b-lora-v4.json \
-  --result ml/training/results/p6-qwen05b-lora-v4.json
+  --config ml/training/configs/p6-qwen05b-lora-v10.json \
+  --result ml/training/results/p6-qwen05b-lora-v10.json
 ml/.venv/Scripts/python.exe ml/evaluation/evaluate.py \
   --adapter local-hf --model Qwen/Qwen2.5-0.5B-Instruct \
-  --adapter-path ml/out/p6-qwen05b-lora-v4 \
+  --adapter-path ml/out/p6-qwen05b-lora-v10 \
+  --dataset datasets/raw/p6-synthetic-v9/selection-subset.jsonl \
+  --output ml/evaluation/results/checkpoint-v10-final-selection.json
+ml/.venv/Scripts/python.exe ml/evaluation/evaluate.py \
+  --adapter local-hf --model Qwen/Qwen2.5-0.5B-Instruct \
+  --adapter-path ml/out/p6-qwen05b-lora-v10 \
   --dataset datasets/raw/p6-independent-eval-v1.jsonl \
   --output ml/evaluation/results/model-independent-eval-v1.json
 ```

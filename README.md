@@ -163,8 +163,8 @@ data. Working thresholds and the full data/compute plan are in
 | SRS analysis and requirement extraction | Done |
 | Documentation baseline | Done |
 | Ten phase plans and roadmap | Done |
-| Application implementation | In progress; P0 foundation, P1 compiler/IR, P2 pattern engine, P3 validation engine, P4 draft generation/loom mapping, P5 digital loom simulator implemented; P6 deterministic NL layer, grouped dataset pipeline, contained local HF adapter, local 0.5B LoRA training/evaluation harness, model card and containment controls implemented; diagnostic model gate failed D-09 and human-reviewed seeds/human-authored held-out prompts (D-17) plus A1 acceptance gate remain pending |
-| Local model feasibility spike (P0) | Done; all three candidates and the 0.5B/1.5B smoke tests measured locally; no candidate meets D-09 yet, deterministic emitter remains authoritative ([report](docs/model-spike.md)) |
+| Application implementation | In progress; P0 foundation, P1 compiler/IR, P2 pattern engine, P3 validation engine, P4 draft generation/loom mapping, P5 digital loom simulator implemented; P6 deterministic NL layer, grouped dataset pipeline, contained local HF adapter, local 0.5B LoRA training/evaluation harness, model card and containment controls implemented; diagnostic D-09 gates pass on the assistant-authored independent set, while human-reviewed seeds/human-authored held-out prompts (D-17) and the A1 acceptance gate remain pending |
+| Local model feasibility spike (P0) | Done; all three candidates and the 0.5B/1.5B smoke tests measured locally; no candidate meets D-09 on human-held-out data yet, deterministic emitter remains authoritative ([report](docs/model-spike.md)) |
 | Domain expert review | Not started; required before textile claims are final ([checklist](docs/domain-review-checklist.md)) |
 | Repository/CI scaffold | Done; Python workspace, frontend shell, docs validation and CI |
 

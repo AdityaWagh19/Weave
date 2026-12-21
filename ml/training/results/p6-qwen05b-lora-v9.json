@@ -1,0 +1,278 @@
+{
+  "run_id": "p6-qwen05b-lora-v9",
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "model_revision": "main",
+  "license": "Apache-2.0",
+  "dataset_version": "p6-synthetic-v9",
+  "dataset_hash": "7c3354eff4f2a029d7a5e6f0c70812ab50aefbb8d7b0b851322a8f472631b80d",
+  "dataset_manifest": "ml\\data_generation\\manifests\\p6-synthetic-v9.manifest.json",
+  "train_data": "datasets\\raw\\p6-synthetic-v9\\phase-targeted-train.jsonl",
+  "validation_data": "datasets\\raw\\p6-synthetic-v9\\validation.jsonl",
+  "train_records_available": 754,
+  "train_records_used": 754,
+  "validation_records": 451,
+  "seed": 20261219,
+  "device": "cuda",
+  "gpu": "NVIDIA GeForce GTX 1650",
+  "gpu_vram_gb": 4.295,
+  "host_ram_gb": 8.363,
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.12.1",
+  "torch": "2.4.1+cu121",
+  "transformers": "4.40.2",
+  "peft": "0.10.0",
+  "dtype": "float16",
+  "quantization": null,
+  "adapter_dtype": "float32",
+  "full_finetune": false,
+  "train_from_scratch": false,
+  "cloud_compute": false,
+  "lora": {
+    "r": 16,
+    "alpha": 32,
+    "dropout": 0.05,
+    "target_modules": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj",
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ]
+  },
+  "resume_adapter": "ml/out/p6-qwen05b-lora-v8",
+  "gradient_checkpointing": false,
+  "grad_scaler": true,
+  "max_steps": 189,
+  "grad_accum": 4,
+  "effective_batch_examples": 4,
+  "seq_len": 256,
+  "lr": 5e-05,
+  "weight_decay": 0.01,
+  "warmup_steps": 8,
+  "max_train_examples": null,
+  "negative_repeat": 1,
+  "train_rows_after_balancing": 754,
+  "trainable_parameters": 8798208,
+  "total_parameters": 502830976,
+  "trainable_fraction": 0.017497,
+  "examples_seen": 756,
+  "tokens_seen": 59504,
+  "train_seconds": 698.97,
+  "steps_per_s": 0.2704,
+  "tokens_per_s": 85.13,
+  "peak_vram_gb": 2.186,
+  "reserved_vram_gb": 3.244,
+  "process_rss_gb": 0.185,
+  "non_finite_steps": 0,
+  "non_finite_parameters": 0,
+  "final_loss": 0.0012,
+  "load_seconds": 4.91,
+  "adapter_dir": "ml\\out\\p6-qwen05b-lora-v9",
+  "adapter_bytes": 176214830,
+  "checkpoints": [
+    {
+      "step": 40,
+      "adapter_dir": "ml\\out\\p6-qwen05b-lora-v9\\checkpoints\\step-40",
+      "elapsed_s": 143.97
+    },
+    {
+      "step": 80,
+      "adapter_dir": "ml\\out\\p6-qwen05b-lora-v9\\checkpoints\\step-80",
+      "elapsed_s": 295.75
+    },
+    {
+      "step": 120,
+      "adapter_dir": "ml\\out\\p6-qwen05b-lora-v9\\checkpoints\\step-120",
+      "elapsed_s": 444.19
+    },
+    {
+      "step": 160,
+      "adapter_dir": "ml\\out\\p6-qwen05b-lora-v9\\checkpoints\\step-160",
+      "elapsed_s": 587.71
+    }
+  ],
+  "history": [
+    {
+      "step": 1,
+      "loss": 0.005,
+      "lr": 6.25e-06,
+      "elapsed_s": 4.77,
+      "steps_per_s": 0.2098,
+      "tokens_per_s": 79.3,
+      "step_tokens": 378
+    },
+    {
+      "step": 10,
+      "loss": 0.0004,
+      "lr": 4.998e-05,
+      "elapsed_s": 36.75,
+      "steps_per_s": 0.2721,
+      "tokens_per_s": 83.18,
+      "step_tokens": 332
+    },
+    {
+      "step": 20,
+      "loss": 0.0106,
+      "lr": 4.946e-05,
+      "elapsed_s": 72.14,
+      "steps_per_s": 0.2772,
+      "tokens_per_s": 86.67,
+      "step_tokens": 418
+    },
+    {
+      "step": 30,
+      "loss": 0.0004,
+      "lr": 4.82e-05,
+      "elapsed_s": 106.64,
+      "steps_per_s": 0.2813,
+      "tokens_per_s": 85.78,
+      "step_tokens": 288
+    },
+    {
+      "step": 40,
+      "loss": 0.0011,
+      "lr": 4.624e-05,
+      "elapsed_s": 142.95,
+      "steps_per_s": 0.2798,
+      "tokens_per_s": 85.93,
+      "step_tokens": 278
+    },
+    {
+      "step": 50,
+      "loss": 0.0197,
+      "lr": 4.365e-05,
+      "elapsed_s": 180.8,
+      "steps_per_s": 0.2766,
+      "tokens_per_s": 86.06,
+      "step_tokens": 265
+    },
+    {
+      "step": 60,
+      "loss": 0.0076,
+      "lr": 4.049e-05,
+      "elapsed_s": 218.32,
+      "steps_per_s": 0.2748,
+      "tokens_per_s": 86.32,
+      "step_tokens": 358
+    },
+    {
+      "step": 70,
+      "loss": 0.0352,
+      "lr": 3.687e-05,
+      "elapsed_s": 254.95,
+      "steps_per_s": 0.2746,
+      "tokens_per_s": 85.88,
+      "step_tokens": 404
+    },
+    {
+      "step": 80,
+      "loss": 0.0005,
+      "lr": 3.289e-05,
+      "elapsed_s": 294.86,
+      "steps_per_s": 0.2713,
+      "tokens_per_s": 85.91,
+      "step_tokens": 274
+    },
+    {
+      "step": 90,
+      "loss": 0.0001,
+      "lr": 2.867e-05,
+      "elapsed_s": 335.63,
+      "steps_per_s": 0.2682,
+      "tokens_per_s": 85.44,
+      "step_tokens": 328
+    },
+    {
+      "step": 100,
+      "loss": 0.0002,
+      "lr": 2.435e-05,
+      "elapsed_s": 372.68,
+      "steps_per_s": 0.2683,
+      "tokens_per_s": 85.31,
+      "step_tokens": 277
+    },
+    {
+      "step": 110,
+      "loss": 0.0003,
+      "lr": 2.004e-05,
+      "elapsed_s": 407.28,
+      "steps_per_s": 0.2701,
+      "tokens_per_s": 85.39,
+      "step_tokens": 313
+    },
+    {
+      "step": 120,
+      "loss": 0.0023,
+      "lr": 1.589e-05,
+      "elapsed_s": 443.52,
+      "steps_per_s": 0.2706,
+      "tokens_per_s": 85.36,
+      "step_tokens": 391
+    },
+    {
+      "step": 130,
+      "loss": 0.0002,
+      "lr": 1.2e-05,
+      "elapsed_s": 478.85,
+      "steps_per_s": 0.2715,
+      "tokens_per_s": 85.29,
+      "step_tokens": 316
+    },
+    {
+      "step": 140,
+      "loss": 0.0002,
+      "lr": 8.51e-06,
+      "elapsed_s": 515.61,
+      "steps_per_s": 0.2715,
+      "tokens_per_s": 85.51,
+      "step_tokens": 293
+    },
+    {
+      "step": 150,
+      "loss": 0.0014,
+      "lr": 5.51e-06,
+      "elapsed_s": 550.97,
+      "steps_per_s": 0.2722,
+      "tokens_per_s": 85.53,
+      "step_tokens": 328
+    },
+    {
+      "step": 160,
+      "loss": 0.0018,
+      "lr": 3.1e-06,
+      "elapsed_s": 587.11,
+      "steps_per_s": 0.2725,
+      "tokens_per_s": 85.76,
+      "step_tokens": 391
+    },
+    {
+      "step": 170,
+      "loss": 0.0005,
+      "lr": 1.35e-06,
+      "elapsed_s": 623.52,
+      "steps_per_s": 0.2726,
+      "tokens_per_s": 85.63,
+      "step_tokens": 313
+    },
+    {
+      "step": 180,
+      "loss": 0.0004,
+      "lr": 3e-07,
+      "elapsed_s": 662.82,
+      "steps_per_s": 0.2716,
+      "tokens_per_s": 85.47,
+      "step_tokens": 344
+    },
+    {
+      "step": 189,
+      "loss": 0.0012,
+      "lr": 0.0,
+      "elapsed_s": 698.97,
+      "steps_per_s": 0.2704,
+      "tokens_per_s": 85.13,
+      "step_tokens": 396
+    }
+  ]
+}

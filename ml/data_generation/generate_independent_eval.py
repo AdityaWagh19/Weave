@@ -13,6 +13,7 @@ Usage:
 
 from __future__ import annotations
 
+import hashlib
 import json
 from collections import Counter
 from pathlib import Path
@@ -475,7 +476,11 @@ def main() -> int:
         json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n" for record in records
     )
     OUTPUT_PATH.write_text(text, encoding="utf-8", newline="\n")
+    # file_hash follows the pipeline's canonical-content convention
+    # (sha256 of canonical JSON {"text": ...}); file_sha256 is the raw UTF-8
+    # file digest for independent byte-level verification.
     manifest["file_hash"] = sha256_hex({"text": text})
+    manifest["file_sha256"] = hashlib.sha256(text.encode("utf-8")).hexdigest()
     MANIFEST_PATH.parent.mkdir(parents=True, exist_ok=True)
     MANIFEST_PATH.write_text(canonical_json(manifest) + "\n", encoding="utf-8", newline="\n")
     print(json.dumps(manifest, indent=2))

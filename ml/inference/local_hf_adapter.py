@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import json
 import sys
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol, cast
@@ -32,7 +32,7 @@ from weave_language.design_spec import (  # noqa: E402
 from weave_language.errors import AdapterError  # noqa: E402
 from weave_language.model_contract import (  # noqa: E402
     MODEL_PROMPT_TEMPLATE_VERSION,
-    build_model_messages,
+    build_model_prompt,
     extract_json_object,
 )
 
@@ -41,10 +41,37 @@ Output only DSL source. Use yarn warp/weft, structure with the frozen registry
 fields, constraints, transform, loom dobby and metadata blocks as needed."""
 
 
+def _has_complete_json_object(text: str) -> bool:
+    start = text.find("{")
+    if start < 0:
+        return False
+    depth = 0
+    in_string = False
+    escaped = False
+    for char in text[start:]:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+            continue
+        if char == '"':
+            in_string = True
+        elif char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                return True
+    return False
+
+
 class GenerationBackend(Protocol):
     """Minimal model backend contract (injectable for tests)."""
 
-    def generate(self, messages: Sequence[Mapping[str, str]]) -> str: ...
+    def generate(self, prompt: str) -> str: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -147,29 +174,45 @@ class HFLocalBackend:
         self._device = device
         self._loaded = True
 
-    def generate(self, messages: Sequence[Mapping[str, str]]) -> str:
+    def generate(self, prompt: str) -> str:
         if not self._loaded:
             self.load()
         assert self._torch is not None
         tokenizer = self._tokenizer
         model = self._model
-        message_list = [dict(message) for message in messages]
-        try:
-            text = tokenizer.apply_chat_template(
-                message_list, tokenize=False, add_generation_prompt=True
-            )
-        except Exception:  # tokenizer without chat template: bounded fallback
-            text = "\n\n".join(
-                f"{message.get('role', 'user')}: {message.get('content', '')}"
-                for message in message_list
-            ) + "\nassistant:"
         inputs = tokenizer(
-            text,
+            prompt,
             return_tensors="pt",
             truncation=True,
             max_length=self.config.max_input_tokens,
+            add_special_tokens=False,
         )
         inputs = {key: value.to(self._device) for key, value in inputs.items()}
+        from transformers import StoppingCriteria, StoppingCriteriaList
+
+        prompt_length = int(inputs["input_ids"].shape[1])
+
+        class _JsonStopping(StoppingCriteria):
+            def __call__(
+                self, input_ids: object, scores: object, **kwargs: object
+            ) -> bool:
+                del scores, kwargs
+                token_ids = input_ids[0]  # type: ignore[index]
+                if int(token_ids.shape[0]) <= prompt_length:
+                    return False
+                # Avoid decoding the whole generated suffix at every step: only
+                # run the balanced-brace check when the newest token may close
+                # an object.
+                piece = tokenizer.decode(
+                    token_ids[-1:], skip_special_tokens=True
+                )
+                if "}" not in piece:
+                    return False
+                decoded = tokenizer.decode(
+                    token_ids[prompt_length:], skip_special_tokens=True
+                )
+                return _has_complete_json_object(decoded)
+
         with self._torch.inference_mode():
             output = model.generate(
                 **inputs,
@@ -178,6 +221,7 @@ class HFLocalBackend:
                 temperature=None,
                 top_p=None,
                 pad_token_id=tokenizer.eos_token_id,
+                stopping_criteria=StoppingCriteriaList([_JsonStopping()]),
             )
         generated = output[0][inputs["input_ids"].shape[1] :]
         return cast("str", tokenizer.decode(generated, skip_special_tokens=True))
@@ -235,24 +279,15 @@ class LocalHFAdapter:
         del schema
         if not isinstance(prompt, str) or not prompt.strip():
             raise AdapterError("prompt must be a non-empty string")
-        messages = build_model_messages(
-            prompt, include_examples=self.config.include_examples
+        previous_error = (
+            str(context["previous_error"])
+            if context and "previous_error" in context
+            else None
         )
-        if context and "previous_error" in context:
-            messages.insert(
-                -1,
-                {
-                    "role": "user",
-                    "content": (
-                        "Previous output failed validation: "
-                        + str(context["previous_error"])
-                        + ". Return a corrected JSON object only."
-                    ),
-                },
-            )
+        prompt_text = build_model_prompt(prompt, previous_error=previous_error)
         if getattr(self._backend, "_loaded", None) is False:
             self.load()
-        raw = self._backend.generate(messages)
+        raw = self._backend.generate(prompt_text)
         parsed = extract_json_object(raw)
         # Return parsed candidate mapping, or the raw untrusted text so the
         # gateway records NLP_SCHEMA_INVALID and can perform bounded repair.
@@ -276,14 +311,10 @@ class LocalHFAdapter:
             if context and "previous_error" in context
             else ""
         )
-        user = "DesignSpec:\n" + spec_json + previous
-        messages = [
-            {"role": "system", "content": DSL_SYSTEM_PROMPT},
-            {"role": "user", "content": user},
-        ]
+        user = DSL_SYSTEM_PROMPT + "\nDesignSpec:\n" + spec_json + previous
         if getattr(self._backend, "_loaded", None) is False:
             self.load()
-        return self._backend.generate(messages)
+        return self._backend.generate(user)
 
 
 __all__ = [

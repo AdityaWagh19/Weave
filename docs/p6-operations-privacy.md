@@ -7,7 +7,7 @@ degraded/manual path for natural-language interpretation. See
 gateway contract and [`language-and-ir.md`](language-and-ir.md) for the frozen
 grammar.
 
-Last updated: 2026-12-19.
+Last updated: 2026-12-20.
 
 ## 1. Trust boundary
 

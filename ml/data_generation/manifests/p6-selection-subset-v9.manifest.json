@@ -1,0 +1,1 @@
+{"file_hash":"f5e46593a235143a7445bb20623096af1bf8d55d2cb9733965621502c6f6e5d3","manifest_type":"p6_selection_subset_manifest","manifest_version":"1.0","records":36,"seed":43,"source_file":"datasets/raw/p6-synthetic-v9/validation.jsonl","targets":{"clarify":6,"supported":24,"unsupported":6}}
