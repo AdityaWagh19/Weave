@@ -3,28 +3,25 @@
 Living status tracker. Update after each task/phase with evidence links. Status
 values: `Not started`, `In progress`, `Blocked`, `Done`, `Deferred`.
 
-Last updated: 2026-12-21 (P0 foundation + local model spike complete; P1
-DSL/compiler/IR complete; P2 pattern engine complete; P3 validation engine
-complete; P4 draft generation/loom mapping complete; P5 digital loom simulator
-complete; P6 deterministic NL layer, grouped `p6-synthetic-v9` dataset pipeline
-(3,647 records preserved), contained local HF adapter, local 0.5B LoRA training,
-frozen evaluation harness, model card and containment controls implemented;
-diagnostic D-09 gates pass on the assistant-authored independent diagnostic set;
-human data 0/300–600 human-reviewed seeds and 0/150–300 human-authored held-out,
-so A1 gate remains blocked and P6 remains in progress; domain review pending;
-creative weaving layer (`weave-design`, D-18/D-19) implemented and tested in
-commit `a53bf53` with existing creative layer tests passing; creative dataset
-`p6-creative-v1` has 3,959 synthetic records; D-20 optional cloud-assisted
-LoRA/QLoRA training and synthetic-only evaluation sweeps for synthetic/curriculum
-data only approved 2026-12-21 with guardrails; D-21 creative dataset v2
-`p6-creative-v2` (17,355 synthetic records), independent creative diagnostic set
-`p6-creative-independent-v1` (680 assistant-authored diagnostic prompts from 170
-disjoint groups), Colab tooling/runbook/configs, dry-run bundle/hash verification
-and a local 100-step pipeline smoke on `p6-creative-v1` are delivered; the real
-Colab CLI smoke/full Qwen2.5-Instruct 0.5B/1.5B/3B bake-off remains pending
-(this Windows host has WSL disabled and `colab` CLI absent); tests pass locally
-including v2 dataset, Colab tooling and creative layer; D-09 thresholds
-unchanged).
+Last updated: 2026-12-23 (P0–P5 deterministic core complete; creative weaving
+layer `weave-design` D-18/D-19 implemented and tested; P6 deterministic NL
+layer, grouped `p6-synthetic-v9` pipeline, local HF adapter, evaluation harness
+and containment controls implemented; D-20 optional cloud-assisted
+synthetic/curriculum LoRA/QLoRA training approved; D-21 `p6-creative-v2`
+(17,355 records) and `p6-creative-independent-v1` (680 prompts) delivered.
+Real Colab smoke runs succeeded for 0.5B FP16 LoRA and 1.5B NF4 QLoRA on
+`p6-creative-v1` (underfit diagnostics only). **0.5B v2 triage** completed on
+Colab T4 in 45m28s (800 steps, best val loss 0.00571); 100-case validation
+diagnostic schema 0.7412 / exact 0.6941 / E2E 0.7412, creative exact 42/67,
+D-09 quality gates **not met** (synthetic diagnostic only). Exact cross-session
+checkpoint resume/sync, split train/eval sessions and resumable evaluation
+tooling are implemented/committed (`e2c6d84`, `0ba9069`, `d0896a3`; full
+879 tests, mypy 80 files, Ruff/docs clean). **1.5B triage is blocked by
+Colab T4 HTTP 503 allocation outage** (>4h of retries; L4/H100 entitlement
+rejected; no active sessions) as of 2026-12-23 ~04:00 local; full winner and
+3B fallback not started. Human data 0/300–600 human-reviewed seeds and
+0/150–300 human-authored held-out, so A1 remains blocked; domain review
+pending; D-09 thresholds unchanged).
 
 ## 1. Current state
 
@@ -40,7 +37,7 @@ unchanged).
 | Domain expert review | Not started | Required before textile formulas/golden data are claimed as validated; pending. Checklist `domain-review-checklist.md` DR-01..DR-10 pending; not an open decision. |
 | Repository/CI scaffold | Done | Python workspace, `apps/web` shell, docs validator and GitHub Actions CI. |
 | Local model feasibility spike | Done | P0 T0.8 historical local spike under then-current D-17/Q-19: 0.5B baseline/LoRA smoke+benchmark, 1.5B/SmolLM2 NF4 benchmarks and 1.5B QLoRA smoke measured locally; see [`model-spike.md`](model-spike.md). No candidate meets D-09 yet; deterministic emitter remains authoritative. Optional cloud-assisted synthetic/curriculum training is now approved under D-20 (2026-12-21) with local-only default/fallback. |
-| P6 local model adaptation | In progress (cloud bake-off pending) | Local Qwen2.5-0.5B-Instruct + LoRA trained/evaluated on grouped `p6-synthetic-v9`/assistant-authored independent diagnostic corpus; model card [`p6-model-card.md`](p6-model-card.md), dataset/evaluation [`p6-dataset-and-evaluation.md`](p6-dataset-and-evaluation.md). All D-09 diagnostic gates pass on the independent assistant-authored v1 set; human-authored held-out evaluation/A1 gate pending (0/300–600, 0/150–300); deterministic emitter authoritative (D-07). D-20 optional cloud-assisted LoRA/QLoRA training and synthetic-only eval sweeps approved 2026-12-21 (local-only fallback; never human data/secrets); tooling/runbook/configs delivered and dry-run verified. D-21 datasets (`p6-creative-v2` 17,355 records; `p6-creative-independent-v1` 680 prompts), configs, Colab tooling and local 100-step pipeline smoke complete (underfit/not quality evidence); full real Colab Qwen2.5-Instruct 0.5B/1.5B/3B bake-off pending WSL2/Linux/macOS runner. |
+| P6 local model adaptation | In progress (0.5B v2 triage diagnostic complete; 1.5B blocked on T4 503) | Local Qwen2.5-0.5B-Instruct + LoRA trained/evaluated on grouped `p6-synthetic-v9`/assistant-authored independent diagnostic corpus; model card [`p6-model-card.md`](p6-model-card.md), dataset/evaluation [`p6-dataset-and-evaluation.md`](p6-dataset-and-evaluation.md). Local v1 diagnostic gates pass on assistant-authored independent v1 set; human-authored held-out evaluation/A1 gate pending (0/300–600, 0/150–300); deterministic emitter authoritative (D-07). D-20 optional cloud-assisted LoRA/QLoRA training and synthetic-only eval sweeps approved (local-only fallback; never human data/secrets). D-21 datasets (`p6-creative-v2` 17,355 records; `p6-creative-independent-v1` 680 prompts), configs, Colab tooling and smoke runs complete; 0.5B v2 triage diagnostic complete but D-09 quality gates not met (schema 0.7412, exact 0.6941, E2E 0.7412, creative exact 42/67; records committed); exact checkpoint resume/sync, split train/eval and resumable evaluation delivered (full tests 879 passed, mypy/Ruff/docs clean). **1.5B triage blocked by Colab T4 HTTP 503 allocation outage** (>4h retries 2026-12-23; L4/H100 rejected); full winner/3B not run. |
 
 ## 2. Phase status
 

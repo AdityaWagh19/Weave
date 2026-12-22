@@ -52,7 +52,7 @@ the procedure in §4.
 | D-18 | Creative DesignSpec/DSL/IR additive extension | Confirmed (creative layer, 2026-12-21) | P6, creative layer | Creative artifact schemas, DSL/IR hashing, golden fixtures |
 | D-19 | Creative lowering, capability limitations, DesignSession and two-layer preview | Confirmed (creative layer, 2026-12-21) | Creative layer, P7 | `weave-design` boundaries, limitation reporting, preview/session architecture |
 | D-20 | Optional cloud-assisted training and synthetic-only evaluation sweeps | Confirmed (2026-12-21; synthetic/curriculum only; amends D-17/Q-19) | P6 (optional path; no blocker) | P6 training/eval-sweep workflow; D-17/Q-19 amended with guardrails; local-only fallback, human-data rules and local inference unchanged |
-| D-21 | Expanded creative synthetic dataset and consistent Qwen2.5-Instruct multi-candidate strategy | Confirmed (2026-12-21; data/tooling/local smoke delivered, cloud bake-off pending) | P6 | Creative dataset budget, model ladder, smoke/full bake-off, dataset and selection evidence |
+| D-21 | Expanded creative synthetic dataset and consistent Qwen2.5-Instruct multi-candidate strategy | Confirmed (2026-12-21; data/tooling/local smoke delivered; 0.5B v2 triage diagnostic complete, D-09 not met; 1.5B/full/3B blocked by Colab T4 HTTP 503 outage) | P6 | Creative dataset budget, model ladder, smoke/full bake-off, dataset and selection evidence |
 
 ## 2. Decisions
 
@@ -1214,8 +1214,8 @@ and human-authored held-out (150–300) budgets are unchanged.
   synthetic-only guard, bundle/adapter hash verification, report copy to
   `ml/evaluation/results/`, and `ml/training/results/<run_id>.eval.provenance.json`.
   Shared `shared_recipe` now records `effective_batch_examples=8` rather than
-  the individual micro-batch split; 1.5B configs (triage/full) use
-  `train_batch_size=2`, `grad_accum=4` while 0.5B/3B use `1`/`8`.
+  the individual micro-batch split; all v2 configs use `train_batch_size=1`,
+  `grad_accum=8` (the 2×4 trial showed no speed gain and was reverted).
   `tests/training/test_colab_training.py` now 35 passed.
 - **Exact cross-session resume (2026-12-22):** `train_lora.py` now supports
   `--resume-checkpoint` with `checkpoint_state.pt` (optimizer, LambdaLR
@@ -1243,6 +1243,27 @@ and human-authored held-out (150–300) budgets are unchanged.
   partials after report success. Added
   `test_evaluation_harness_resumes_from_saved_partial_state`; evaluation
   harness 3 tests passed and Colab tests 35 passed.
+- **Overnight 1.5B triage blocked by Colab T4 allocation outage (2026-12-23):**
+  the pre-resume 1.5B training attempt was lost when its session disappeared
+  at ~step 300 (val loss 0.010076 at step 300; best adapter partly backed up;
+  no local optimizer state, so exact resume impossible). After exact
+  cross-session resume/sync was implemented and tested, Colab `new --gpu T4`
+  returned HTTP 503 ("capacity for this runtime may be temporarily
+  unavailable") for repeated allocation attempts across >4h (12-attempt and
+  two 24-attempt backoff windows, ~01:50 and ~03:59 local, plus spot checks);
+  `colab sessions` reports no active sessions, `colab usage` balance 0.00 /
+  active assignments 0, and L4/H100 allocation probes were rejected for
+  entitlement. T4 is the only approved accelerator available on this account,
+  so 1.5B triage training/evaluation could not restart; the full winner run
+  and 3B fallback were therefore not started. No checkpoints or eval reports
+  were fabricated. All tooling is committed/pushed (`e2c6d84`, `0ba9069`,
+  `d0896a3`; full suite 879 tests, mypy 80 files, Ruff/docs clean). To
+  continue once T4 allocation recovers: run 1.5B training with
+  `ml/training/colab_train.py --config ml/training/configs/p6-creative-qwen15b-qlora-triage-v2.json --skip-eval`
+  (auto-syncs checkpoints to `ml/out/colab/<run_id>/synced/`; resume with
+  `--resume-checkpoint .../synced/checkpoints/step-N`), then `ml/training/colab_eval.py`
+  (resumes partial eval automatically). 0.5B triage remains the only completed
+  v2 candidate and did not meet D-09 gates.
 - **Staged smoke then full bake-off (smokes complete; full v2 pending):**
   local smoke on existing `p6-creative-v1` completed with
   Qwen2.5-0.5B-Instruct FP16 LoRA (100 steps, GTX 1650): dtype float16, peak

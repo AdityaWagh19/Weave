@@ -9,7 +9,7 @@
 | System type | Software-only AIML + computational weaving system |
 | Primary execution target | Software-simulated shaft-based dobby loom |
 | First release | R1 (bounded vertical workflow) |
-| Status | P0–P5 deterministic core implemented; P6 NL layer/training diagnostic in progress; creative weaving layer implemented and tested (commit `a53bf53`); optional cloud-assisted training approved under D-20 (2026-12-21), tooling/configs/runbook delivered and dry-run verified; D-21 creative dataset v2 (`p6-creative-v2`, 17,355 records), independent creative diagnostics (`p6-creative-independent-v1`, 680 prompts), Colab tooling/configs and local 100-step pipeline smoke delivered; real Colab smoke/full bake-off pending (Windows host: WSL disabled, `colab` CLI absent); human data (0/300–600, 0/150–300) and A1 remain blocked; domain review pending |
+| Status | P0–P5 deterministic core implemented; P6 NL layer/training diagnostic in progress; creative weaving layer implemented and tested (commit `a53bf53`); optional cloud-assisted training approved under D-20, tooling/configs/runbook plus split train/eval, exact checkpoint resume/sync and resumable evaluation delivered and committed (`e2c6d84`, `0ba9069`, `d0896a3`); D-21 v2 dataset/independent diagnostics delivered; real Colab 0.5B/1.5B v1 smokes and 0.5B v2 triage completed (0.5B triage: 800 steps, best val loss 0.00571; schema 0.7412, exact 0.6941, E2E 0.7412, creative exact 42/67; D-09 quality gates not met, synthetic diagnostic only); 1.5B v2 triage, full winner and 3B not run because Colab T4 allocation returned HTTP 503 across >4h of retries on 2026-12-23 (L4/H100 entitlement rejected); human data (0/300–600, 0/150–300) and A1 remain blocked; domain review pending |
 
 WEAVE is a deep, weaving-specific creative design system. It translates a
 natural-language creative weaving request into a rich DesignSpec, emits a
@@ -335,14 +335,20 @@ the project owner on 2026-12-15; the normative record is `decisions.md`.
   SHA-256 `b006be586fe4b3454d9cab938ad817aae4f48373b7fbf47ffa78b0ba80e05177`;
   `file_hash` `b71c68a04f6c95dea3d0b3b2fd9e5a1b962878f090bb683cc328ca7d51504213`;
   `file_sha256` `730e5b159b315a6635b7ac4745027729380438201c91b8ba46acb286d18aa5bc`).
-  Colab tooling/runbook/configs delivered and dry-run verified; local 100-step
-  smoke on `p6-creative-v1` with Qwen2.5-0.5B FP16 LoRA completed (GTX 1650;
-  pipeline-only, underfit, not quality evidence). Full Qwen2.5-Instruct
-  0.5B/1.5B/3B cloud bake-off remains pending real Colab CLI access. Historical
+  Colab tooling/runbook/configs delivered; local 100-step smoke on
+  `p6-creative-v1` with Qwen2.5-0.5B FP16 LoRA completed (GTX 1650;
+  pipeline-only, underfit, not quality evidence); real Colab T4 smokes
+  completed for 0.5B/1.5B v1, and 0.5B v2 triage completed 800 steps in 45m28s
+  (best val loss 0.00571; first-100 validation diagnostic schema 0.7412, exact
+  0.6941, E2E 0.7412, creative exact 42/67, D-09 quality gates not met;
+  records committed in `ml/training/results/` and `ml/evaluation/results/`).
+  Exact cross-session checkpoint resume/sync, split train/eval and resumable
+  evaluation delivered; 1.5B v2 triage, full winner and 3B remain pending because
+  Colab T4 allocation returned HTTP 503 across repeated retry windows on
+  2026-12-23 (L4/H100 entitlement rejected; no active sessions). Historical
   `p6-synthetic-v9` (3,647) and `p6-creative-v1` (3,959) preserved;
   human-reviewed 300–600 and human-authored held-out 150–300 unchanged (0
-  today, A1 blocked); tests pass locally including v2 dataset, Colab tooling
-  and creative layer.
+  today, A1 blocked); local suite 879 tests passed, mypy/Ruff/docs clean.
 
 Textile formulas and golden matrices still require domain-review evidence. That
 is an evidence obligation, not an unresolved decision.
