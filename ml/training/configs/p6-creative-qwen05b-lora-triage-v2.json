@@ -34,9 +34,10 @@
       "down_proj"
     ]
   },
-  "gradient_checkpointing": true,
+  "gradient_checkpointing": false,
   "max_steps": 800,
   "max_epochs": 1,
+  "train_batch_size": 1,
   "grad_accum": 8,
   "seq_len": 1536,
   "lr": 0.0001,
@@ -48,9 +49,13 @@
     600
   ],
   "eval_steps": [
+    100,
     200,
+    300,
     400,
+    500,
     600,
+    700,
     800
   ],
   "eval_max_examples": 100,

@@ -279,6 +279,7 @@ def write_artifacts_tar_gz(
     archive_path: Path,
     *,
     extra_files: dict[str, bytes] | None = None,
+    exclude_dirs: tuple[str, ...] = (),
 ) -> dict[str, Any]:
     """Package output_dir contents plus extra files into a deterministic tar.gz."""
     output_dir = output_dir.resolve()
@@ -295,6 +296,11 @@ def write_artifacts_tar_gz(
                 continue
             rel = path.relative_to(output_dir).as_posix()
             if rel == archive_path.name:
+                continue
+            if any(
+                rel == excluded or rel.startswith(excluded + "/")
+                for excluded in exclude_dirs
+            ):
                 continue
             entries[rel] = path.read_bytes()
     for rel, data in (extra_files or {}).items():
@@ -458,6 +464,20 @@ def run_remote(args: argparse.Namespace) -> int:
         if not adapter_path.is_dir() or not adapter_path.is_relative_to(bundle_root):
             raise RemoteStageError("training", f"adapter directory missing: {adapter_rel}")
         summary["selected_adapter_dir"] = adapter_rel
+
+        # Preserve the trained adapter/result before the slower generation
+        # evaluation starts, so a Colab session loss during evaluation does not
+        # throw away training. The host recovery poller downloads this as soon
+        # as it appears.
+        snapshot_path = out_dir / "training_artifacts.tar.gz"
+        snapshot = write_artifacts_tar_gz(
+            output_dir,
+            snapshot_path,
+            exclude_dirs=("checkpoints", "evaluation"),
+        )
+        summary["training_artifacts"] = snapshot
+        log.line(f"WEAVE_TRAINING_ARTIFACTS={snapshot_path}")
+        log.line(f"WEAVE_TRAINING_ARTIFACTS_SHA256={snapshot['sha256']}")
 
         evaluation_reports: dict[str, Any] = {}
         if not args.skip_eval:

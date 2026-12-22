@@ -265,12 +265,14 @@ def shared_recipe(config: dict[str, Any]) -> dict[str, Any]:
         "warmup_steps": config.get("warmup_steps"),
         "max_steps": config.get("max_steps"),
         "max_epochs": config.get("max_epochs"),
+        "train_batch_size": config.get("train_batch_size", 1),
         "grad_accum": config.get("grad_accum", 4),
+        "effective_batch_examples": int(config.get("train_batch_size", 1))
+        * int(config.get("grad_accum", 4)),
         "seq_len": config.get("seq_len", 512),
         "seed": config.get("seed", 0),
         "negative_repeat": config.get("negative_repeat", 1),
         "max_train_examples": config.get("max_train_examples"),
-        "gradient_checkpointing": bool(config.get("gradient_checkpointing", True)),
         "save_steps": list(config.get("save_steps", [])),
         "eval_steps": list(config.get("eval_steps", [])),
         "eval_max_examples": config.get("eval_max_examples", 0),
@@ -369,6 +371,9 @@ def validate_cloud_config(
         else None
     )
     grad_accum = _require_int(config, "grad_accum", default=4, minimum=1)
+    train_batch_size = _require_int(config, "train_batch_size", default=1, minimum=1)
+    if train_batch_size > 16:
+        raise ConfigValidationError("train_batch_size must be <= 16")
     seq_len = _require_int(config, "seq_len", default=512, minimum=64)
     if seq_len > 8192:
         raise ConfigValidationError("seq_len must be <= 8192")
@@ -612,6 +617,7 @@ def validate_cloud_config(
         "seed": seed,
         "max_steps": max_steps,
         "max_epochs": max_epochs,
+        "train_batch_size": train_batch_size,
         "grad_accum": grad_accum,
         "seq_len": seq_len,
         "gradient_checkpointing": gradient_checkpointing,
@@ -1781,6 +1787,8 @@ def _wait_for_remote_summary(
     *,
     ls_argv: list[str],
     log_argv: list[str] | None,
+    snapshot_argv: list[str] | None,
+    snapshot_path: Path,
     log_path: Path,
     transcript_path: Path,
 ) -> tuple[int, float]:
@@ -1789,11 +1797,14 @@ def _wait_for_remote_summary(
     The Colab kernel keeps executing the bootstrap after the CLI websocket
     disconnects (verified on 2026-12-22); only the local stream is lost. Poll
     the contents API for `remote_summary.json`, which remote_train writes last,
-    and surface the latest remote log line without re-running the kernel.
+    surface the latest remote log line, and save the post-training snapshot as
+    soon as it is available. The snapshot is local durable protection against a
+    session disappearing during the later generation-evaluation stage.
     """
     started = time.monotonic()
     attempts = 0
     last_status = -60.0
+    snapshot_saved = snapshot_path.is_file()
     while True:
         attempts += 1
         probe = _run_silent(ls_argv)
@@ -1803,6 +1814,19 @@ def _wait_for_remote_summary(
                 for line in (probe.stdout or "").splitlines()
                 if line.strip()
             }
+            if (
+                not snapshot_saved
+                and snapshot_argv is not None
+                and "training_artifacts.tar.gz" in entries
+            ):
+                snapshot_probe = _run_silent(snapshot_argv)
+                if snapshot_probe.returncode == 0 and snapshot_path.is_file():
+                    snapshot_saved = True
+                    print(
+                        "[recover] saved remote training snapshot to "
+                        f"{snapshot_path}",
+                        flush=True,
+                    )
             if "remote_summary.json" in entries:
                 elapsed = time.monotonic() - started
                 with transcript_path.open(
@@ -1998,9 +2022,20 @@ def execute_plan(
                     (c for c in main_commands if c["step"] == "download_log"),
                     None,
                 )
+                snapshot_path = work_dir / "training_artifacts.tar.gz"
+                snapshot_argv = [
+                    *prefix,
+                    "download",
+                    "-s",
+                    plan["session_name"],
+                    f"{plan['remote_out_dir']}/training_artifacts.tar.gz",
+                    str(snapshot_path.resolve()),
+                ]
                 attempts, elapsed = _wait_for_remote_summary(
                     ls_argv=ls_argv,
                     log_argv=log_command["argv"] if log_command else None,
+                    snapshot_argv=snapshot_argv,
+                    snapshot_path=snapshot_path,
                     log_path=work_dir / "run.log",
                     transcript_path=transcript_path,
                 )
@@ -2011,6 +2046,7 @@ def execute_plan(
                         "returncode": 0,
                         "poll_attempts": attempts,
                         "elapsed_s": round(elapsed, 1),
+                        "training_snapshot_saved": snapshot_path.is_file(),
                     }
                 )
                 completed_steps.add("exec_remote")

@@ -182,7 +182,7 @@ def _validation_loss(
     model.eval()
     total_loss = 0.0
     total_supervised = 0
-    with torch.no_grad():
+    with torch.inference_mode():
         for start in range(0, len(encoded), batch_size):
             batch_examples = encoded[start : start + batch_size]
             batch = _collate(batch_examples, tokenizer.pad_token_id)
@@ -298,6 +298,7 @@ def main() -> int:
     dtype_name = "bfloat16" if compute_dtype == torch.bfloat16 else "float16"
     use_scaler = compute_dtype == torch.float16
     use_4bit = quantization == "nf4"
+    use_gradient_checkpointing = bool(config.get("gradient_checkpointing", True))
     local_files_only = bool(config.get("local_files_only", True))
     model_revision = str(config.get("model_revision") or "main")
     load_start = time.perf_counter()
@@ -330,7 +331,9 @@ def main() -> int:
     if use_4bit:
         from peft import prepare_model_for_kbit_training
 
-        model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True)
+        model = prepare_model_for_kbit_training(
+            model, use_gradient_checkpointing=use_gradient_checkpointing
+        )
     lora_cfg = config["lora"]
     resume_adapter = config.get("resume_adapter")
     if resume_adapter:
@@ -353,7 +356,7 @@ def main() -> int:
         )
         model = get_peft_model(model, lora)
     model.config.use_cache = False
-    if bool(config.get("gradient_checkpointing", True)) and not use_4bit:
+    if use_gradient_checkpointing and not use_4bit:
         model.gradient_checkpointing_enable()
         model.enable_input_require_grads()
     # Keep the small trainable adapter in float32 for stability (P0 finding),
@@ -372,12 +375,16 @@ def main() -> int:
     if any(not any(label != -100 for label in labels) for _, labels in encoded):
         raise SystemExit("an example has no supervised labels; increase seq_len")
 
+    train_batch_size = int(config.get("train_batch_size", 1))
+    if train_batch_size < 1 or train_batch_size > 16:
+        raise SystemExit("train_batch_size must be in 1..16")
     grad_accum = int(config.get("grad_accum", 4))
     if grad_accum < 1:
         raise SystemExit("grad_accum must be >= 1")
+    effective_batch = train_batch_size * grad_accum
     max_steps_config = config.get("max_steps")
     max_epochs = int(config.get("max_epochs", 0) or 0)
-    steps_per_epoch = max(1, math.ceil(len(train_rows) / grad_accum))
+    steps_per_epoch = max(1, math.ceil(len(train_rows) / effective_batch))
     if max_steps_config is None:
         if max_epochs <= 0:
             raise SystemExit("config must specify max_steps or max_epochs")
@@ -388,6 +395,8 @@ def main() -> int:
             raise SystemExit("max_steps must be positive")
         if max_epochs > 0:
             max_steps = min(max_steps, steps_per_epoch * max_epochs)
+    epochs_total = max_epochs if max_epochs > 0 else math.ceil(max_steps / steps_per_epoch)
+    planned_examples = max_steps * effective_batch
     lr = float(config.get("lr", 2e-4))
     weight_decay = float(config.get("weight_decay", 0.01))
     warmup_steps = max(1, int(config.get("warmup_steps", max(1, int(0.05 * max_steps)))))
@@ -416,8 +425,11 @@ def main() -> int:
             _encode_example(tokenizer, row, seq_len) for row in eval_rows
         ]
 
+    trainable_params = [
+        parameter for parameter in model.parameters() if parameter.requires_grad
+    ]
     optimizer = torch.optim.AdamW(
-        [parameter for parameter in model.parameters() if parameter.requires_grad],
+        trainable_params,
         lr=lr,
         betas=(0.9, 0.999),
         weight_decay=weight_decay,
@@ -450,19 +462,75 @@ def main() -> int:
     stopped_early = False
     steps_completed = 0
     train_start = time.perf_counter()
+    epoch_number = 1
+    epoch_examples = 0
+    epoch_tokens = 0
+    epoch_started = train_start
+    epochs_history: list[dict[str, object]] = []
+
+    def _epoch_start_payload(epoch: int) -> dict[str, object]:
+        return {
+            "epoch": epoch,
+            "epochs_total": epochs_total,
+            "examples_total": len(encoded),
+            "steps_per_epoch": steps_per_epoch,
+            "planned_steps": max_steps,
+            "planned_examples": planned_examples,
+            "train_batch_size": train_batch_size,
+            "grad_accum": grad_accum,
+            "effective_batch_examples": effective_batch,
+            "elapsed_s": round(time.perf_counter() - train_start, 2),
+        }
+
+    print(
+        json.dumps({"epoch_start": _epoch_start_payload(epoch_number)}),
+        flush=True,
+    )
     for optimizer_step in range(1, max_steps + 1):
         optimizer.zero_grad(set_to_none=True)
         accumulated_loss = 0.0
         step_tokens = 0
         for _ in range(grad_accum):
-            if order_position >= len(order):
-                rng.shuffle(order)
-                order_position = 0
-            row_index = order[order_position]
-            order_position += 1
-            micro += 1
-            input_ids, labels = encoded[row_index]
-            batch = _collate([(input_ids, labels)], tokenizer.pad_token_id)
+            batch_examples: list[tuple[list[int], list[int]]] = []
+            for _ in range(train_batch_size):
+                if order_position >= len(order):
+                    if epoch_examples > 0:
+                        epoch_record = {
+                            "epoch": epoch_number,
+                            "examples": epoch_examples,
+                            "examples_total": len(encoded),
+                            "tokens": epoch_tokens,
+                            "elapsed_s": round(
+                                time.perf_counter() - epoch_started, 2
+                            ),
+                            "elapsed_train_s": round(
+                                time.perf_counter() - train_start, 2
+                            ),
+                            "completed": True,
+                        }
+                        epochs_history.append(epoch_record)
+                        print(
+                            json.dumps({"epoch_complete": epoch_record}),
+                            flush=True,
+                        )
+                    rng.shuffle(order)
+                    order_position = 0
+                    epoch_number += 1
+                    epoch_examples = 0
+                    epoch_tokens = 0
+                    epoch_started = time.perf_counter()
+                    print(
+                        json.dumps(
+                            {"epoch_start": _epoch_start_payload(epoch_number)}
+                        ),
+                        flush=True,
+                    )
+                row_index = order[order_position]
+                order_position += 1
+                epoch_examples += 1
+                batch_examples.append(encoded[row_index])
+            micro += len(batch_examples)
+            batch = _collate(batch_examples, tokenizer.pad_token_id)
             batch = {key: value.to(device) for key, value in batch.items()}
             with torch.autocast(device_type="cuda", dtype=compute_dtype):
                 output = model(**batch)
@@ -472,11 +540,9 @@ def main() -> int:
             count = int(batch["attention_mask"].sum())
             step_tokens += count
             tokens_seen += count
+            epoch_tokens += count
         scaler.unscale_(optimizer)
-        torch.nn.utils.clip_grad_norm_(
-            [parameter for parameter in model.parameters() if parameter.requires_grad],
-            1.0,
-        )
+        torch.nn.utils.clip_grad_norm_(trainable_params, 1.0)
         scaler.step(optimizer)
         scaler.update()
         schedule.step()
@@ -488,11 +554,23 @@ def main() -> int:
             or optimizer_step == max_steps
         ):
             elapsed = time.perf_counter() - train_start
+            remaining_steps = max(0, max_steps - optimizer_step)
             entry: dict[str, object] = {
                 "step": optimizer_step,
+                "steps_total": max_steps,
+                "run_progress": round(optimizer_step / max_steps, 4),
+                "epoch": epoch_number,
+                "epoch_examples": epoch_examples,
+                "epoch_examples_total": len(encoded),
+                "epoch_progress": round(
+                    min(1.0, epoch_examples / max(1, len(encoded))), 4
+                ),
+                "examples_seen": micro,
+                "planned_examples": planned_examples,
                 "loss": round(accumulated_loss, 4),
                 "lr": round(schedule.get_last_lr()[0], 8),
                 "elapsed_s": round(elapsed, 2),
+                "eta_s": round((elapsed / optimizer_step) * remaining_steps, 1),
                 "steps_per_s": round(optimizer_step / elapsed, 4),
                 "tokens_per_s": round(tokens_seen / elapsed, 2),
                 "step_tokens": step_tokens,
@@ -573,6 +651,30 @@ def main() -> int:
                 break
 
     train_seconds = time.perf_counter() - train_start
+    train_complete = {
+        "steps_completed": steps_completed,
+        "steps_total": max_steps,
+        "run_progress": round(steps_completed / max_steps, 4),
+        "epoch": epoch_number,
+        "epochs_total": epochs_total,
+        "epoch_examples": epoch_examples,
+        "epoch_examples_total": len(encoded),
+        "epoch_progress": round(
+            min(1.0, epoch_examples / max(1, len(encoded))), 4
+        ),
+        "examples_seen": micro,
+        "planned_examples": planned_examples,
+        "tokens_seen": tokens_seen,
+        "elapsed_s": round(train_seconds, 2),
+        "steps_per_s": round(max(1, steps_completed) / train_seconds, 4),
+        "tokens_per_s": round(tokens_seen / train_seconds, 2),
+        "best_val_loss": (
+            round(best_val_loss, 6) if best_val_loss is not None else None
+        ),
+        "best_step": best_step,
+        "stopped_early": stopped_early,
+    }
+    print(json.dumps({"train_complete": train_complete}), flush=True)
     peak_vram = torch.cuda.max_memory_allocated() / 1e9
     reserved_vram = torch.cuda.max_memory_reserved() / 1e9
     _save_adapter(model, output_dir)
@@ -636,8 +738,16 @@ def main() -> int:
         "best_adapter_dir": best_adapter_dir,
         "selected_adapter": selected_adapter,
         "selected_adapter_dir": selected_adapter_dir,
+        "train_batch_size": train_batch_size,
         "grad_accum": grad_accum,
-        "effective_batch_examples": grad_accum,
+        "effective_batch_examples": effective_batch,
+        "epochs_total": epochs_total,
+        "epochs": epochs_history,
+        "epoch_progress": round(
+            min(1.0, epoch_examples / max(1, len(encoded))), 4
+        ),
+        "run_progress": round(steps_completed / max_steps, 4),
+        "planned_examples": planned_examples,
         "seq_len": seq_len,
         "lr": lr,
         "weight_decay": weight_decay,

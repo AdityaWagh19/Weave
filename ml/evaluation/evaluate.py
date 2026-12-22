@@ -747,7 +747,35 @@ def evaluate(args: argparse.Namespace) -> dict[str, Any]:
         rows = rows[: args.limit]
     if not rows:
         raise SystemExit("dataset is empty")
+    eval_started = time.perf_counter()
+    print(
+        json.dumps(
+            {
+                "evaluation_start": {
+                    "adapter": args.adapter,
+                    "rows": len(rows),
+                    "max_new_tokens": args.max_new_tokens,
+                    "dtype": args.dtype,
+                    "load_in_4bit": args.load_in_4bit,
+                }
+            }
+        ),
+        flush=True,
+    )
     adapter, adapter_meta = _make_adapter(args)
+    print(
+        json.dumps(
+            {
+                "evaluation_ready": {
+                    "load_seconds": adapter_meta.get("load_seconds"),
+                    "rows": len(rows),
+                    "adapter": args.adapter,
+                    "max_new_tokens": args.max_new_tokens,
+                }
+            }
+        ),
+        flush=True,
+    )
     gateway = LanguageGateway()
     deterministic = _deterministic_emitter_validation(rows)
     creative_accumulator = _new_creative_accumulator()
@@ -887,13 +915,28 @@ def evaluate(args: argparse.Namespace) -> dict[str, Any]:
         }
         cases.append(case)
         if index % 25 == 0 or index == len(rows):
+            eval_elapsed = time.perf_counter() - eval_started
+            rate = index / eval_elapsed if eval_elapsed > 0 else 0.0
+            eval_eta = (len(rows) - index) / rate if rate > 0 else 0.0
             print(
-                f"[{index}/{len(rows)}] {args.adapter} exact="
+                f"[{index}/{len(rows)}] elapsed={eval_elapsed:.1f}s "
+                f"eta={eval_eta:.1f}s {args.adapter} exact="
                 f"{sum(1 for c in cases if c['exact_match'])}/{len(cases)} "
                 f"latency_p95={_p95([c['latency_s'] for c in cases]):.2f}s",
                 flush=True,
             )
 
+    print(
+        json.dumps(
+            {
+                "evaluation_complete": {
+                    "cases": len(cases),
+                    "elapsed_s": round(time.perf_counter() - eval_started, 2),
+                }
+            }
+        ),
+        flush=True,
+    )
     overall = _aggregate(cases)
     by_category: dict[str, Any] = {}
     categories = sorted({case["category"] for case in cases})

@@ -26,12 +26,21 @@ LoRA/QLoRA only — no full fine-tune, no training from scratch, no 7B model
 | `ml/training/configs/p6-creative-qwen3b-qlora-v2.json` | Full candidate bake-off, Qwen2.5-3B 4-bit QLoRA on synthetic `p6-creative-v2`. |
 | `tests/training/test_colab_training.py` | Stdlib/mock tests (no torch, colab CLI or network needed). |
 
-All candidates in the same stage share one recipe (Qwen2.5-Instruct family,
-LoRA `r=16/alpha=32/dropout=0.05` on the seven Qwen projections, `lr=1e-4`,
-cosine schedule, seed `20261221`, deterministic data order, gradient
-checkpointing, validation-loss early stopping patience 2, same evaluation
-limits and prompt template `p6-designspec-extract-1.5`). The smoke configs on
-`p6-creative-v1` use `seq_len=512` / `max_new_tokens=192` (v1 answers are
+All candidates in the same stage share one quality recipe (Qwen2.5-Instruct
+family, LoRA `r=16/alpha=32/dropout=0.05` on the seven Qwen projections,
+`lr=1e-4`, cosine schedule, seed `20261221`, deterministic data order, effective
+batch 8, validation-loss early stopping patience 2, same evaluation limits and
+prompt template `p6-designspec-extract-1.5`). Validation loss is evaluated every
+100 steps (checkpoints saved every 200 during training; `best/` is saved at
+every validation point), so early stopping can trigger sooner without changing
+the selection rule. Memory/throughput knobs are size-appropriate: 0.5B FP16
+LoRA uses `gradient_checkpointing=false` on T4 (no activation recomputation;
+the small model fits 16 GB), while 1.5B/3B 4-bit NF4 QLoRA keep
+`gradient_checkpointing=true`. Configs currently use `train_batch_size=1`,
+`grad_accum=8` (effective batch 8); the trainer also supports
+`train_batch_size>1` with a correspondingly reduced `grad_accum` to keep the
+effective batch fixed for future memory-safe micro-batching. The smoke configs
+on `p6-creative-v1` use `seq_len=512` / `max_new_tokens=192` (v1 answers are
 short). The triage configs on `p6-creative-v2` use `seq_len=1536` /
 `max_new_tokens=384` with 800 optimizer steps, 100 validation cases and no
 independent eval; they are diagnostic only. The full v2 configs use
@@ -39,10 +48,11 @@ independent eval; they are diagnostic only. The full v2 configs use
 cases and the full 680-case independent diagnostic set: v2 `model_target`s
 reach 631 tokens (total prompt+target up to 1473 tokens in train and 1374 in
 validation; independent prompt+target reaches 1583), so 512/192 would truncate
-or reject a large fraction of v2 records during training and evaluation. Only
-the model size and size-appropriate precision/quantization differ: 0.5B uses
-FP16 LoRA; 1.5B/3B use 4-bit NF4 QLoRA. 3B configs additionally require
-`cloud_compute: true` in `train_lora.py`.
+or reject a large fraction of v2 records during training and evaluation.
+Precision/quantization and gradient checkpointing are the only resource
+knobs that vary by model size: 0.5B uses FP16 LoRA without gradient
+checkpointing; 1.5B/3B use 4-bit NF4 QLoRA with gradient checkpointing. 3B
+configs additionally require `cloud_compute: true` in `train_lora.py`.
 
 ## Windows / WSL2 / Linux / macOS notes
 
@@ -299,11 +309,11 @@ start each run as a separate PowerShell background job or terminal.
 
 All three full configs use the same seed/data order, up to 2000 steps/one
 epoch (covering the full 15,587-record train split with effective batch 8,
-`grad_accum=8`), validation-loss evaluation every 200 steps on a fixed
-deterministic 128-example validation subset, early stopping patience 2, and
-evaluation on up to 400 validation cases plus the full 680-case creative
-independent diagnostic set (`p6-creative-independent-v1`; same harness/limits
-for every candidate). T4 sessions are the slowest; use `--gpu L4` or `--gpu
+`train_batch_size=1`, `grad_accum=8`), validation-loss evaluation every 100
+steps on a fixed deterministic 128-example validation subset, early stopping
+patience 2, and evaluation on up to 400 validation cases plus the full 680-case
+creative independent diagnostic set (`p6-creative-independent-v1`; same
+harness/limits for every candidate). T4 sessions are the slowest; use `--gpu L4` or `--gpu
 A100` only if your Colab account has access and you accept the cost. This
 account was probed on 2026-12-22: L4 and A100 allocations were rejected
 (no quota/entitlement), so only T4 is available here. If the v2 dataset
@@ -315,11 +325,23 @@ different dataset hashes.
 - Session name: deterministic `weave-<sanitized-run_id>-<bundle sha256[:8]>`.
 - Remote root: `/content/weave_colab/<run_id>/` (bundle, extracted tree,
   `out/run.log`, `out/training_result.json`, `out/remote_summary.json`,
-  `out/artifacts.tar.gz`).
+  `out/training_artifacts.tar.gz`, `out/artifacts.tar.gz`). The
+  `training_artifacts.tar.gz` snapshot (adapter(s) + `training_result.json`,
+  excluding checkpoints/evaluation) is written immediately after training and
+  before generation evaluation; if the CLI websocket drops, the host recovery
+  poller downloads it as soon as it appears so a later session loss cannot
+  discard the trained adapter.
+- Progress logging: `train_lora.py` emits `epoch_start`, step rows with
+  `epoch`, `epoch_examples`/`epoch_examples_total`, `epoch_progress`,
+  `run_progress`, `examples_seen`/`planned_examples`, `elapsed_s`, `eta_s`,
+  `steps_per_s`, `tokens_per_s`, then `epoch_complete`/`train_complete`.
+  `evaluate.py` emits `evaluation_start`, `evaluation_ready` and progress rows
+  with `elapsed`/`eta` plus `evaluation_complete`.
 - The trainer supports the existing config fields unchanged plus optional
   `precision` (`auto` picks bf16 on GPUs that support it, otherwise fp16; T4
-  uses fp16 with GradScaler, L4/A100 use bf16 without scaler), `gradient_checkpointing`,
-  deterministic order, `seq_len`, `grad_accum`, `save_steps`, `eval_steps`,
+  uses fp16 with GradScaler, L4/A100 use bf16 without scaler),
+  `gradient_checkpointing`, deterministic order, `seq_len`, `train_batch_size`
+  (per-device micro-batch; default 1), `grad_accum`, `save_steps`, `eval_steps`,
   `eval_max_examples`, `eval_batch_size`, `early_stopping_patience`, and
   `max_epochs` cap. Old v9/v10 configs without these fields keep their original
   fp16/local behavior.

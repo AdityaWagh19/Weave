@@ -474,8 +474,19 @@ def test_candidate_recipes_are_shared_across_model_sizes() -> None:
     assert recipe["lora"]["dropout"] == 0.05
     assert recipe["seed"] == 20261221
     assert recipe["seq_len"] == 1536
-    assert recipe["gradient_checkpointing"] is True
+    assert recipe["train_batch_size"] * recipe["grad_accum"] == 8
     assert recipe["early_stopping_patience"] == 2
+    assert full[0]["gradient_checkpointing"] is False
+    assert full[1]["gradient_checkpointing"] is True
+    assert full[2]["gradient_checkpointing"] is True
+    triage = [
+        _read_config("p6-creative-qwen05b-lora-triage-v2.json"),
+        _read_config("p6-creative-qwen15b-qlora-triage-v2.json"),
+    ]
+    assert colab_train.shared_recipe(triage[0]) == colab_train.shared_recipe(triage[1])
+    assert triage[0]["train_batch_size"] * triage[0]["grad_accum"] == 8
+    assert triage[0]["gradient_checkpointing"] is False
+    assert triage[1]["gradient_checkpointing"] is True
     assert recipe["evaluation"]["run_validation"] is True
     assert recipe["evaluation"]["run_independent_eval"] is True
     assert recipe["evaluation"]["max_new_tokens"] == 768
@@ -675,6 +686,11 @@ def test_remote_archive_hash_and_artifact_packaging(tmp_path: Path) -> None:
     extracted = tmp_path / "extracted"
     colab_train.safe_extract_tar_gz(artifacts_a, extracted)
     assert (extracted / "training_result.json").read_text(encoding="utf-8") == "{}\n"
+    snapshot = tmp_path / "training_artifacts.tar.gz"
+    snapshot_info = remote_train.write_artifacts_tar_gz(
+        output_dir, snapshot, exclude_dirs=("evaluation",)
+    )
+    assert snapshot_info["files"] == ["adapter_config.json", "training_result.json"]
 
 
 def test_safe_extract_rejects_path_traversal(tmp_path: Path) -> None:

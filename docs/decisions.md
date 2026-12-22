@@ -1164,8 +1164,31 @@ and human-authored held-out (150–300) budgets are unchanged.
   The host orchestrator now detects `Connection was lost.` on `exec_remote`,
   polls remote `ls` for `remote_summary.json` (30s intervals, 48h cap, latest
   remote log line surfaced) and records a `recover_remote` step before
-  downloading artifacts; session disappearance still fails cleanly. Unit test
-  added (`tests/training/test_colab_training.py`, 32 passed).
+  downloading artifacts. The recovery poller also downloads any
+  `training_artifacts.tar.gz` snapshot as soon as it appears. Session
+  disappearance still fails cleanly, but a saved snapshot preserves the trained
+  adapter/result. Unit test added (`tests/training/test_colab_training.py`,
+  32 passed).
+- **Second 0.5B triage attempt and optimization pass (2026-12-22):** the
+  recovery-enabled retry trained all 800 steps (`~950 tok/s`, best val loss
+  0.006145 at step 800) and reached 25/100 on the final 100-case validation
+  generation evaluation before the Colab session disappeared (~55 min after
+  creation; the host had no local adapter because evaluation ran before
+  artifact download). Changes made: `remote_train.py` now writes
+  `out/training_artifacts.tar.gz` (selected/root adapter + training_result,
+  excluding checkpoints/evaluation) immediately after training and the host
+  recovery poller saves it as soon as it appears; `train_lora.py` adds
+  epoch/ETA/overall-progress logging (`epoch_start`, per-step epoch/run
+  progress/`eta_s`, `epoch_complete`, `train_complete`), supports
+  `train_batch_size` micro-batching while preserving effective batch,
+  respects `gradient_checkpointing` for 4-bit models, and uses
+  `torch.inference_mode()` for validation loss; `evaluate.py` logs
+  start/ready/elapsed/ETA/complete progress. Configs now evaluate validation
+  loss every 100 steps (early stopping patience 2; checkpoints every 200) and
+  keep effective batch 8; 0.5B FP16 uses `gradient_checkpointing=false`
+  (resource knob, no quality-recipe change), 1.5B/3B QLoRA keep checkpointing.
+  Shared quality recipe test still passes; unit tests 32 passed. Triage
+  relaunched after these changes.
 - **Staged smoke then full bake-off (smokes complete; full v2 pending):**
   local smoke on existing `p6-creative-v1` completed with
   Qwen2.5-0.5B-Instruct FP16 LoRA (100 steps, GTX 1650): dtype float16, peak
