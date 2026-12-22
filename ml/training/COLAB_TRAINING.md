@@ -19,6 +19,8 @@ LoRA/QLoRA only — no full fine-tune, no training from scratch, no 7B model
 | `ml/training/colab/requirements-colab.txt` | Pinned Colab runtime packages (also bundled and hash-verified). |
 | `ml/training/configs/p6-creative-qwen05b-lora-smoke-v1.json` | Smoke/diagnostic FP16 LoRA on synthetic `p6-creative-v1`. |
 | `ml/training/configs/p6-creative-qwen15b-qlora-smoke-v1.json` | Smoke/diagnostic 4-bit NF4 QLoRA on synthetic `p6-creative-v1`. |
+| `ml/training/configs/p6-creative-qwen05b-lora-triage-v2.json` | Triage diagnostic only, Qwen2.5-0.5B FP16 LoRA on synthetic `p6-creative-v2` (800 steps, 100 validation cases, no independent eval). |
+| `ml/training/configs/p6-creative-qwen15b-qlora-triage-v2.json` | Triage diagnostic only, Qwen2.5-1.5B 4-bit NF4 QLoRA on synthetic `p6-creative-v2` (800 steps, 100 validation cases, no independent eval). |
 | `ml/training/configs/p6-creative-qwen05b-lora-v2.json` | Full candidate bake-off, Qwen2.5-0.5B FP16 LoRA on synthetic `p6-creative-v2`. |
 | `ml/training/configs/p6-creative-qwen15b-qlora-v2.json` | Full candidate bake-off, Qwen2.5-1.5B 4-bit QLoRA on synthetic `p6-creative-v2`. |
 | `ml/training/configs/p6-creative-qwen3b-qlora-v2.json` | Full candidate bake-off, Qwen2.5-3B 4-bit QLoRA on synthetic `p6-creative-v2`. |
@@ -30,13 +32,17 @@ cosine schedule, seed `20261221`, deterministic data order, gradient
 checkpointing, validation-loss early stopping patience 2, same evaluation
 limits and prompt template `p6-designspec-extract-1.5`). The smoke configs on
 `p6-creative-v1` use `seq_len=512` / `max_new_tokens=192` (v1 answers are
-short). The full v2 configs use `seq_len=1536` / `max_new_tokens=768`: v2
-`model_target`s reach 631 tokens (total prompt+target up to 1473 tokens in
-train and 1374 in validation; independent prompt+target reaches 1583), so
-512/192 would truncate or reject a large fraction of v2 records during
-training and evaluation. Only the model size and size-appropriate
-precision/quantization differ: 0.5B uses FP16 LoRA; 1.5B/3B use 4-bit NF4
-QLoRA. 3B configs additionally require `cloud_compute: true` in `train_lora.py`.
+short). The triage configs on `p6-creative-v2` use `seq_len=1536` /
+`max_new_tokens=384` with 800 optimizer steps, 100 validation cases and no
+independent eval; they are diagnostic only. The full v2 configs use
+`seq_len=1536` / `max_new_tokens=768` with up to 2000 steps, 400 validation
+cases and the full 680-case independent diagnostic set: v2 `model_target`s
+reach 631 tokens (total prompt+target up to 1473 tokens in train and 1374 in
+validation; independent prompt+target reaches 1583), so 512/192 would truncate
+or reject a large fraction of v2 records during training and evaluation. Only
+the model size and size-appropriate precision/quantization differ: 0.5B uses
+FP16 LoRA; 1.5B/3B use 4-bit NF4 QLoRA. 3B configs additionally require
+`cloud_compute: true` in `train_lora.py`.
 
 ## Windows / WSL2 / Linux / macOS notes
 
@@ -211,6 +217,30 @@ paths/hash embedded and invokes the documented no-argument `colab exec -f` form.
 If your CLI version differs, check `colab exec --help` and adapt clearly rather
 than relying on undocumented `--` forwarding.
 
+## Triage before full `p6-creative-v2` bake-off
+
+The owner-directed staged bake-off (2026-12-22) runs cheap triage first and
+pays for a full run only for the triage winner:
+
+1. Run the 0.5B triage, then the 1.5B triage (sequentially on the current
+   Colab account, which permits one active T4 assignment).
+2. Run the full v2 recipe only for the triage winner (up to 2000 steps, 400
+   validation cases, full 680 independent cases, `max_new_tokens=768`).
+3. Train 3B only if both 0.5B and 1.5B fail the quality gates.
+
+```bash
+python3 ml/training/colab_train.py \
+  --config ml/training/configs/p6-creative-qwen05b-lora-triage-v2.json
+python3 ml/training/colab_train.py \
+  --config ml/training/configs/p6-creative-qwen15b-qlora-triage-v2.json
+```
+
+Triage runs use 800 optimizer steps, 100 validation cases,
+`max_new_tokens=384` and skip independent eval. They are diagnostic only and
+must never be cited as D-09/A1 acceptance evidence; record their
+result/provenance JSON like any other run, but keep the `triage-diagnostic`
+label. A triage run does not replace the full recipe for the winner.
+
 ## Full `p6-creative-v2` candidate bake-off
 
 Once the other dataset work item has produced
@@ -229,15 +259,17 @@ python3 ml/training/colab_train.py \
   --config ml/training/configs/p6-creative-qwen3b-qlora-v2.json --dry-run
 ```
 
-Real candidate runs. Sequential execution is the safe default; parallel runs
-are supported when each process uses its own `--colab-config <state.json>`
-session-state file (and therefore its own run/session names, remote directory
-and outputs) and the Colab account permits multiple concurrent GPU
-assignments. Every concurrent session consumes compute units at the account's
-hourly rate, and Colab may reject a second GPU session with a quota/
-entitlement error; if that happens, let the active run finish and launch the
-remaining candidates afterward. Do not point parallel runs at the same state
-file: the Colab CLI's local session state is a single JSON store.
+Real candidate runs. Run only the triage winner's full config; the other full
+configs are retained in case the winner fails and a larger candidate has to be
+run later. Sequential execution is the safe default, and the current Colab
+account permits only one active T4 assignment. Parallel runs are supported
+when each process uses its own `--colab-config <state.json>` session-state
+file (and therefore its own run/session names, remote directory and outputs)
+and the Colab account permits multiple concurrent GPU assignments — a second
+concurrent T4 allocation was refused on this account. Every concurrent session
+consumes compute units at the account's hourly rate. Do not point parallel runs
+at the same state file: the Colab CLI's local session state is a single JSON
+store.
 
 ```bash
 # Sequential
@@ -265,17 +297,18 @@ On native Windows use the `.venv\Scripts\python.exe` / `--colab-bin
 D:\colab-cli-venv\Scripts\colab.exe --allow-unsupported-platform` form and
 start each run as a separate PowerShell background job or terminal.
 
-All three configs use the same seed/data order, up to 2000 steps/one epoch
-(covering the full 15,587-record train split with effective batch 8,
+All three full configs use the same seed/data order, up to 2000 steps/one
+epoch (covering the full 15,587-record train split with effective batch 8,
 `grad_accum=8`), validation-loss evaluation every 200 steps on a fixed
 deterministic 128-example validation subset, early stopping patience 2, and
-evaluation on up to 400 validation cases plus up to 400 cases from the 680-case
-creative independent diagnostic set (`p6-creative-independent-v1`; same
-harness/limits for every candidate; use the full 680 for the final winner).
-Older T4 sessions are usually the slowest; use `--gpu L4` or `--gpu A100` only
-if your Colab account has access and you accept the cost. If the v2 dataset
-changes, re-run all three candidates;
-never mix candidates trained on different dataset hashes.
+evaluation on up to 400 validation cases plus the full 680-case creative
+independent diagnostic set (`p6-creative-independent-v1`; same harness/limits
+for every candidate). T4 sessions are the slowest; use `--gpu L4` or `--gpu
+A100` only if your Colab account has access and you accept the cost. This
+account was probed on 2026-12-22: L4 and A100 allocations were rejected
+(no quota/entitlement), so only T4 is available here. If the v2 dataset
+changes, re-run the triage/full candidates; never mix candidates trained on
+different dataset hashes.
 
 ## Remote behavior, artifacts and provenance
 
@@ -332,7 +365,9 @@ never mix candidates trained on different dataset hashes.
 - Early stopping (patience 2, min delta 0) limits wasted steps when validation
   loss plateaus. Keep full runs within a single session; 3B QLoRA on T4 is the
   slowest/most memory-constrained candidate and may take substantially longer
-  than 0.5B/1.5B. Prefer L4/A100 only when budget/entitlement allow.
+  than 0.5B/1.5B, so train 3B only if both smaller candidates fail. Prefer
+  L4/A100 only when budget/entitlement allow (this account currently rejects
+  both).
 - Cleanup: stop sessions, optionally delete remote `/content/weave_colab/<run>`
   (`colab ssh`/kernel command) or let the stopped VM disappear. Commit the
   small `ml/training/results/<run_id>.json` and

@@ -74,7 +74,7 @@
     "run_validation": true,
     "run_independent_eval": true,
     "validation_limit": 400,
-    "independent_eval_limit": 400,
+    "independent_eval_limit": 680,
     "max_new_tokens": 768,
     "load_in_4bit": true,
     "dtype": "auto",

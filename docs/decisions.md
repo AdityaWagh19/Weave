@@ -1121,19 +1121,40 @@ and human-authored held-out (150–300) budgets are unchanged.
   `ml/training/configs/p6-creative-qwen05b-lora-smoke-v1.json` and
   `ml/training/configs/p6-creative-qwen15b-qlora-smoke-v1.json` (100 steps,
   20 validation + 20 creative independent eval cases, synthetic
-  `p6-creative-v1`); `ml/training/configs/p6-creative-qwen05b-lora-v2.json`,
+  `p6-creative-v1`); `ml/training/configs/p6-creative-qwen05b-lora-triage-v2.json`
+  and `ml/training/configs/p6-creative-qwen15b-qlora-triage-v2.json`
+  (triage-diagnostic only: 800 steps, 100 validation cases,
+  `max_new_tokens=384`, no independent eval, synthetic `p6-creative-v2`);
+  `ml/training/configs/p6-creative-qwen05b-lora-v2.json`,
   `ml/training/configs/p6-creative-qwen15b-qlora-v2.json` and
   `ml/training/configs/p6-creative-qwen3b-qlora-v2.json` (max_steps 2000 / one
   epoch, grad_accum 8, `seq_len=1536`, `max_new_tokens=768` to cover v2
   targets up to 631 tokens, eval/save every 200, validation_limit 400,
-  independent_eval_limit 400, evaluation dataset
-  `p6-creative-independent-v1`; use the full 680 cases for the final winner).
-  Smoke configs keep `seq_len=512`/`max_new_tokens=192` for short v1 outputs.
+  independent_eval_limit 680, evaluation dataset
+  `p6-creative-independent-v1`). Smoke configs keep
+  `seq_len=512`/`max_new_tokens=192` for short v1 outputs.
   `precision=auto` uses FP16 on Turing GPUs (GTX 1650 and Colab T4) and BF16
   only on compute capability >=8. LoRA/QLoRA only; no full fine-tuning and no
   training from scratch; 7B+ requires a separate explicit owner decision.
   Local inference remains first-class; optional cloud-assisted training/eval
   sweeps are allowed only as defined in D-20 for synthetic/curriculum data.
+- **Triage-first v2 bake-off (owner direction, 2026-12-22):** the 3B full run
+  was stopped to avoid paying the longest candidate's cost up front. Run 0.5B
+  triage (`p6-creative-qwen05b-lora-triage-v2.json`), then 1.5B triage
+  (`p6-creative-qwen15b-qlora-triage-v2.json`): 800 optimizer steps, 100
+  validation cases, `max_new_tokens=384`, no independent eval, synthetic
+  `p6-creative-v2` only. Triage results are diagnostic and must never be cited
+  as D-09/A1 acceptance evidence. Run the full v2 recipe (up to 2000 steps,
+  400 validation cases, full 680 independent diagnostic cases,
+  `max_new_tokens=768`) only for the triage winner; train 3B only if both 0.5B
+  and 1.5B fail the quality gates. The current Colab account was probed: only
+  one active T4 assignment is allowed (L4/A100 allocation rejected for no
+  quota/entitlement; a second concurrent T4 allocation refused), so runs are
+  sequential on this account. Other free/credit providers evaluated on
+  2026-12-22 (Kaggle T4 x2 ~30 GPU-h/week with 12h sessions; Modal Starter
+  $30/month credits and Modal Academics grants; Azure for Students $100) are
+  not approved under D-20; any provider switch requires a D-20 update with the
+  same synthetic-only/local-inference guardrails.
 - **Staged smoke then full bake-off (smokes complete; full v2 pending):**
   local smoke on existing `p6-creative-v1` completed with
   Qwen2.5-0.5B-Instruct FP16 LoRA (100 steps, GTX 1650): dtype float16, peak
@@ -1157,7 +1178,9 @@ and human-authored held-out (150–300) budgets are unchanged.
   v2 record; v2 configs were corrected to `seq_len=1536`/`max_new_tokens=768`.
   Full v2 bake-off runs can run sequentially or in parallel with isolated
   per-run `--colab-config` CLI state files (subject to Colab account GPU
-  concurrency/compute-unit limits; stop in `finally`). Every smoke/full run
+  concurrency/compute-unit limits; stop in `finally`). On this account only
+  one T4 assignment is permitted, so triage and full runs are sequential.
+  Every smoke/triage/full run
   uses pinned dependencies/configs, hashed dataset bundles, manifest/hash
   verification, synthetic provenance enforcement, adapter/result download and
   retention/cost/session cleanup (D-20); small result/provenance/evaluation
@@ -1171,7 +1194,7 @@ and human-authored held-out (150–300) budgets are unchanged.
   `ml/training/colab/remote_bootstrap_template.py`,
   `ml/training/colab/requirements-colab.txt`, runbook
   `ml/training/COLAB_TRAINING.md`, and `tests/training/test_colab_training.py`
-  (30 passed); tests pass locally including v2 dataset, Colab tooling and the
+  (31 passed); tests pass locally including v2 dataset, Colab tooling and the
   creative layer. Historical `p6-synthetic-v9`/`p6-creative-v1` manifests and
   evidence are preserved.
 - **Selection rule:** choose the **smallest** `Qwen2.5-Instruct` candidate that

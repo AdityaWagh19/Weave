@@ -26,6 +26,8 @@ PROMPT_TEMPLATE_VERSION = "p6-designspec-extract-1.5"
 NEW_CONFIG_NAMES = (
     "p6-creative-qwen05b-lora-smoke-v1.json",
     "p6-creative-qwen15b-qlora-smoke-v1.json",
+    "p6-creative-qwen05b-lora-triage-v2.json",
+    "p6-creative-qwen15b-qlora-triage-v2.json",
     "p6-creative-qwen05b-lora-v2.json",
     "p6-creative-qwen15b-qlora-v2.json",
     "p6-creative-qwen3b-qlora-v2.json",
@@ -394,6 +396,29 @@ def test_new_configs_validate_and_have_expected_model_dataset_and_quantization()
             == "ml/data_generation/manifests/p6-creative-independent-v1.manifest.json"
         )
 
+    triage_models = {
+        "p6-creative-qwen05b-lora-triage-v2.json": "Qwen/Qwen2.5-0.5B-Instruct",
+        "p6-creative-qwen15b-qlora-triage-v2.json": "Qwen/Qwen2.5-1.5B-Instruct",
+    }
+    for name, model in triage_models.items():
+        config = _read_config(name)
+        assert config["run_kind"] == "triage-diagnostic"
+        assert config["model"] == model
+        assert config["train_data"] == "datasets/raw/p6-creative-v2/train.jsonl"
+        assert config["validation_data"] == "datasets/raw/p6-creative-v2/validation.jsonl"
+        assert (
+            config["dataset_manifest"]
+            == "ml/data_generation/manifests/p6-creative-v2.manifest.json"
+        )
+        assert config["dataset_version"] == "p6-creative-v2"
+        assert config["max_steps"] == 800
+        assert config["seq_len"] == 1536
+        assert config["evaluation"]["validation_limit"] == 100
+        assert config["evaluation"]["independent_eval_limit"] == 0
+        assert config["evaluation"]["run_independent_eval"] is False
+        assert config["evaluation"]["max_new_tokens"] == 384
+        assert "dataset" not in config["evaluation"]
+
     full_models = {
         "p6-creative-qwen05b-lora-v2.json": "Qwen/Qwen2.5-0.5B-Instruct",
         "p6-creative-qwen15b-qlora-v2.json": "Qwen/Qwen2.5-1.5B-Instruct",
@@ -412,7 +437,7 @@ def test_new_configs_validate_and_have_expected_model_dataset_and_quantization()
         assert config["dataset_version"] == "p6-creative-v2"
         assert config["max_steps"] == 2000
         assert config["evaluation"]["validation_limit"] == 400
-        assert config["evaluation"]["independent_eval_limit"] == 400
+        assert config["evaluation"]["independent_eval_limit"] == 680
 
 
 def test_candidate_recipes_are_shared_across_model_sizes() -> None:
@@ -882,6 +907,7 @@ def test_real_v1_dataset_passes_safety_guard_if_present() -> None:
     [
         "p6-creative-qwen05b-lora-smoke-v1.json",
         "p6-creative-qwen15b-qlora-smoke-v1.json",
+        "p6-creative-qwen05b-lora-triage-v2.json",
         "p6-creative-qwen05b-lora-v2.json",
         "p6-creative-qwen3b-qlora-v2.json",
     ],
