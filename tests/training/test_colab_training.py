@@ -442,11 +442,12 @@ def test_candidate_recipes_are_shared_across_model_sizes() -> None:
     assert recipe["lora"]["alpha"] == 32
     assert recipe["lora"]["dropout"] == 0.05
     assert recipe["seed"] == 20261221
-    assert recipe["seq_len"] == 512
+    assert recipe["seq_len"] == 1536
     assert recipe["gradient_checkpointing"] is True
     assert recipe["early_stopping_patience"] == 2
     assert recipe["evaluation"]["run_validation"] is True
     assert recipe["evaluation"]["run_independent_eval"] is True
+    assert recipe["evaluation"]["max_new_tokens"] == 768
 
 
 def test_train_lora_config_compatibility_preserves_old_and_accepts_new() -> None:
@@ -996,6 +997,43 @@ def test_dry_run_flags_keep_session_and_high_mem(tmp_path: Path) -> None:
     new_argv = provenance["commands"][0]["argv"]
     assert "--high-mem" in new_argv
     assert "L4" in new_argv
+
+
+def test_dry_run_isolated_colab_state_file(tmp_path: Path) -> None:
+    repo = _make_fixture_repo(tmp_path)
+    work_dir = tmp_path / "dry_isolated"
+    state_path = tmp_path / "state" / "run-a.json"
+    rc = colab_train.main(
+        [
+            "--repo-root",
+            str(repo),
+            "--config",
+            "ml/training/configs/p6-creative-qwen15b-qlora-v2.json",
+            "--dry-run",
+            "--work-dir",
+            str(work_dir),
+            "--colab-config",
+            str(state_path),
+        ]
+    )
+    assert rc == 0
+    provenance = json.loads(
+        (work_dir / "run_provenance.json").read_text(encoding="utf-8")
+    )
+    resolved_state = str(state_path.resolve())
+    assert provenance["colab_state_path"] == resolved_state
+    for entry in provenance["commands"]:
+        argv = entry["argv"]
+        assert argv[0:4] == ["colab", "--config", resolved_state, argv[3]]
+        assert argv[3] in {
+            "new",
+            "install",
+            "exec",
+            "upload",
+            "download",
+            "log",
+            "stop",
+        }
 
 
 # ---------------------------------------------------------------------------

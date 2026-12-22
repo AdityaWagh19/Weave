@@ -24,14 +24,19 @@ LoRA/QLoRA only — no full fine-tune, no training from scratch, no 7B model
 | `ml/training/configs/p6-creative-qwen3b-qlora-v2.json` | Full candidate bake-off, Qwen2.5-3B 4-bit QLoRA on synthetic `p6-creative-v2`. |
 | `tests/training/test_colab_training.py` | Stdlib/mock tests (no torch, colab CLI or network needed). |
 
-All candidate configs share one recipe (Qwen2.5-Instruct family, LoRA
-`r=16/alpha=32/dropout=0.05` on the seven Qwen projections, `lr=1e-4`, cosine
-schedule, seed `20261221`, deterministic data order, `seq_len=512`, gradient
-checkpointing, validation-loss early stopping patience 2, same evaluation limits
-and prompt template `p6-designspec-extract-1.5`). Only the model size and
-size-appropriate precision/quantization differ: 0.5B uses FP16 LoRA; 1.5B/3B
-use 4-bit NF4 QLoRA. 3B configs additionally require `cloud_compute: true` in
-`train_lora.py`.
+All candidates in the same stage share one recipe (Qwen2.5-Instruct family,
+LoRA `r=16/alpha=32/dropout=0.05` on the seven Qwen projections, `lr=1e-4`,
+cosine schedule, seed `20261221`, deterministic data order, gradient
+checkpointing, validation-loss early stopping patience 2, same evaluation
+limits and prompt template `p6-designspec-extract-1.5`). The smoke configs on
+`p6-creative-v1` use `seq_len=512` / `max_new_tokens=192` (v1 answers are
+short). The full v2 configs use `seq_len=1536` / `max_new_tokens=768`: v2
+`model_target`s reach 631 tokens (total prompt+target up to 1473 tokens in
+train and 1374 in validation; independent prompt+target reaches 1583), so
+512/192 would truncate or reject a large fraction of v2 records during
+training and evaluation. Only the model size and size-appropriate
+precision/quantization differ: 0.5B uses FP16 LoRA; 1.5B/3B use 4-bit NF4
+QLoRA. 3B configs additionally require `cloud_compute: true` in `train_lora.py`.
 
 ## Windows / WSL2 / Linux / macOS notes
 
@@ -146,7 +151,7 @@ safety guard, writes `ml/out/colab/<run_id>/bundle.tar.gz`,
 (`mode: dry_run`), and prints the exact commands. It also proves the bundle
 hash is reproducible.
 
-Real smoke run, one session at a time:
+Real smoke run (sequential default; parallel requires distinct `--colab-config` files):
 
 ```bash
 # WSL2 / Linux / macOS
@@ -224,17 +229,41 @@ python3 ml/training/colab_train.py \
   --config ml/training/configs/p6-creative-qwen3b-qlora-v2.json --dry-run
 ```
 
-Real candidate runs (run sequentially, not in parallel, to respect Colab
-quota/session limits and keep provenance clean):
+Real candidate runs. Sequential execution is the safe default; parallel runs
+are supported when each process uses its own `--colab-config <state.json>`
+session-state file (and therefore its own run/session names, remote directory
+and outputs) and the Colab account permits multiple concurrent GPU
+assignments. Every concurrent session consumes compute units at the account's
+hourly rate, and Colab may reject a second GPU session with a quota/
+entitlement error; if that happens, let the active run finish and launch the
+remaining candidates afterward. Do not point parallel runs at the same state
+file: the Colab CLI's local session state is a single JSON store.
 
 ```bash
+# Sequential
 python3 ml/training/colab_train.py \
   --config ml/training/configs/p6-creative-qwen05b-lora-v2.json
 python3 ml/training/colab_train.py \
   --config ml/training/configs/p6-creative-qwen15b-qlora-v2.json
 python3 ml/training/colab_train.py \
   --config ml/training/configs/p6-creative-qwen3b-qlora-v2.json
+
+# Parallel (only if the account allows multiple concurrent GPU sessions)
+python3 ml/training/colab_train.py \
+  --config ml/training/configs/p6-creative-qwen05b-lora-v2.json \
+  --colab-config ml/out/colab/p6-creative-qwen05b-lora-v2/colab-state.json &
+python3 ml/training/colab_train.py \
+  --config ml/training/configs/p6-creative-qwen15b-qlora-v2.json \
+  --colab-config ml/out/colab/p6-creative-qwen15b-qlora-v2/colab-state.json &
+python3 ml/training/colab_train.py \
+  --config ml/training/configs/p6-creative-qwen3b-qlora-v2.json \
+  --colab-config ml/out/colab/p6-creative-qwen3b-qlora-v2/colab-state.json &
+wait
 ```
+
+On native Windows use the `.venv\Scripts\python.exe` / `--colab-bin
+D:\colab-cli-venv\Scripts\colab.exe --allow-unsupported-platform` form and
+start each run as a separate PowerShell background job or terminal.
 
 All three configs use the same seed/data order, up to 2000 steps/one epoch
 (covering the full 15,587-record train split with effective batch 8,
@@ -277,7 +306,10 @@ never mix candidates trained on different dataset hashes.
   config SHA-256, dataset version/hash/manifest hashes, safety summary, bundle
   SHA-256/manifest SHA-256, remote paths, session/GPU/keep-session flags,
   all commands with return codes, timestamps (real runs), downloaded artifact
-  hashes/extraction paths, and final status. On success a copy is archived
+  hashes/extraction paths, and final status. When `--colab-config` is used the
+  isolated session-state path is recorded as `colab_state_path` (path only;
+  never copy the state file or OAuth tokens into the repository). On success a
+  copy is archived
   next to the tracked result as
   `ml/training/results/<run_id>.provenance.json` so the run record is
   version-controlled without committing bundles, adapters, or checkpoints.

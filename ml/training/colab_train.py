@@ -1404,6 +1404,7 @@ def build_plan(
     keep_session: bool | None = None,
     session_name: str | None = None,
     allow_unsupported_platform: bool = False,
+    colab_config: Path | None = None,
 ) -> dict[str, Any]:
     repo_root = repo_root.resolve()
     work_dir = work_dir.resolve()
@@ -1442,7 +1443,10 @@ def build_plan(
     prepare_path = write_remote_prepare_script(
         work_dir, remote_work_dir=remote_work_dir
     )
-    prefix = resolve_colab_prefix(colab_bin)
+    resolved_colab_config = (
+        str(colab_config.resolve()) if colab_config is not None else None
+    )
+    prefix = resolve_colab_prefix(colab_bin, resolved_colab_config)
     artifacts_local = work_dir / "artifacts.tar.gz"
     summary_local = work_dir / "remote_summary.json"
     run_log_local = work_dir / "run.log"
@@ -1583,16 +1587,23 @@ def build_plan(
         "requirements": requirements,
         "commands": commands,
         "colab_prefix": prefix,
+        "colab_config": resolved_colab_config,
         "allow_unsupported_platform": allow_unsupported_platform,
     }
 
 
-def resolve_colab_prefix(colab_bin: str) -> list[str]:
+def resolve_colab_prefix(
+    colab_bin: str, colab_config: str | Path | None = None
+) -> list[str]:
     if not colab_bin or not colab_bin.strip():
         raise ConfigValidationError("colab binary must be non-empty")
     if colab_bin.lower().endswith(".py"):
-        return [sys.executable, str(Path(colab_bin).resolve())]
-    return [colab_bin]
+        prefix = [sys.executable, str(Path(colab_bin).resolve())]
+    else:
+        prefix = [colab_bin]
+    if colab_config is not None:
+        prefix.extend(["--config", str(Path(colab_config).resolve())])
+    return prefix
 
 
 def render_command(argv: list[str]) -> str:
@@ -1662,6 +1673,8 @@ def make_provenance(
             for command in plan["commands"]
         ],
     }
+    if plan.get("colab_config") is not None:
+        provenance["colab_state_path"] = plan["colab_config"]
     if started_at is not None or finished_at is not None:
         provenance["started_at"] = started_at
         provenance["finished_at"] = finished_at
@@ -1810,7 +1823,7 @@ def execute_plan(
         raise error
     prefix = list(plan["colab_prefix"])
     if colab_bin is not None:
-        prefix = resolve_colab_prefix(colab_bin)
+        prefix = resolve_colab_prefix(colab_bin, plan.get("colab_config"))
     if (
         prefix
         and not Path(prefix[0]).exists()
@@ -2088,6 +2101,15 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="colab CLI executable (or .py shim for tests)",
     )
     parser.add_argument(
+        "--colab-config",
+        type=Path,
+        default=None,
+        help=(
+            "path to an isolated Colab CLI session-state JSON file; use a "
+            "different file per run when launching runs in parallel"
+        ),
+    )
+    parser.add_argument(
         "--allow-nonstandard-eval-path",
         action="store_true",
         help="explicitly allow synthetic independent eval data outside datasets/raw",
@@ -2166,6 +2188,7 @@ def main(argv: list[str] | None = None) -> int:
             keep_session=args.keep_session,
             session_name=args.session_name,
             allow_unsupported_platform=args.allow_unsupported_platform,
+            colab_config=args.colab_config,
         )
         config_rel = _config_rel_for(repo_root, config_path)
         if args.dry_run:

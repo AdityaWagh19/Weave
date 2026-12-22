@@ -1124,15 +1124,17 @@ and human-authored held-out (150–300) budgets are unchanged.
   `p6-creative-v1`); `ml/training/configs/p6-creative-qwen05b-lora-v2.json`,
   `ml/training/configs/p6-creative-qwen15b-qlora-v2.json` and
   `ml/training/configs/p6-creative-qwen3b-qlora-v2.json` (max_steps 2000 / one
-  epoch, grad_accum 8, eval/save every 200, validation_limit 400,
+  epoch, grad_accum 8, `seq_len=1536`, `max_new_tokens=768` to cover v2
+  targets up to 631 tokens, eval/save every 200, validation_limit 400,
   independent_eval_limit 400, evaluation dataset
   `p6-creative-independent-v1`; use the full 680 cases for the final winner).
+  Smoke configs keep `seq_len=512`/`max_new_tokens=192` for short v1 outputs.
   `precision=auto` uses FP16 on Turing GPUs (GTX 1650 and Colab T4) and BF16
   only on compute capability >=8. LoRA/QLoRA only; no full fine-tuning and no
   training from scratch; 7B+ requires a separate explicit owner decision.
   Local inference remains first-class; optional cloud-assisted training/eval
   sweeps are allowed only as defined in D-20 for synthetic/curriculum data.
-- **Staged smoke then full bake-off (local smoke complete; cloud pending):**
+- **Staged smoke then full bake-off (smokes complete; full v2 pending):**
   local smoke on existing `p6-creative-v1` completed with
   Qwen2.5-0.5B-Instruct FP16 LoRA (100 steps, GTX 1650): dtype float16, peak
   VRAM 2.715 GB, 8.8M trainable params, train 667.8 s; validation loss step 25
@@ -1143,15 +1145,24 @@ and human-authored held-out (150–300) budgets are unchanged.
   hallucinations 0/2, creative exact 0/7, creative field presence 0%, latency
   mean 4.29 s / p95 8.66 s. This is clearly a 100-step pipeline smoke,
   underfit/under-covered and **not** model-quality, D-09 or A1 evidence.
-  Dry-runs succeeded for the real v1 smoke configs and v2 0.5B config (safety
-  counts 15,587 / 1,768 / 680; synthetic-only true; hashes verified). A real
-  Colab CLI smoke and full v2 bake-off have **not** been executed: this Windows
-  host has WSL disabled and `colab` is not installed; they require a WSL2 or
-  Linux/macOS runner (run sequentially, one session at a time, stop in
-  `finally`). Every smoke/full run uses pinned dependencies/configs, hashed
-  dataset bundles, manifest/hash verification, synthetic provenance
-  enforcement, adapter/result download and retention/cost/session cleanup
-  (D-20). Local-only remains the default/fallback.
+  Dry-runs succeeded for the real v1 smoke configs and v2 configs (safety
+  counts 15,587 / 1,768 / 680; synthetic-only true; hashes verified). Real
+  Colab CLI smoke runs were then executed from native Windows via the verified
+  CLI path (`--colab-bin ... --allow-unsupported-platform`) and recorded in
+  Commits `01277f1`/`cc34cbf`: Qwen2.5-0.5B FP16 LoRA and Qwen2.5-1.5B 4-bit
+  NF4 QLoRA on `p6-creative-v1` (100 steps each) completed training and
+  validation/independent diagnostics, confirming the pipeline and QLoRA path;
+  they remain underfit diagnostic smokes, not D-09/A1 evidence. The first v2
+  0.5B attempt failed before training because `seq_len=512` rejected a longer
+  v2 record; v2 configs were corrected to `seq_len=1536`/`max_new_tokens=768`.
+  Full v2 bake-off runs can run sequentially or in parallel with isolated
+  per-run `--colab-config` CLI state files (subject to Colab account GPU
+  concurrency/compute-unit limits; stop in `finally`). Every smoke/full run
+  uses pinned dependencies/configs, hashed dataset bundles, manifest/hash
+  verification, synthetic provenance enforcement, adapter/result download and
+  retention/cost/session cleanup (D-20); small result/provenance/evaluation
+  JSON records are committed for audit while weights/datasets/tokens stay out
+  of git. Local-only remains the default/fallback.
 - **Tooling, generator and tests (delivered):**
   `ml/data_generation/generate_creative_v2.py` plus validator extensions
   (`validate_dataset.py`) and `tests/language/test_language_creative_v2_dataset.py`
@@ -1160,7 +1171,7 @@ and human-authored held-out (150–300) budgets are unchanged.
   `ml/training/colab/remote_bootstrap_template.py`,
   `ml/training/colab/requirements-colab.txt`, runbook
   `ml/training/COLAB_TRAINING.md`, and `tests/training/test_colab_training.py`
-  (29 passed); tests pass locally including v2 dataset, Colab tooling and the
+  (30 passed); tests pass locally including v2 dataset, Colab tooling and the
   creative layer. Historical `p6-synthetic-v9`/`p6-creative-v1` manifests and
   evidence are preserved.
 - **Selection rule:** choose the **smallest** `Qwen2.5-Instruct` candidate that
