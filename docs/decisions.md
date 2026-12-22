@@ -1216,7 +1216,22 @@ and human-authored held-out (150–300) budgets are unchanged.
   Shared `shared_recipe` now records `effective_batch_examples=8` rather than
   the individual micro-batch split; 1.5B configs (triage/full) use
   `train_batch_size=2`, `grad_accum=4` while 0.5B/3B use `1`/`8`.
-  `tests/training/test_colab_training.py` now 34 passed.
+  `tests/training/test_colab_training.py` now 35 passed.
+- **Exact cross-session resume (2026-12-22):** `train_lora.py` now supports
+  `--resume-checkpoint` with `checkpoint_state.pt` (optimizer, LambdaLR
+  scheduler, GradScaler, Python/torch/CUDA RNG, shuffled order/position,
+  examples/tokens, history, validation history, best/early-stop state, epoch
+  and elapsed time) and a `resume_start` log event. `colab_train.py` packs a
+  synced checkpoint + best adapter into a verified resume archive, uploads it
+  before `exec_remote`, and the bootstrap verifies/extracts it inside the
+  bundle output dir; `remote_train.py` forwards `--resume-checkpoint` and
+  excludes `checkpoint_state.pt` from final artifact tar. A monitor thread
+  downloads remote run.log checkpoints/best/snapshot every 15s while training
+  runs (requires `--colab-config`), writing to `<work_dir>/synced/` with
+  `sync.log`. Recovered-session detection also stops polling when `colab
+  sessions` reports no active session. `write_bundle` verification ignores
+  generated `ml/out/` extras. 1.5B configs reverted to `1x8` (`2x4` gave
+  ~485 tok/s, no gain over 1x8), triage save_steps every 100. Tests 35 passed.
 - **Staged smoke then full bake-off (smokes complete; full v2 pending):**
   local smoke on existing `p6-creative-v1` completed with
   Qwen2.5-0.5B-Instruct FP16 LoRA (100 steps, GTX 1650): dtype float16, peak
@@ -1256,7 +1271,7 @@ and human-authored held-out (150–300) budgets are unchanged.
   `ml/training/colab/remote_bootstrap_template.py`,
   `ml/training/colab/requirements-colab.txt`, runbook
   `ml/training/COLAB_TRAINING.md`, and `tests/training/test_colab_training.py`
-  (34 passed); tests pass locally including v2 dataset, Colab tooling and the
+  (35 passed); tests pass locally including v2 dataset, Colab tooling and the
   creative layer. Historical `p6-synthetic-v9`/`p6-creative-v1` manifests and
   evidence are preserved.
 - **Selection rule:** choose the **smallest** `Qwen2.5-Instruct` candidate that

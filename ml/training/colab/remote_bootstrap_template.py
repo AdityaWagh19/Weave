@@ -39,8 +39,8 @@ def _sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _safe_extract(archive: Path, destination: Path) -> None:
-    if destination.exists():
+def _safe_extract(archive: Path, destination: Path, *, clean: bool = True) -> None:
+    if clean and destination.exists():
         shutil.rmtree(destination)
     destination.mkdir(parents=True, exist_ok=True)
     root = destination.resolve()
@@ -123,6 +123,49 @@ def main() -> int:
         print("WEAVE_STATUS=failed: missing remote_train.py", flush=True)
         return 2
 
+    resume_archive_value = RUN_SPEC.get("resume_archive_path")
+    resume_checkpoint_path_value = RUN_SPEC.get("resume_checkpoint_path")
+    if resume_archive_value:
+        resume_archive = Path(str(resume_archive_value))
+        expected_resume_sha = str(RUN_SPEC["resume_archive_sha256"])
+        if not resume_archive.is_file():
+            summary = {
+                "status": "failed",
+                "run_id": run_id,
+                "stage": "bootstrap",
+                "error": f"uploaded resume archive not found at {resume_archive}",
+                "bundle_sha256": actual_sha,
+            }
+            summary_path.write_text(
+                json.dumps(summary, indent=2) + "\n", encoding="utf-8"
+            )
+            print("WEAVE_STATUS=failed: missing resume archive", flush=True)
+            return 2
+        actual_resume_sha = _sha256_file(resume_archive)
+        if actual_resume_sha != expected_resume_sha:
+            summary = {
+                "status": "failed",
+                "run_id": run_id,
+                "stage": "bootstrap",
+                "error": (
+                    "resume archive sha256 mismatch: expected "
+                    f"{expected_resume_sha}, got {actual_resume_sha}"
+                ),
+                "bundle_sha256": actual_sha,
+            }
+            summary_path.write_text(
+                json.dumps(summary, indent=2) + "\n", encoding="utf-8"
+            )
+            print("WEAVE_STATUS=failed: resume archive sha256 mismatch", flush=True)
+            return 2
+        resume_extract_dir = Path(str(RUN_SPEC["resume_extract_dir"]))
+        _safe_extract(resume_archive, resume_extract_dir, clean=False)
+        print(f"WEAVE_RESUME_ARCHIVE_SHA256={actual_resume_sha}", flush=True)
+        print(
+            f"WEAVE_RESUME_CHECKPOINT={resume_checkpoint_path_value}",
+            flush=True,
+        )
+
     log_path = out_dir / "run.log"
     command = [
         sys.executable,
@@ -140,6 +183,8 @@ def main() -> int:
     ]
     if bool(RUN_SPEC.get("skip_eval", False)):
         command.append("--skip-eval")
+    if resume_checkpoint_path_value:
+        command.extend(["--resume-checkpoint", str(resume_checkpoint_path_value)])
     env = os.environ.copy()
     env["WEAVE_COLAB_RUN_ID"] = run_id
     env["PYTHONDONTWRITEBYTECODE"] = "1"

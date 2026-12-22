@@ -33,15 +33,15 @@ family, LoRA `r=16/alpha=32/dropout=0.05` on the seven Qwen projections,
 `lr=1e-4`, cosine schedule, seed `20261221`, deterministic data order, effective
 batch 8, validation-loss early stopping patience 2, same evaluation limits and
 prompt template `p6-designspec-extract-1.5`). Validation loss is evaluated every
-100 steps (checkpoints saved every 200 during training; `best/` is saved at
-every validation point), so early stopping can trigger sooner without changing
-the selection rule. Memory/throughput knobs are size-appropriate: 0.5B FP16
-LoRA uses `gradient_checkpointing=false` on T4 (no activation recomputation;
-the small model fits 16 GB), while 1.5B/3B 4-bit NF4 QLoRA keep
-`gradient_checkpointing=true`. Configs keep effective batch 8: 0.5B/3B use
-`train_batch_size=1`, `grad_accum=8`; 1.5B uses `train_batch_size=2`,
-`grad_accum=4` for micro-batching (the trainer supports `train_batch_size>1`
-with a correspondingly reduced `grad_accum`). The smoke configs
+100 steps (checkpoints saved every 200 during training, and every 100 on the
+slow 1.5B triage; `best/` is saved at every validation point), so early
+stopping can trigger sooner without changing the selection rule.
+Memory/throughput knobs are size-appropriate: 0.5B FP16 LoRA uses
+`gradient_checkpointing=false` on T4 (no activation recomputation; the small
+model fits 16 GB), while 1.5B/3B 4-bit NF4 QLoRA keep
+`gradient_checkpointing=true`. Configs keep effective batch 8 with
+`train_batch_size=1`, `grad_accum=8` (micro-batch support exists for future
+memory-safe use). The smoke configs
 on `p6-creative-v1` use `seq_len=512` / `max_new_tokens=192` (v1 answers are
 short). The triage configs on `p6-creative-v2` use `seq_len=1536` /
 `max_new_tokens=384` with 800 optimizer steps, 100 validation cases and no
@@ -311,8 +311,7 @@ start each run as a separate PowerShell background job or terminal.
 
 All three full configs use the same seed/data order, up to 2000 steps/one
 epoch (covering the full 15,587-record train split with effective batch 8:
-0.5B/3B `train_batch_size=1`, `grad_accum=8`; 1.5B `train_batch_size=2`,
-`grad_accum=4`), validation-loss evaluation every 100
+`train_batch_size=1`, `grad_accum=8`), validation-loss evaluation every 100
 steps on a fixed deterministic 128-example validation subset, early stopping
 patience 2, and evaluation on up to 400 validation cases plus the full 680-case
 creative independent diagnostic set (`p6-creative-independent-v1`; same
@@ -322,6 +321,33 @@ account was probed on 2026-12-22: L4 and A100 allocations were rejected
 (no quota/entitlement), so only T4 is available here. If the v2 dataset
 changes, re-run the triage/full candidates; never mix candidates trained on
 different dataset hashes.
+
+## Cross-session checkpoint resume (exact)
+
+While training runs with an isolated `--colab-config` state file, a host
+monitor thread downloads the remote `run.log`, every checkpoint
+(`checkpoints/step-N/adapter_config.json`, `adapter_model.safetensors`,
+`checkpoint_state.pt`) and the latest `best/` adapter into
+`ml/out/colab/<run_id>/synced/`. `checkpoint_state.pt` stores the optimizer,
+scheduler, GradScaler, RNG, data-order/position and early-stopping state, so a
+new session can resume exactly without repeating or skipping examples. If the
+Colab session disappears, rerun with the latest synced checkpoint:
+
+```bash
+python3 ml/training/colab_train.py \
+  --config ml/training/configs/p6-creative-qwen15b-qlora-triage-v2.json \
+  --skip-eval \
+  --resume-checkpoint ml/out/colab/p6-creative-qwen15b-qlora-triage-v2/synced/checkpoints/step-200
+```
+
+`best/` beside `synced/checkpoints` is packed automatically (or pass
+`--resume-best-dir`). The archive is uploaded, SHA-256 verified by the
+bootstrap, extracted under the output directory and passed to `train_lora.py
+--resume-checkpoint`; the state resumes at the next optimizer step and keeps
+the LR schedule/validation history. Checkpoints resume only when config,
+seed, seq_len and effective batch match the saved state; always use synthetic
+data and stop sessions cleanly. This keeps 1.5B/3B long training resilient to
+Colab session limits (save every 100 steps for triage).
 
 ## Training-only + evaluation-only sessions (split long runs)
 
@@ -418,13 +444,13 @@ the local trained adapter archive are uploaded.
   remote output directory via the contents API (every 30s, up to 48h), prints
   remote log progress and resumes artifact/summary download once
   `remote_summary.json` appears. The recovery is recorded as a
-  `recover_remote` step in provenance. Periodic `save_steps` checkpoints and
-  `best/` adapters still exist only inside the live session until the bootstrap
-  completes and packages `out/artifacts.tar.gz`. There is no automatic
-  cross-session resume (`resume_adapter` is intentionally rejected for cloud
-  configs); if the VM itself is preempted or the session disappears, restart
-  from the base model. Use `--keep-session` only for debugging a live session,
-  then stop it manually.
+  `recover_remote` step in provenance. While `--colab-config` is set, the sync
+  monitor downloads each checkpoint/state and latest `best/` adapter into
+  `<work_dir>/synced/` during training, so a preempted session can resume
+  exactly with `--resume-checkpoint` (see above). `resume_adapter` in cloud
+  configs remains rejected; resume uses the verified checkpoint state archive.
+  If no synced checkpoint exists, restart from the base model. Use
+  `--keep-session` only for debugging a live session, then stop it manually.
 - Early stopping (patience 2, min delta 0) limits wasted steps when validation
   loss plateaus. Keep full runs within a single session; 3B QLoRA on T4 is the
   slowest/most memory-constrained candidate and may take substantially longer

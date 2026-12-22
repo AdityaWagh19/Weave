@@ -35,6 +35,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import contextlib
 import gzip
 import hashlib
 import io
@@ -47,6 +48,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import threading
 import time
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -271,7 +273,6 @@ def shared_recipe(config: dict[str, Any]) -> dict[str, Any]:
         "seed": config.get("seed", 0),
         "negative_repeat": config.get("negative_repeat", 1),
         "max_train_examples": config.get("max_train_examples"),
-        "save_steps": list(config.get("save_steps", [])),
         "eval_steps": list(config.get("eval_steps", [])),
         "eval_max_examples": config.get("eval_max_examples", 0),
         "eval_batch_size": config.get("eval_batch_size", 1),
@@ -1358,6 +1359,10 @@ def write_bootstrap_script(
     remote_work_dir: str,
     remote_bundle_path: str,
     skip_eval: bool = False,
+    resume_archive_path: str | None = None,
+    resume_archive_sha256: str | None = None,
+    resume_extract_dir: str | None = None,
+    resume_checkpoint_path: str | None = None,
 ) -> Path:
     template_path = repo_root / BOOTSTRAP_TEMPLATE
     if not template_path.is_file():
@@ -1371,6 +1376,10 @@ def write_bootstrap_script(
         "remote_work_dir": remote_work_dir,
         "remote_bundle_path": remote_bundle_path,
         "skip_eval": bool(skip_eval),
+        "resume_archive_path": resume_archive_path,
+        "resume_archive_sha256": resume_archive_sha256,
+        "resume_extract_dir": resume_extract_dir,
+        "resume_checkpoint_path": resume_checkpoint_path,
     }
     rendered = template.replace(
         "__RUN_SPEC_JSON__", json.dumps(spec, indent=2, sort_keys=True)
@@ -1379,6 +1388,268 @@ def write_bootstrap_script(
     bootstrap_path = work_dir / "remote_bootstrap.py"
     bootstrap_path.write_text(rendered, encoding="utf-8", newline="\n")
     return bootstrap_path
+
+
+def _add_tar_file(tar: tarfile.TarFile, source: Path, arcname: str) -> None:
+    info = tarfile.TarInfo(arcname)
+    info.size = source.stat().st_size
+    info.mtime = 0
+    info.mode = 0o644
+    info.uid = 0
+    info.gid = 0
+    info.uname = ""
+    info.gname = ""
+    info.type = tarfile.REGTYPE
+    with source.open("rb") as handle:
+        tar.addfile(info, handle)
+
+
+def write_resume_archive(
+    checkpoint_dir: Path,
+    best_dir: Path | None,
+    archive_path: Path,
+) -> dict[str, Any]:
+    """Package a synced checkpoint (plus best adapter) for remote resume."""
+    checkpoint_dir = checkpoint_dir.resolve()
+    if not re.fullmatch(r"step-\d+", checkpoint_dir.name):
+        raise ConfigValidationError(
+            f"resume checkpoint directory must be named step-<N>: {checkpoint_dir}"
+        )
+    required_files = (
+        "adapter_config.json",
+        "adapter_model.safetensors",
+        "checkpoint_state.pt",
+    )
+    for filename in required_files:
+        if not (checkpoint_dir / filename).is_file():
+            raise ConfigValidationError(
+                f"resume checkpoint lacks {filename}: {checkpoint_dir}"
+            )
+    files: list[str] = []
+    entries: list[tuple[Path, str]] = []
+    for path in sorted(checkpoint_dir.rglob("*")):
+        if not path.is_file() or path.is_symlink():
+            continue
+        rel = path.relative_to(checkpoint_dir).as_posix()
+        arcname = f"checkpoints/{checkpoint_dir.name}/{rel}"
+        entries.append((path, arcname))
+        files.append(arcname)
+    if best_dir is not None:
+        best_dir = best_dir.resolve()
+        if best_dir.is_dir():
+            if not (best_dir / "adapter_config.json").is_file():
+                raise ConfigValidationError(
+                    f"resume best adapter lacks adapter_config.json: {best_dir}"
+                )
+            if not (
+                (best_dir / "adapter_model.safetensors").is_file()
+                or (best_dir / "adapter_model.bin").is_file()
+            ):
+                raise ConfigValidationError(
+                    f"resume best adapter lacks adapter weights: {best_dir}"
+                )
+            for path in sorted(best_dir.rglob("*")):
+                if not path.is_file() or path.is_symlink():
+                    continue
+                rel = path.relative_to(best_dir).as_posix()
+                arcname = f"best/{rel}"
+                entries.append((path, arcname))
+                files.append(arcname)
+    archive_path.parent.mkdir(parents=True, exist_ok=True)
+    with archive_path.open("wb") as raw, gzip.GzipFile(
+        filename="", mode="wb", fileobj=raw, compresslevel=6, mtime=0
+    ) as gz, tarfile.open(
+        fileobj=gz, mode="w", format=tarfile.GNU_FORMAT
+    ) as tar:
+        for source, arcname in entries:
+            _add_tar_file(tar, source, arcname)
+    return {
+        "path": str(archive_path.resolve()),
+        "sha256": _sha256_file(archive_path),
+        "bytes": archive_path.stat().st_size,
+        "step": checkpoint_dir.name,
+        "checkpoint_rel": f"checkpoints/{checkpoint_dir.name}",
+        "files": sorted(files),
+    }
+
+
+SYNC_POLL_SECONDS = 15.0
+
+
+def _sync_remote_artifacts(
+    *, plan: dict[str, Any], work_dir: Path, stop_event: threading.Event
+) -> None:
+    """Mirror checkpoints, best adapter and snapshot while remote training runs."""
+    colab_config_value = plan.get("colab_config")
+    if not colab_config_value:
+        return
+    original_state = Path(str(colab_config_value))
+    probe_state = work_dir / "sync-probe-state.json"
+    try:
+        shutil.copyfile(original_state, probe_state)
+    except OSError:
+        return
+    base_prefix = list(plan["colab_prefix"])
+    if "--config" in base_prefix:
+        index = base_prefix.index("--config")
+        del base_prefix[index : index + 2]
+    prefix = [*base_prefix, "--config", str(probe_state.resolve())]
+    session = str(plan["session_name"])
+    remote_out_dir = str(plan["remote_out_dir"])
+    remote_output_dir = str(plan["remote_output_dir"])
+    sync_root = work_dir / "synced"
+    checkpoints_root = sync_root / "checkpoints"
+    best_root = sync_root / "best"
+    sync_log_path = work_dir / "sync.log"
+    probe_log_path = work_dir / "sync-run.log"
+    seen_steps: set[int] = set()
+    seen_best_step: int | None = None
+    snapshot_done = False
+
+    def sync_log(message: str) -> None:
+        line = f"[sync] {message}"
+        print(line, flush=True)
+        try:
+            sync_log_path.parent.mkdir(parents=True, exist_ok=True)
+            with sync_log_path.open("a", encoding="utf-8") as handle:
+                handle.write(line + "\n")
+        except OSError:
+            pass
+
+    while not stop_event.wait(SYNC_POLL_SECONDS):
+        download = _run_silent(
+            [
+                *prefix,
+                "download",
+                "-s",
+                session,
+                f"{remote_out_dir}/run.log",
+                str(probe_log_path.resolve()),
+            ]
+        )
+        if download.returncode != 0 or not probe_log_path.is_file():
+            continue
+        try:
+            lines = probe_log_path.read_text(
+                encoding="utf-8", errors="replace"
+            ).splitlines()
+        except OSError:
+            continue
+        pending_steps: list[int] = []
+        best_event: dict[str, Any] | None = None
+        for line in lines:
+            stripped = line.strip()
+            if not stripped.startswith(("{",)):
+                continue
+            try:
+                payload = json.loads(stripped)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(payload, dict) and "checkpoint" in payload:
+                event = payload["checkpoint"]
+                if isinstance(event, dict):
+                    try:
+                        step = int(event["step"])
+                    except (KeyError, TypeError, ValueError):
+                        continue
+                    if step not in seen_steps and step not in pending_steps:
+                        pending_steps.append(step)
+            if isinstance(payload, dict) and "best_checkpoint" in payload:
+                event = payload["best_checkpoint"]
+                if isinstance(event, dict):
+                    try:
+                        step = int(event["step"])
+                    except (KeyError, TypeError, ValueError):
+                        continue
+                    if step != seen_best_step:
+                        best_event = event
+        for step in pending_steps:
+            step_dir = checkpoints_root / f"step-{step}"
+            step_dir.mkdir(parents=True, exist_ok=True)
+            complete = True
+            for filename in (
+                "adapter_config.json",
+                "adapter_model.safetensors",
+                "checkpoint_state.pt",
+            ):
+                destination = step_dir / filename
+                result = _run_silent(
+                    [
+                        *prefix,
+                        "download",
+                        "-s",
+                        session,
+                        f"{remote_output_dir}/checkpoints/step-{step}/{filename}",
+                        str(destination.resolve()),
+                    ]
+                )
+                if result.returncode != 0 or not destination.is_file():
+                    complete = False
+                    break
+            if complete:
+                seen_steps.add(step)
+                sync_log(f"saved checkpoint step {step} -> {step_dir}")
+            else:
+                sync_log(f"checkpoint step {step} not fully available yet")
+        if best_event is not None:
+            try:
+                step = int(best_event["step"])
+            except (KeyError, TypeError, ValueError):
+                step = -1
+            if step > 0:
+                temp_dir = work_dir / f"synced_best_tmp_step-{step}"
+                if temp_dir.exists():
+                    shutil.rmtree(temp_dir, ignore_errors=True)
+                temp_dir.mkdir(parents=True, exist_ok=True)
+                complete = True
+                for filename in (
+                    "adapter_config.json",
+                    "adapter_model.safetensors",
+                ):
+                    destination = temp_dir / filename
+                    result = _run_silent(
+                        [
+                            *prefix,
+                            "download",
+                            "-s",
+                            session,
+                            f"{remote_output_dir}/best/{filename}",
+                            str(destination.resolve()),
+                        ]
+                    )
+                    if result.returncode != 0 or not destination.is_file():
+                        complete = False
+                        break
+                if complete:
+                    if best_root.exists():
+                        shutil.rmtree(best_root, ignore_errors=True)
+                    temp_dir.rename(best_root)
+                    seen_best_step = step
+                    with contextlib.suppress(OSError):
+                        (sync_root / "best_meta.json").write_text(
+                            json.dumps(best_event, indent=2) + "\n",
+                            encoding="utf-8",
+                        )
+                    sync_log(f"saved best adapter step {step}")
+                else:
+                    shutil.rmtree(temp_dir, ignore_errors=True)
+        if not snapshot_done and any(
+            "WEAVE_TRAINING_ARTIFACTS=" in line for line in lines
+        ):
+            target = work_dir / "training_artifacts.tar.gz"
+            result = _run_silent(
+                [
+                    *prefix,
+                    "download",
+                    "-s",
+                    session,
+                    f"{remote_out_dir}/training_artifacts.tar.gz",
+                    str(target.resolve()),
+                ]
+            )
+            if result.returncode == 0 and target.is_file():
+                snapshot_done = True
+                sync_log("saved post-training snapshot")
 
 
 def write_remote_prepare_script(work_dir: Path, *, remote_work_dir: str) -> Path:
@@ -1415,6 +1686,8 @@ def build_plan(
     allow_unsupported_platform: bool = False,
     colab_config: Path | None = None,
     skip_eval: bool = False,
+    resume_checkpoint: Path | None = None,
+    resume_best_dir: Path | None = None,
 ) -> dict[str, Any]:
     repo_root = repo_root.resolve()
     work_dir = work_dir.resolve()
@@ -1442,6 +1715,22 @@ def build_plan(
     remote_work_dir = f"{remote_root}/{normalized['run_id']}"
     remote_bundle_path = f"{remote_work_dir}/bundle.tar.gz"
     remote_out_dir = f"{remote_work_dir}/out"
+    remote_output_dir = (
+        f"{remote_work_dir}/bundle/{str(normalized['output_dir']).replace(os.sep, '/')}"
+    )
+    resume_info: dict[str, Any] | None = None
+    resume_remote_path: str | None = None
+    resume_extract_dir: str | None = None
+    resume_checkpoint_path: str | None = None
+    if resume_checkpoint is not None:
+        resume_info = write_resume_archive(
+            resume_checkpoint, resume_best_dir, work_dir / "resume.tar.gz"
+        )
+        resume_remote_path = f"{remote_work_dir}/resume.tar.gz"
+        resume_extract_dir = remote_output_dir
+        resume_checkpoint_path = (
+            f"{resume_extract_dir}/{resume_info['checkpoint_rel']}"
+        )
     bootstrap_path = write_bootstrap_script(
         repo_root,
         work_dir,
@@ -1450,6 +1739,12 @@ def build_plan(
         remote_work_dir=remote_work_dir,
         remote_bundle_path=remote_bundle_path,
         skip_eval=skip_eval,
+        resume_archive_path=resume_remote_path,
+        resume_archive_sha256=(
+            str(resume_info["sha256"]) if resume_info is not None else None
+        ),
+        resume_extract_dir=resume_extract_dir,
+        resume_checkpoint_path=resume_checkpoint_path,
     )
     prepare_path = write_remote_prepare_script(
         work_dir, remote_work_dir=remote_work_dir
@@ -1565,6 +1860,25 @@ def build_plan(
             },
         ]
     )
+    if resume_info is not None and resume_remote_path is not None:
+        upload_resume = {
+            "step": "upload_resume",
+            "argv": [
+                *prefix,
+                "upload",
+                "-s",
+                chosen_session,
+                str((work_dir / "resume.tar.gz").resolve()),
+                resume_remote_path,
+            ],
+            "required": True,
+        }
+        exec_index = next(
+            index
+            for index, command in enumerate(commands)
+            if command["step"] == "exec_remote"
+        )
+        commands.insert(exec_index, upload_resume)
     if not chosen_keep:
         commands.append(
             {
@@ -1584,6 +1898,11 @@ def build_plan(
         "remote_work_dir": remote_work_dir,
         "remote_bundle_path": remote_bundle_path,
         "remote_out_dir": remote_out_dir,
+        "remote_output_dir": remote_output_dir,
+        "resume_archive": resume_info,
+        "resume_remote_path": resume_remote_path,
+        "resume_extract_dir": resume_extract_dir,
+        "resume_checkpoint_path": resume_checkpoint_path,
         "prepare_remote_path": str(prepare_path.resolve()),
         "prepare_remote_sha256": _sha256_file(prepare_path),
         "bootstrap_path": str(bootstrap_path.resolve()),
@@ -1688,6 +2007,13 @@ def make_provenance(
     }
     if plan.get("colab_config") is not None:
         provenance["colab_state_path"] = plan["colab_config"]
+    if plan.get("resume_archive") is not None:
+        resume_archive = plan["resume_archive"]
+        provenance["resume_archive_path"] = resume_archive["path"]
+        provenance["resume_archive_sha256"] = resume_archive["sha256"]
+        provenance["resume_checkpoint_step"] = resume_archive["step"]
+        provenance["resume_checkpoint_path"] = plan.get("resume_checkpoint_path")
+        provenance["resume_extract_dir"] = plan.get("resume_extract_dir")
     if started_at is not None or finished_at is not None:
         provenance["started_at"] = started_at
         provenance["finished_at"] = finished_at
@@ -1847,9 +2173,23 @@ def _wait_for_remote_summary(
             output = probe.stdout or ""
             if "Session '" in output and "not found" in output:
                 raise ColabTrainingError(
-                    f"Colab session disappeared after connection loss: "
+                    "Colab session disappeared after connection loss: "
                     f"{output.strip()[:240]}"
                 )
+            if "ls" in ls_argv:
+                ls_index = ls_argv.index("ls")
+                sessions_probe = _run_silent(
+                    [*ls_argv[:ls_index], "sessions"]
+                )
+                sessions_output = sessions_probe.stdout or ""
+                if (
+                    sessions_probe.returncode == 0
+                    and "No active sessions found on server" in sessions_output
+                ):
+                    raise ColabTrainingError(
+                        "Colab session disappeared after connection loss "
+                        "(no active sessions on server)"
+                    )
         elapsed = time.monotonic() - started
         if elapsed >= REMOTE_RECOVERY_TIMEOUT_SECONDS:
             raise ColabTrainingError(
@@ -1992,6 +2332,8 @@ def execute_plan(
     completed_steps: set[str] = set()
     provenance: dict[str, Any] | None = None
     result_target: Path | None = None
+    monitor_stop = threading.Event()
+    monitor_thread: threading.Thread | None = None
 
     def record_result(command: dict[str, Any], rc: int) -> None:
         step_results.append(
@@ -2063,6 +2405,17 @@ def execute_plan(
             record_result(command, completed.returncode)
             if command["step"] == "new" and completed.returncode == 0:
                 session_started = True
+                if plan.get("colab_config"):
+                    monitor_thread = threading.Thread(
+                        target=_sync_remote_artifacts,
+                        kwargs={
+                            "plan": plan,
+                            "work_dir": work_dir,
+                            "stop_event": monitor_stop,
+                        },
+                        daemon=True,
+                    )
+                    monitor_thread.start()
             if completed.returncode != 0:
                 if command["required"]:
                     raise ColabTrainingError(
@@ -2188,6 +2541,9 @@ def execute_plan(
                 if completed.returncode == 0:
                     completed_steps.add(command["step"])
     finally:
+        monitor_stop.set()
+        if monitor_thread is not None:
+            monitor_thread.join(timeout=5.0)
         stop_error: str | None = None
         if session_started and not plan["keep_session"] and stop_command is not None:
             try:
@@ -2282,6 +2638,21 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         ),
     )
     parser.add_argument(
+        "--resume-checkpoint",
+        type=Path,
+        default=None,
+        help=(
+            "local synced checkpoint directory (checkpoints/step-N with "
+            "checkpoint_state.pt) for exact cloud resume"
+        ),
+    )
+    parser.add_argument(
+        "--resume-best-dir",
+        type=Path,
+        default=None,
+        help="optional synced best adapter directory to include in resume archive",
+    )
+    parser.add_argument(
         "--colab-bin",
         default=os.environ.get("WEAVE_COLAB_BIN", "colab"),
         help="colab CLI executable (or .py shim for tests)",
@@ -2364,6 +2735,11 @@ def main(argv: list[str] | None = None) -> int:
             work_dir,
             allow_nonstandard_eval_path=args.allow_nonstandard_eval_path,
         )
+        resume_best_dir = args.resume_best_dir
+        if args.resume_checkpoint is not None and resume_best_dir is None:
+            candidate = args.resume_checkpoint.resolve().parent.parent / "best"
+            if candidate.is_dir():
+                resume_best_dir = candidate
         plan = build_plan(
             bundle,
             repo_root,
@@ -2376,6 +2752,8 @@ def main(argv: list[str] | None = None) -> int:
             allow_unsupported_platform=args.allow_unsupported_platform,
             colab_config=args.colab_config,
             skip_eval=args.skip_eval,
+            resume_checkpoint=args.resume_checkpoint,
+            resume_best_dir=resume_best_dir,
         )
         config_rel = _config_rel_for(repo_root, config_path)
         if args.dry_run:

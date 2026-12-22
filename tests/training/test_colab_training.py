@@ -495,6 +495,57 @@ def test_candidate_recipes_are_shared_across_model_sizes() -> None:
     assert recipe["evaluation"]["max_new_tokens"] == 768
 
 
+def test_resume_archive_and_plan_uploads_checkpoint_for_exact_resume(
+    tmp_path: Path,
+) -> None:
+    repo = _make_fixture_repo(tmp_path)
+    config_name = "p6-creative-qwen15b-qlora-triage-v2.json"
+    config_path = _config_path(repo, config_name)
+    work_dir = tmp_path / "run_resume"
+    bundle = colab_train.build_bundle(repo, config_path, work_dir)
+    checkpoint_dir = tmp_path / "synced" / "checkpoints" / "step-100"
+    checkpoint_dir.mkdir(parents=True)
+    for filename, content in (
+        ("adapter_config.json", b'{"r":16}\n'),
+        ("adapter_model.safetensors", b"weights\n"),
+        ("checkpoint_state.pt", b"state\n"),
+    ):
+        (checkpoint_dir / filename).write_bytes(content)
+    best_dir = tmp_path / "synced" / "best"
+    best_dir.mkdir(parents=True)
+    (best_dir / "adapter_config.json").write_text('{"r":16}\n', encoding="utf-8")
+    (best_dir / "adapter_model.safetensors").write_bytes(b"best\n")
+    archive = tmp_path / "resume_archive.tar.gz"
+    info = colab_train.write_resume_archive(checkpoint_dir, best_dir, archive)
+    assert info["step"] == "step-100"
+    assert info["checkpoint_rel"] == "checkpoints/step-100"
+    assert "checkpoints/step-100/checkpoint_state.pt" in info["files"]
+    assert "best/adapter_model.safetensors" in info["files"]
+    extracted = tmp_path / "resume_extracted"
+    colab_train.safe_extract_tar_gz(archive, extracted)
+    assert (extracted / "checkpoints" / "step-100" / "checkpoint_state.pt").is_file()
+    assert (extracted / "best" / "adapter_model.safetensors").is_file()
+    plan = colab_train.build_plan(
+        bundle,
+        repo,
+        work_dir,
+        colab_bin="colab",
+        skip_eval=True,
+        resume_checkpoint=checkpoint_dir,
+        resume_best_dir=best_dir,
+    )
+    steps = [command["step"] for command in plan["commands"]]
+    assert steps.index("upload_resume") < steps.index("exec_remote")
+    assert plan["skip_eval"] is True
+    assert plan["resume_archive"]["sha256"] == info["sha256"]
+    bootstrap_text = (work_dir / "remote_bootstrap.py").read_text(encoding="utf-8")
+    compile(bootstrap_text, "remote_bootstrap.py", "exec")
+    assert info["sha256"] in bootstrap_text
+    assert "resume_checkpoint_path" in bootstrap_text
+    assert "--resume-checkpoint" in bootstrap_text
+    assert "--skip-eval" in bootstrap_text
+
+
 def test_train_lora_config_compatibility_preserves_old_and_accepts_new() -> None:
     old_v9 = _read_config("p6-qwen05b-lora-v9.json")
     old_v10 = _read_config("p6-qwen05b-lora-v10.json")

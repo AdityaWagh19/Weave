@@ -205,6 +205,15 @@ def main() -> int:
     parser.add_argument("--max-steps", type=int, default=None)
     parser.add_argument("--output-dir", type=Path, default=None)
     parser.add_argument("--result", type=Path, default=None)
+    parser.add_argument(
+        "--resume-checkpoint",
+        type=Path,
+        default=None,
+        help=(
+            "checkpoint directory containing adapter weights and "
+            "checkpoint_state.pt for exact continuation (cloud resume)"
+        ),
+    )
     args = parser.parse_args()
 
     config = json.loads(args.config.read_text(encoding="utf-8"))
@@ -336,7 +345,29 @@ def main() -> int:
         )
     lora_cfg = config["lora"]
     resume_adapter = config.get("resume_adapter")
-    if resume_adapter:
+    resume_checkpoint_path: Path | None = None
+    if args.resume_checkpoint is not None:
+        resume_checkpoint_path = args.resume_checkpoint.resolve()
+        if not resume_checkpoint_path.is_dir():
+            raise SystemExit(
+                f"resume checkpoint directory does not exist: {resume_checkpoint_path}"
+            )
+        if not (resume_checkpoint_path / "checkpoint_state.pt").is_file():
+            raise SystemExit(
+                "resume checkpoint lacks checkpoint_state.pt: "
+                f"{resume_checkpoint_path}"
+            )
+        if resume_adapter:
+            raise SystemExit(
+                "use either config resume_adapter or --resume-checkpoint, not both"
+            )
+    if resume_checkpoint_path is not None:
+        from peft import PeftModel
+
+        model = PeftModel.from_pretrained(
+            model, str(resume_checkpoint_path), is_trainable=True
+        )
+    elif resume_adapter:
         from peft import PeftModel
 
         resume_path = Path(str(resume_adapter))
@@ -462,11 +493,142 @@ def main() -> int:
     stopped_early = False
     steps_completed = 0
     train_start = time.perf_counter()
+    train_elapsed_offset = 0.0
     epoch_number = 1
     epoch_examples = 0
     epoch_tokens = 0
     epoch_started = train_start
     epochs_history: list[dict[str, object]] = []
+    start_step = 0
+
+    def _elapsed() -> float:
+        return train_elapsed_offset + (time.perf_counter() - train_start)
+
+    if resume_checkpoint_path is not None:
+        checkpoint_state_path = resume_checkpoint_path / "checkpoint_state.pt"
+        loaded_state = torch.load(
+            checkpoint_state_path, map_location="cpu", weights_only=False
+        )
+        if not isinstance(loaded_state, dict):
+            raise SystemExit("resume checkpoint state must be a dictionary")
+        expected_state = {
+            "max_steps": max_steps,
+            "seed": seed,
+            "seq_len": seq_len,
+            "train_batch_size": train_batch_size,
+            "grad_accum": grad_accum,
+            "effective_batch": effective_batch,
+        }
+        for key, expected_value in expected_state.items():
+            if loaded_state.get(key) != expected_value:
+                raise SystemExit(
+                    f"resume checkpoint mismatch for {key}: "
+                    f"{loaded_state.get(key)!r} != {expected_value!r}"
+                )
+        optimizer.load_state_dict(loaded_state["optimizer"])
+        for optimizer_state in optimizer.state.values():
+            for key, value in optimizer_state.items():
+                if torch.is_tensor(value):
+                    optimizer_state[key] = value.to(device)
+        schedule.load_state_dict(loaded_state["scheduler"])
+        if use_scaler and loaded_state.get("scaler"):
+            scaler.load_state_dict(loaded_state["scaler"])
+        random.setstate(loaded_state["random_rng"])
+        rng.setstate(loaded_state["python_rng"])
+        if loaded_state.get("torch_rng") is not None:
+            torch.set_rng_state(loaded_state["torch_rng"].cpu())
+        if loaded_state.get("cuda_rng") and torch.cuda.is_available():
+            torch.cuda.set_rng_state_all(
+                [item.cpu() for item in loaded_state["cuda_rng"]]
+            )
+        order = [int(item) for item in loaded_state["order"]]
+        if sorted(order) != list(range(len(encoded))):
+            raise SystemExit("resume checkpoint data order does not match dataset")
+        order_position = int(loaded_state["order_position"])
+        micro = int(loaded_state["micro"])
+        tokens_seen = int(loaded_state["tokens_seen"])
+        non_finite_steps = int(loaded_state["non_finite_steps"])
+        history = list(loaded_state["history"])
+        checkpoints = list(loaded_state["checkpoints"])
+        validation_history = list(loaded_state["validation_history"])
+        best_val_loss = loaded_state["best_val_loss"]
+        best_step = loaded_state["best_step"]
+        best_adapter_dir = loaded_state["best_adapter_dir"]
+        evals_without_improvement = int(loaded_state["evals_without_improvement"])
+        stopped_early = bool(loaded_state["stopped_early"])
+        steps_completed = int(loaded_state["steps_completed"])
+        start_step = int(loaded_state["optimizer_step"])
+        if start_step < 0 or start_step > max_steps:
+            raise SystemExit(
+                f"resume checkpoint step {start_step} is outside 0..{max_steps}"
+            )
+        train_elapsed_offset = float(loaded_state.get("train_elapsed_s", 0.0))
+        epoch_number = int(loaded_state.get("epoch_number", 1))
+        epoch_examples = int(loaded_state.get("epoch_examples", 0))
+        epoch_tokens = int(loaded_state.get("epoch_tokens", 0))
+        epochs_history = list(loaded_state.get("epochs_history", []))
+        epoch_started = time.perf_counter()
+        print(
+            json.dumps(
+                {
+                    "resume_start": {
+                        "from_step": start_step,
+                        "steps_total": max_steps,
+                        "checkpoint": str(resume_checkpoint_path),
+                        "elapsed_before_s": round(train_elapsed_offset, 2),
+                        "best_val_loss": (
+                            round(float(best_val_loss), 6)
+                            if best_val_loss is not None
+                            else None
+                        ),
+                        "best_step": best_step,
+                    }
+                }
+            ),
+            flush=True,
+        )
+
+    def _checkpoint_state_payload(optimizer_step: int) -> dict[str, object]:
+        return {
+            "schema_version": 1,
+            "optimizer_step": optimizer_step,
+            "steps_completed": optimizer_step,
+            "max_steps": max_steps,
+            "seed": seed,
+            "seq_len": seq_len,
+            "train_batch_size": train_batch_size,
+            "grad_accum": grad_accum,
+            "effective_batch": effective_batch,
+            "optimizer": optimizer.state_dict(),
+            "scheduler": schedule.state_dict(),
+            "scaler": scaler.state_dict(),
+            "random_rng": random.getstate(),
+            "python_rng": rng.getstate(),
+            "torch_rng": torch.get_rng_state().cpu(),
+            "cuda_rng": (
+                [item.cpu() for item in torch.cuda.get_rng_state_all()]
+                if torch.cuda.is_available()
+                else []
+            ),
+            "order": list(order),
+            "order_position": order_position,
+            "micro": micro,
+            "tokens_seen": tokens_seen,
+            "non_finite_steps": non_finite_steps,
+            "history": list(history),
+            "checkpoints": list(checkpoints),
+            "validation_history": list(validation_history),
+            "best_val_loss": best_val_loss,
+            "best_step": best_step,
+            "best_adapter_dir": best_adapter_dir,
+            "evals_without_improvement": evals_without_improvement,
+            "stopped_early": stopped_early,
+            "epoch_number": epoch_number,
+            "epoch_examples": epoch_examples,
+            "epoch_tokens": epoch_tokens,
+            "epochs_history": list(epochs_history),
+            "train_elapsed_s": _elapsed(),
+        }
 
     def _epoch_start_payload(epoch: int) -> dict[str, object]:
         return {
@@ -479,14 +641,14 @@ def main() -> int:
             "train_batch_size": train_batch_size,
             "grad_accum": grad_accum,
             "effective_batch_examples": effective_batch,
-            "elapsed_s": round(time.perf_counter() - train_start, 2),
+            "elapsed_s": round(_elapsed(), 2),
         }
 
     print(
         json.dumps({"epoch_start": _epoch_start_payload(epoch_number)}),
         flush=True,
     )
-    for optimizer_step in range(1, max_steps + 1):
+    for optimizer_step in range(start_step + 1, max_steps + 1):
         optimizer.zero_grad(set_to_none=True)
         accumulated_loss = 0.0
         step_tokens = 0
@@ -503,9 +665,7 @@ def main() -> int:
                             "elapsed_s": round(
                                 time.perf_counter() - epoch_started, 2
                             ),
-                            "elapsed_train_s": round(
-                                time.perf_counter() - train_start, 2
-                            ),
+                            "elapsed_train_s": round(_elapsed(), 2),
                             "completed": True,
                         }
                         epochs_history.append(epoch_record)
@@ -553,7 +713,7 @@ def main() -> int:
             or optimizer_step == 1
             or optimizer_step == max_steps
         ):
-            elapsed = time.perf_counter() - train_start
+            elapsed = _elapsed()
             remaining_steps = max(0, max_steps - optimizer_step)
             entry: dict[str, object] = {
                 "step": optimizer_step,
@@ -581,12 +741,19 @@ def main() -> int:
         if optimizer_step in save_steps:
             checkpoint_dir = output_dir / "checkpoints" / f"step-{optimizer_step}"
             _save_adapter(model, checkpoint_dir)
+            elapsed_now = _elapsed()
+            state_path = checkpoint_dir / "checkpoint_state.pt"
             checkpoints.append(
                 {
                     "step": optimizer_step,
                     "adapter_dir": str(checkpoint_dir.relative_to(REPO_ROOT)),
-                    "elapsed_s": round(time.perf_counter() - train_start, 2),
+                    "state_file": str(state_path.relative_to(REPO_ROOT)),
+                    "elapsed_s": round(elapsed_now, 2),
                 }
+            )
+            torch.save(
+                _checkpoint_state_payload(optimizer_step),
+                state_path,
             )
             print(json.dumps({"checkpoint": checkpoints[-1]}), flush=True)
         if optimizer_step in eval_steps:
@@ -602,7 +769,7 @@ def main() -> int:
                 {
                     "step": optimizer_step,
                     "val_loss": round(val_loss, 6),
-                    "elapsed_s": round(time.perf_counter() - train_start, 2),
+                    "elapsed_s": round(_elapsed(), 2),
                 }
             )
             print(json.dumps({"validation": validation_history[-1]}), flush=True)
@@ -650,7 +817,26 @@ def main() -> int:
                 )
                 break
 
-    train_seconds = time.perf_counter() - train_start
+    train_seconds = _elapsed()
+    session_train_seconds = time.perf_counter() - train_start
+    if (
+        best_adapter_dir is not None
+        and not (REPO_ROOT / best_adapter_dir).is_dir()
+    ):
+        print(
+            json.dumps(
+                {
+                    "resume_warning": (
+                        "best adapter directory from resumed state is missing; "
+                        "falling back to final adapter"
+                    )
+                }
+            ),
+            flush=True,
+        )
+        best_adapter_dir = None
+        best_step = None
+        best_val_loss = None
     train_complete = {
         "steps_completed": steps_completed,
         "steps_total": max_steps,
@@ -722,7 +908,13 @@ def main() -> int:
         "cloud_compute": bool(config.get("cloud_compute", False)),
         "lora": dict(lora_cfg),
         "resume_adapter": config.get("resume_adapter"),
-        "gradient_checkpointing": bool(config.get("gradient_checkpointing", True)),
+        "resume_checkpoint": (
+            str(resume_checkpoint_path)
+            if resume_checkpoint_path is not None
+            else None
+        ),
+        "resumed_from_step": start_step,
+        "gradient_checkpointing": use_gradient_checkpointing,
         "grad_scaler": use_scaler,
         "max_steps": max_steps,
         "steps_completed": steps_completed,
@@ -761,6 +953,7 @@ def main() -> int:
         "examples_seen": micro,
         "tokens_seen": tokens_seen,
         "train_seconds": round(train_seconds, 2),
+        "session_train_seconds": round(session_train_seconds, 2),
         "steps_per_s": round(max(1, steps_completed) / train_seconds, 4),
         "tokens_per_s": round(tokens_seen / train_seconds, 2),
         "peak_vram_gb": round(peak_vram, 3),

@@ -167,6 +167,10 @@ def verify_bundle_tree(
         rel = path.relative_to(root).as_posix()
         if rel == colab_train.BUNDLE_MANIFEST_NAME:
             continue
+        if rel.startswith("ml/out/"):
+            # Generated adapters/checkpoints/resume state live here after
+            # verification and are not part of the code/data bundle manifest.
+            continue
         if rel not in listed:
             extras.append(rel)
     if extras:
@@ -280,6 +284,7 @@ def write_artifacts_tar_gz(
     *,
     extra_files: dict[str, bytes] | None = None,
     exclude_dirs: tuple[str, ...] = (),
+    exclude_names: tuple[str, ...] = (),
 ) -> dict[str, Any]:
     """Package output_dir contents plus extra files into a deterministic tar.gz."""
     output_dir = output_dir.resolve()
@@ -296,6 +301,8 @@ def write_artifacts_tar_gz(
                 continue
             rel = path.relative_to(output_dir).as_posix()
             if rel == archive_path.name:
+                continue
+            if path.name in exclude_names:
                 continue
             if any(
                 rel == excluded or rel.startswith(excluded + "/")
@@ -435,6 +442,11 @@ def run_remote(args: argparse.Namespace) -> int:
             "--result",
             str(train_result_out),
         ]
+        if args.resume_checkpoint is not None:
+            train_command.extend(
+                ["--resume-checkpoint", str(args.resume_checkpoint.resolve())]
+            )
+            summary["resume_checkpoint"] = str(args.resume_checkpoint.resolve())
         run_streamed(train_command, cwd=bundle_root, log=log, stage="training")
         training_result_path = output_dir / "training_result.json"
         if not train_result_out.is_file() and training_result_path.is_file():
@@ -579,7 +591,10 @@ def run_remote(args: argparse.Namespace) -> int:
             pass
         artifacts_path = out_dir / "artifacts.tar.gz"
         artifacts = write_artifacts_tar_gz(
-            output_dir, artifacts_path, extra_files=extra_files
+            output_dir,
+            artifacts_path,
+            extra_files=extra_files,
+            exclude_names=("checkpoint_state.pt",),
         )
         summary["artifacts"] = artifacts
         summary["stage"] = "complete"
@@ -603,7 +618,10 @@ def run_remote(args: argparse.Namespace) -> int:
             if output_dir.is_dir() and any(output_dir.rglob("*")):
                 artifacts_path = out_dir / "artifacts.tar.gz"
                 summary["artifacts"] = write_artifacts_tar_gz(
-                    output_dir, artifacts_path, extra_files={}
+                    output_dir,
+                    artifacts_path,
+                    extra_files={},
+                    exclude_names=("checkpoint_state.pt",),
                 )
         except Exception:
             pass
@@ -636,6 +654,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--expected-bundle-sha256", default=None)
     parser.add_argument("--run-log", type=Path, default=None)
     parser.add_argument("--skip-eval", action="store_true")
+    parser.add_argument("--resume-checkpoint", type=Path, default=None)
     return parser.parse_args(argv)
 
 

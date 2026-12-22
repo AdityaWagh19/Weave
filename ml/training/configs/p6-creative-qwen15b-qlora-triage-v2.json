@@ -37,16 +37,20 @@
   "gradient_checkpointing": true,
   "max_steps": 800,
   "max_epochs": 1,
-  "train_batch_size": 2,
-  "grad_accum": 4,
+  "train_batch_size": 1,
+  "grad_accum": 8,
   "seq_len": 1536,
   "lr": 0.0001,
   "weight_decay": 0.01,
   "warmup_steps": 50,
   "save_steps": [
+    100,
     200,
+    300,
     400,
-    600
+    500,
+    600,
+    700
   ],
   "eval_steps": [
     100,
