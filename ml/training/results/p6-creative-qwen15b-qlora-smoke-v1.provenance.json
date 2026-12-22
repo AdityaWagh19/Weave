@@ -1,0 +1,1067 @@
+{
+  "schema_version": "1.0",
+  "provenance_type": "weave_colab_run_provenance",
+  "mode": "real",
+  "status": "succeeded",
+  "run_id": "p6-creative-qwen15b-qlora-smoke-v1",
+  "config_path": "ml/training/configs/p6-creative-qwen15b-qlora-smoke-v1.json",
+  "config_sha256": "e1273405a5b370b1709ca757914fb4d7e08429596f91e5cf1395fb483fdd099d",
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "dataset_version": "p6-creative-v1",
+  "dataset_hash": "113cd5d07a8e95fc596d8c06260b80da9a4eff72a1c22d7205ffeae533d1baf1",
+  "dataset_manifest": "ml/data_generation/manifests/p6-creative-v1.manifest.json",
+  "dataset_manifest_sha256": "0152e9cb2cd24dd67d5c2ed2d61c4561f27f0fa226418749eac0f87095351c9b",
+  "dataset_files": {
+    "datasets/raw/p6-creative-v1/train.jsonl": {
+      "role": "train",
+      "path": "datasets/raw/p6-creative-v1/train.jsonl",
+      "sha256": "f6f46c263760bce88124d86da8bc5eb6e3a87ffe52ff950055cee427fe0c92ab",
+      "canonical_sha256": "4e668bf056a61525cd97354fd8d1971207d12ed282113f030717065f84023606",
+      "bytes": 7910619,
+      "records": 3420,
+      "manifest_file_key": "train.jsonl"
+    },
+    "datasets/raw/p6-creative-v1/validation.jsonl": {
+      "role": "validation",
+      "path": "datasets/raw/p6-creative-v1/validation.jsonl",
+      "sha256": "e3c691bb2fec4c1a49722042e59140d999a83b3c9360c00731a169fc18de4c3b",
+      "canonical_sha256": "7df3c20ec1fea0aa2e5a6cbdd9d6f2c7aa2fb5180f1cf275b7db79dbe7fcfa46",
+      "bytes": 1395941,
+      "records": 539,
+      "manifest_file_key": "validation.jsonl"
+    },
+    "datasets/raw/p6-creative-independent-v1.jsonl": {
+      "role": "independent_eval",
+      "path": "datasets/raw/p6-creative-independent-v1.jsonl",
+      "sha256": "730e5b159b315a6635b7ac4745027729380438201c91b8ba46acb286d18aa5bc",
+      "canonical_sha256": "b71c68a04f6c95dea3d0b3b2fd9e5a1b962878f090bb683cc328ca7d51504213",
+      "bytes": 3534334,
+      "records": 680,
+      "manifest_file_key": "datasets/raw/p6-creative-independent-v1.jsonl"
+    }
+  },
+  "prompt_template_version": "p6-designspec-extract-1.5",
+  "safety": {
+    "synthetic_only": true,
+    "human_authored_records": 0,
+    "human_reviewed_records": 0,
+    "record_counts": {
+      "train": 3420,
+      "validation": 539,
+      "independent_eval": 680
+    },
+    "group_leakage": false,
+    "checks": [
+      "no human_authored/human_reviewed true flags in any selected record",
+      "all selected records carry synthetic/curriculum provenance",
+      "no forbidden human/held-out/private tokens in dataset/manifest paths/versions",
+      "manifest file content hashes and record counts verified",
+      "manifest leakage_check passed and train/validation groups disjoint"
+    ]
+  },
+  "bundle_path": "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-smoke-v1\\bundle.tar.gz",
+  "bundle_sha256": "747fe47b81735c95485cdb9f6673505dbdde2f84d707c0993eb0169d9395a5be",
+  "bundle_bytes": 1210575,
+  "bundle_manifest_path": "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-smoke-v1\\bundle_manifest.json",
+  "bundle_manifest_sha256": "b752f2ade7e27900500e55110d82010b8425020af24267d2d20396c6bc3a76f2",
+  "prepare_remote_path": "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-smoke-v1\\remote_prepare.py",
+  "prepare_remote_sha256": "fae49de09010620ee928405e635b01887b4c9fb7b031b828b41db842e5b40808",
+  "bootstrap_path": "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-smoke-v1\\remote_bootstrap.py",
+  "bootstrap_sha256": "c5abd631f69a581a96afe0d0dff832a11a45fe8bc0de4d96a168bc9d7c70b23f",
+  "session_name": "weave-p6-creative-qwen15b-qlora-smoke-v1-747fe47b",
+  "gpu": "T4",
+  "high_mem": false,
+  "keep_session": false,
+  "remote_work_dir": "/content/weave_colab/p6-creative-qwen15b-qlora-smoke-v1",
+  "remote_bundle_path": "/content/weave_colab/p6-creative-qwen15b-qlora-smoke-v1/bundle.tar.gz",
+  "remote_out_dir": "/content/weave_colab/p6-creative-qwen15b-qlora-smoke-v1/out",
+  "commands": [
+    {
+      "step": "new",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "new",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-smoke-v1-747fe47b",
+        "--gpu",
+        "T4"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' new -s weave-p6-creative-qwen15b-qlora-smoke-v1-747fe47b --gpu T4",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "install",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "install",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-smoke-v1-747fe47b",
+        "torch==2.6.0",
+        "torchvision==0.21.0",
+        "transformers==4.46.3",
+        "accelerate==1.1.1",
+        "peft==0.13.2",
+        "bitsandbytes==0.45.5",
+        "datasets==3.1.0",
+        "psutil==6.1.0",
+        "lark==1.3.1"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' install -s weave-p6-creative-qwen15b-qlora-smoke-v1-747fe47b torch==2.6.0 torchvision==0.21.0 transformers==4.46.3 accelerate==1.1.1 peft==0.13.2 bitsandbytes==0.45.5 datasets==3.1.0 psutil==6.1.0 lark==1.3.1",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "prepare_remote",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "exec",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-smoke-v1-747fe47b",
+        "-f",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-smoke-v1\\remote_prepare.py"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' exec -s weave-p6-creative-qwen15b-qlora-smoke-v1-747fe47b -f 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-smoke-v1\\remote_prepare.py'",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "upload_bundle",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-smoke-v1-747fe47b",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-smoke-v1\\bundle.tar.gz",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-smoke-v1/bundle.tar.gz"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' upload -s weave-p6-creative-qwen15b-qlora-smoke-v1-747fe47b 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-smoke-v1\\bundle.tar.gz' /content/weave_colab/p6-creative-qwen15b-qlora-smoke-v1/bundle.tar.gz",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "exec_remote",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "exec",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-smoke-v1-747fe47b",
+        "--timeout",
+        "0",
+        "-f",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-smoke-v1\\remote_bootstrap.py"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' exec -s weave-p6-creative-qwen15b-qlora-smoke-v1-747fe47b --timeout 0 -f 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-smoke-v1\\remote_bootstrap.py'",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "download_artifacts",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "download",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-smoke-v1-747fe47b",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-smoke-v1/out/artifacts.tar.gz",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-smoke-v1\\artifacts.tar.gz"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' download -s weave-p6-creative-qwen15b-qlora-smoke-v1-747fe47b /content/weave_colab/p6-creative-qwen15b-qlora-smoke-v1/out/artifacts.tar.gz 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-smoke-v1\\artifacts.tar.gz'",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "download_summary",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "download",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-smoke-v1-747fe47b",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-smoke-v1/out/remote_summary.json",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-smoke-v1\\remote_summary.json"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' download -s weave-p6-creative-qwen15b-qlora-smoke-v1-747fe47b /content/weave_colab/p6-creative-qwen15b-qlora-smoke-v1/out/remote_summary.json 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-smoke-v1\\remote_summary.json'",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "download_log",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "download",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-smoke-v1-747fe47b",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-smoke-v1/out/run.log",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-smoke-v1\\run.log"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' download -s weave-p6-creative-qwen15b-qlora-smoke-v1-747fe47b /content/weave_colab/p6-creative-qwen15b-qlora-smoke-v1/out/run.log 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-smoke-v1\\run.log'",
+      "required": false,
+      "finally": false
+    },
+    {
+      "step": "export_session_log",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "log",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-smoke-v1-747fe47b",
+        "-o",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-smoke-v1\\colab-session.md"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' log -s weave-p6-creative-qwen15b-qlora-smoke-v1-747fe47b -o 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-smoke-v1\\colab-session.md'",
+      "required": false,
+      "finally": false
+    },
+    {
+      "step": "stop",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "stop",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-smoke-v1-747fe47b"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' stop -s weave-p6-creative-qwen15b-qlora-smoke-v1-747fe47b",
+      "required": true,
+      "finally": true
+    }
+  ],
+  "started_at": "2026-12-22T10:52:10Z",
+  "finished_at": "2026-12-22T11:09:36Z",
+  "step_results": [
+    {
+      "step": "new",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "new",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-smoke-v1-747fe47b",
+        "--gpu",
+        "T4"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "install",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "install",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-smoke-v1-747fe47b",
+        "torch==2.6.0",
+        "torchvision==0.21.0",
+        "transformers==4.46.3",
+        "accelerate==1.1.1",
+        "peft==0.13.2",
+        "bitsandbytes==0.45.5",
+        "datasets==3.1.0",
+        "psutil==6.1.0",
+        "lark==1.3.1"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "prepare_remote",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "exec",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-smoke-v1-747fe47b",
+        "-f",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-smoke-v1\\remote_prepare.py"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "upload_bundle",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-smoke-v1-747fe47b",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-smoke-v1\\bundle.tar.gz",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-smoke-v1/bundle.tar.gz"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "exec_remote",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "exec",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-smoke-v1-747fe47b",
+        "--timeout",
+        "0",
+        "-f",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-smoke-v1\\remote_bootstrap.py"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "download_artifacts",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "download",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-smoke-v1-747fe47b",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-smoke-v1/out/artifacts.tar.gz",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-smoke-v1\\artifacts.tar.gz"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "download_summary",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "download",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-smoke-v1-747fe47b",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-smoke-v1/out/remote_summary.json",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-smoke-v1\\remote_summary.json"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "download_log",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "download",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-smoke-v1-747fe47b",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-smoke-v1/out/run.log",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-smoke-v1\\run.log"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "export_session_log",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "log",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-smoke-v1-747fe47b",
+        "-o",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-smoke-v1\\colab-session.md"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "stop",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "stop",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-smoke-v1-747fe47b"
+      ],
+      "returncode": 0
+    }
+  ],
+  "local_selected_adapter_dir": "D:\\weave\\ml\\out\\p6-creative-qwen15b-qlora-smoke-v1\\best",
+  "remote_summary": {
+    "artifacts": {
+      "bytes": 204616939,
+      "filename": "artifacts.tar.gz",
+      "files": [
+        "README.md",
+        "adapter_config.json",
+        "adapter_model.safetensors",
+        "best/README.md",
+        "best/adapter_config.json",
+        "best/adapter_model.safetensors",
+        "checkpoints/step-50/README.md",
+        "checkpoints/step-50/adapter_config.json",
+        "checkpoints/step-50/adapter_model.safetensors",
+        "evaluation/independent_eval.json",
+        "evaluation/validation.json",
+        "remote_context.json",
+        "run.log",
+        "training_result.json"
+      ],
+      "path": "/content/weave_colab/p6-creative-qwen15b-qlora-smoke-v1/out/artifacts.tar.gz",
+      "sha256": "ffe47635d27756ec5080e40c7622f69e474fd23d0a143501ed47bf97197b8d8c"
+    },
+    "bundle_manifest_sha256": "7922e5c1cf24f2b8e9c2e4a6acf3a6cb6439c28cc589728715953b64bf4aa7a0",
+    "bundle_sha256": "747fe47b81735c95485cdb9f6673505dbdde2f84d707c0993eb0169d9395a5be",
+    "config_path": "ml/training/configs/p6-creative-qwen15b-qlora-smoke-v1.json",
+    "dataset": {
+      "hash": "113cd5d07a8e95fc596d8c06260b80da9a4eff72a1c22d7205ffeae533d1baf1",
+      "manifest_path": "ml/data_generation/manifests/p6-creative-v1.manifest.json",
+      "manifest_sha256": "0152e9cb2cd24dd67d5c2ed2d61c4561f27f0fa226418749eac0f87095351c9b",
+      "train_data": "datasets/raw/p6-creative-v1/train.jsonl",
+      "validation_data": "datasets/raw/p6-creative-v1/validation.jsonl",
+      "version": "p6-creative-v1"
+    },
+    "evaluation": {
+      "independent_eval": {
+        "dataset": "datasets/raw/p6-creative-independent-v1.jsonl",
+        "dtype": "float16",
+        "limit": 20,
+        "load_in_4bit": true,
+        "report": "evaluation/independent_eval.json",
+        "sha256": "ce1b1ff18c5fa7bc0edff77fa531bd26f159c968eea4226fe4979f8cc98b5ba2",
+        "summary": {
+          "adapter": {
+            "adapter_info": {
+              "adapter_version": "local-adapter:best",
+              "decoding_config": {
+                "device": "cuda",
+                "do_sample": false,
+                "dtype": "float16",
+                "include_examples": false,
+                "load_in_4bit": true,
+                "local_files_only": true,
+                "max_input_tokens": 2048,
+                "max_new_tokens": 192
+              },
+              "model_id": "Qwen/Qwen2.5-1.5B-Instruct",
+              "model_version": "main",
+              "prompt_template_version": "p6-designspec-extract-1.5",
+              "provider": "local-hf"
+            },
+            "adapter_path": "/content/weave_colab/p6-creative-qwen15b-qlora-smoke-v1/bundle/ml/out/p6-creative-qwen15b-qlora-smoke-v1/best",
+            "adapter_type": "local-hf",
+            "include_examples": false,
+            "load_seconds": 18.155,
+            "model": "Qwen/Qwen2.5-1.5B-Instruct",
+            "model_dsl_enabled": false,
+            "peak_vram_gb": 1.403,
+            "reserved_vram_gb": 1.531
+          },
+          "creative_diagnostics": {
+            "creative_cases_by_category": {
+              "creative_application": 3,
+              "creative_colourway": 1,
+              "creative_conflict": 1,
+              "creative_construction": 1,
+              "creative_limitations": 2,
+              "creative_motif_diamond": 3,
+              "creative_motif_stripes": 1,
+              "creative_multi_motif": 2,
+              "creative_panel": 1,
+              "creative_physical": 1,
+              "creative_rich_combined": 2,
+              "creative_unseen": 1,
+              "creative_unsupported": 1
+            },
+            "creative_exact_match_cases": 0,
+            "creative_expected_cases": 20,
+            "creative_field_exact_match_rate": 0.0,
+            "creative_fields": {
+              "application": {
+                "exact_match_rate": 0.0,
+                "exact_matches": 0,
+                "expected_cases": 20,
+                "false_positives": 0,
+                "presence_matches": 0,
+                "presence_rate": 0.0
+              },
+              "colourways": {
+                "exact_match_rate": 0.0,
+                "exact_matches": 0,
+                "expected_cases": 7,
+                "false_positives": 0,
+                "presence_matches": 0,
+                "presence_rate": 0.0
+              },
+              "construction": {
+                "exact_match_rate": 0.0,
+                "exact_matches": 0,
+                "expected_cases": 4,
+                "false_positives": 0,
+                "presence_matches": 0,
+                "presence_rate": 0.0
+              },
+              "motifs": {
+                "exact_match_rate": 0.0,
+                "exact_matches": 0,
+                "expected_cases": 14,
+                "false_positives": 0,
+                "presence_matches": 0,
+                "presence_rate": 0.0
+              },
+              "panels": {
+                "exact_match_rate": 0.0,
+                "exact_matches": 0,
+                "expected_cases": 6,
+                "false_positives": 0,
+                "presence_matches": 0,
+                "presence_rate": 0.0
+              },
+              "physical_dimensions": {
+                "exact_match_rate": 0.0,
+                "exact_matches": 0,
+                "expected_cases": 7,
+                "false_positives": 0,
+                "presence_matches": 0,
+                "presence_rate": 0.0
+              }
+            },
+            "creative_status_handling": {
+              "clarify": {
+                "creative_fields_exact": 0,
+                "creative_fields_exact_rate": 0.0,
+                "expected": 1,
+                "predicted_ok": 0,
+                "status_accuracy": 0.0,
+                "status_correct": 0
+              },
+              "unsupported": {
+                "creative_fields_exact": 0,
+                "creative_fields_exact_rate": 0.0,
+                "expected": 1,
+                "predicted_ok": 0,
+                "status_accuracy": 0.0,
+                "status_correct": 0
+              }
+            },
+            "motif_kind_accuracy": {
+              "by_kind": {
+                "border": {
+                  "expected": 4,
+                  "matched": 0,
+                  "rate": 0.0
+                },
+                "checker": {
+                  "expected": 3,
+                  "matched": 0,
+                  "rate": 0.0
+                },
+                "diamond": {
+                  "expected": 8,
+                  "matched": 0,
+                  "rate": 0.0
+                },
+                "grid": {
+                  "expected": 4,
+                  "matched": 0,
+                  "rate": 0.0
+                },
+                "stripes": {
+                  "expected": 2,
+                  "matched": 0,
+                  "rate": 0.0
+                }
+              },
+              "case_rate": 0.0,
+              "cases": 14,
+              "expected_motifs": 21,
+              "matched_cases": 0,
+              "matched_motifs": 0,
+              "motif_rate": 0.0
+            },
+            "panel_reference_accuracy": {
+              "case_rate": 0.0,
+              "cases": 6,
+              "expected_references": 20,
+              "matched_cases": 0,
+              "matched_references": 0,
+              "reference_rate": 0.0
+            },
+            "updates": {
+              "cases": 0,
+              "creative_exact_match_rate": 0.0,
+              "creative_exact_matches": 0,
+              "exact_match_rate": 0.0,
+              "exact_matches": 0,
+              "patch_field_distribution": {},
+              "previous_prompt_context": 0,
+              "status_correct": 0
+            }
+          },
+          "dataset": {
+            "acceptance_eligible_human_heldout": false,
+            "creative_categories": [
+              "creative_application",
+              "creative_colourway",
+              "creative_conflict",
+              "creative_construction",
+              "creative_limitations",
+              "creative_motif_diamond",
+              "creative_motif_stripes",
+              "creative_multi_motif",
+              "creative_panel",
+              "creative_physical",
+              "creative_rich_combined",
+              "creative_unseen",
+              "creative_unsupported"
+            ],
+            "creative_records": 20,
+            "dataset_versions": [
+              "p6-creative-independent-v1"
+            ],
+            "human_authored_records": 0,
+            "human_reviewed_records": 0,
+            "path": "datasets/raw/p6-creative-independent-v1.jsonl",
+            "prompt_hashes": "d2923bb998f8cdfeae40a27c128cafac9cc046ccc95e42ffefb9c12f34f2a67d",
+            "records": 20,
+            "split_counts": {
+              "heldout_independent_diagnostic": 20
+            }
+          },
+          "deterministic_emitter": {
+            "compiled": 18,
+            "failures": [],
+            "ok_specs": 18,
+            "rate": 1.0
+          },
+          "gates": {
+            "a1_acceptance_status": "fail",
+            "acceptance_eligible_human_heldout": false,
+            "checks": {
+              "clarification_precision": true,
+              "deterministic_emitter_compile": true,
+              "end_to_end_compile": false,
+              "exact_match": false,
+              "latency_p95": false,
+              "schema_validity": false,
+              "unsupported_hallucinations": true
+            },
+            "latency_applicable": true,
+            "latency_limit_s": 15.0,
+            "quality_thresholds_met": false,
+            "thresholds": {
+              "clarification_precision_min": 0.8,
+              "deterministic_emitter_compile_rate_min": 1.0,
+              "e2e_compile_success_min": 0.9,
+              "exact_match_min": 0.85,
+              "latency_p95_s_0_5b_max": 8.0,
+              "latency_p95_s_1_5b_max": 15.0,
+              "schema_validity_min": 0.95,
+              "unsupported_hallucinations_max": 0
+            }
+          },
+          "metrics": {
+            "cases": 20,
+            "clarification_precision": 1.0,
+            "clarification_recall": 0.0,
+            "clarify_expected_cases": 1,
+            "creative_cases": 20,
+            "creative_exact_matches": 0,
+            "dsl_semantic_validity_supported": 0.0556,
+            "dsl_syntax_validity_supported": 0.0556,
+            "end_to_end_compile_success_supported": 0.0556,
+            "exact_match_all": 0.0,
+            "exact_match_supported": 0.0,
+            "latency_mean_s": 15.041,
+            "latency_p95_s": 15.019,
+            "model_latency_mean_s": 3.784,
+            "model_latency_p95_s": 3.784,
+            "repair_attempts_distribution": {
+              "0": 19,
+              "1": 1
+            },
+            "repair_success_cases": 0,
+            "schema_validity_supported": 0.0556,
+            "slot_prf_supported": {
+              "correct": 7,
+              "expected": 518,
+              "f1": 0.0267,
+              "precision": 1.0,
+              "predicted": 7,
+              "recall": 0.0135
+            },
+            "status_confusion": {
+              "clarify": {
+                "error": 1
+              },
+              "ok": {
+                "error": 17,
+                "ok": 1
+              },
+              "unsupported": {
+                "error": 1
+              }
+            },
+            "supported_cases": 18,
+            "top_mismatch_fields": {
+              "application": 56,
+              "colourways": 29,
+              "construction": 10,
+              "dimensions": 38,
+              "motifs": 119,
+              "panels": 18,
+              "parameters": 13,
+              "physical_dimensions": 8,
+              "repeat": 20,
+              "status": 10,
+              "structure": 10,
+              "variant": 9
+            },
+            "unsupported_cases": 1,
+            "unsupported_cases_count": 1,
+            "unsupported_hallucination_rate": 0.0,
+            "unsupported_hallucinations": 0,
+            "update_cases": 0
+          },
+          "prompt_template_version": "p6-designspec-extract-1.5",
+          "report_version": "1.0"
+        }
+      },
+      "validation": {
+        "dataset": "datasets/raw/p6-creative-v1/validation.jsonl",
+        "dtype": "float16",
+        "limit": 20,
+        "load_in_4bit": true,
+        "report": "evaluation/validation.json",
+        "sha256": "6f92a80c42d4c8ac4634124c71bbc2cae022d21f6b07d88acc355c32e22bd459",
+        "summary": {
+          "adapter": {
+            "adapter_info": {
+              "adapter_version": "local-adapter:best",
+              "decoding_config": {
+                "device": "cuda",
+                "do_sample": false,
+                "dtype": "float16",
+                "include_examples": false,
+                "load_in_4bit": true,
+                "local_files_only": true,
+                "max_input_tokens": 2048,
+                "max_new_tokens": 192
+              },
+              "model_id": "Qwen/Qwen2.5-1.5B-Instruct",
+              "model_version": "main",
+              "prompt_template_version": "p6-designspec-extract-1.5",
+              "provider": "local-hf"
+            },
+            "adapter_path": "/content/weave_colab/p6-creative-qwen15b-qlora-smoke-v1/bundle/ml/out/p6-creative-qwen15b-qlora-smoke-v1/best",
+            "adapter_type": "local-hf",
+            "include_examples": false,
+            "load_seconds": 18.95,
+            "model": "Qwen/Qwen2.5-1.5B-Instruct",
+            "model_dsl_enabled": false,
+            "peak_vram_gb": 1.3,
+            "reserved_vram_gb": 1.382
+          },
+          "creative_diagnostics": {
+            "creative_cases_by_category": {
+              "creative_application": 1,
+              "creative_unseen": 3,
+              "creative_update": 1
+            },
+            "creative_exact_match_cases": 0,
+            "creative_expected_cases": 5,
+            "creative_field_exact_match_rate": 0.0,
+            "creative_fields": {
+              "application": {
+                "exact_match_rate": 0.0,
+                "exact_matches": 0,
+                "expected_cases": 5,
+                "false_positives": 0,
+                "presence_matches": 0,
+                "presence_rate": 0.0
+              },
+              "colourways": {
+                "exact_match_rate": 0.0,
+                "exact_matches": 0,
+                "expected_cases": 4,
+                "false_positives": 0,
+                "presence_matches": 0,
+                "presence_rate": 0.0
+              },
+              "construction": {
+                "exact_match_rate": 0.0,
+                "exact_matches": 0,
+                "expected_cases": 1,
+                "false_positives": 0,
+                "presence_matches": 0,
+                "presence_rate": 0.0
+              },
+              "motifs": {
+                "exact_match_rate": 0.0,
+                "exact_matches": 0,
+                "expected_cases": 3,
+                "false_positives": 0,
+                "presence_matches": 0,
+                "presence_rate": 0.0
+              },
+              "panels": {
+                "exact_match_rate": 0.0,
+                "exact_matches": 0,
+                "expected_cases": 1,
+                "false_positives": 0,
+                "presence_matches": 0,
+                "presence_rate": 0.0
+              },
+              "physical_dimensions": {
+                "exact_match_rate": 0.0,
+                "exact_matches": 0,
+                "expected_cases": 4,
+                "false_positives": 0,
+                "presence_matches": 0,
+                "presence_rate": 0.0
+              }
+            },
+            "creative_status_handling": {
+              "clarify": {
+                "creative_fields_exact": 0,
+                "creative_fields_exact_rate": 0.0,
+                "expected": 0,
+                "predicted_ok": 0,
+                "status_accuracy": 0.0,
+                "status_correct": 0
+              },
+              "unsupported": {
+                "creative_fields_exact": 0,
+                "creative_fields_exact_rate": 0.0,
+                "expected": 0,
+                "predicted_ok": 0,
+                "status_accuracy": 0.0,
+                "status_correct": 0
+              }
+            },
+            "motif_kind_accuracy": {
+              "by_kind": {
+                "checker": {
+                  "expected": 1,
+                  "matched": 0,
+                  "rate": 0.0
+                },
+                "diamond": {
+                  "expected": 1,
+                  "matched": 0,
+                  "rate": 0.0
+                },
+                "stripes": {
+                  "expected": 1,
+                  "matched": 0,
+                  "rate": 0.0
+                }
+              },
+              "case_rate": 0.0,
+              "cases": 3,
+              "expected_motifs": 3,
+              "matched_cases": 0,
+              "matched_motifs": 0,
+              "motif_rate": 0.0
+            },
+            "panel_reference_accuracy": {
+              "case_rate": 0.0,
+              "cases": 1,
+              "expected_references": 2,
+              "matched_cases": 0,
+              "matched_references": 0,
+              "reference_rate": 0.0
+            },
+            "updates": {
+              "cases": 1,
+              "creative_exact_match_rate": 0.0,
+              "creative_exact_matches": 0,
+              "exact_match_rate": 0.0,
+              "exact_matches": 0,
+              "patch_field_distribution": {
+                "application.style": 1,
+                "colourways": 1,
+                "physical_dimensions.width_cm": 1
+              },
+              "previous_prompt_context": 1,
+              "status_correct": 0
+            }
+          },
+          "dataset": {
+            "acceptance_eligible_human_heldout": false,
+            "creative_categories": [
+              "creative_application",
+              "creative_unseen",
+              "creative_update"
+            ],
+            "creative_records": 5,
+            "dataset_versions": [
+              "p6-creative-v1"
+            ],
+            "human_authored_records": 0,
+            "human_reviewed_records": 0,
+            "path": "datasets/raw/p6-creative-v1/validation.jsonl",
+            "prompt_hashes": "0e8b543d2519dafc327c9c35d24ec26acb369672692114a5718a52fcb22b9d01",
+            "records": 20,
+            "split_counts": {
+              "validation": 20
+            }
+          },
+          "deterministic_emitter": {
+            "compiled": 19,
+            "failures": [],
+            "ok_specs": 19,
+            "rate": 1.0
+          },
+          "gates": {
+            "a1_acceptance_status": "fail",
+            "acceptance_eligible_human_heldout": false,
+            "checks": {
+              "clarification_precision": false,
+              "deterministic_emitter_compile": true,
+              "end_to_end_compile": false,
+              "exact_match": false,
+              "latency_p95": false,
+              "schema_validity": false,
+              "unsupported_hallucinations": true
+            },
+            "latency_applicable": true,
+            "latency_limit_s": 15.0,
+            "quality_thresholds_met": false,
+            "thresholds": {
+              "clarification_precision_min": 0.8,
+              "deterministic_emitter_compile_rate_min": 1.0,
+              "e2e_compile_success_min": 0.9,
+              "exact_match_min": 0.85,
+              "latency_p95_s_0_5b_max": 8.0,
+              "latency_p95_s_1_5b_max": 15.0,
+              "schema_validity_min": 0.95,
+              "unsupported_hallucinations_max": 0
+            }
+          },
+          "metrics": {
+            "cases": 20,
+            "clarification_precision": 0.0,
+            "clarification_recall": 1.0,
+            "clarify_expected_cases": 0,
+            "creative_cases": 5,
+            "creative_exact_matches": 0,
+            "dsl_semantic_validity_supported": 0.5789,
+            "dsl_syntax_validity_supported": 0.5789,
+            "end_to_end_compile_success_supported": 0.5789,
+            "exact_match_all": 0.5,
+            "exact_match_supported": 0.5263,
+            "latency_mean_s": 8.498,
+            "latency_p95_s": 15.54,
+            "model_latency_mean_s": 4.92,
+            "model_latency_p95_s": 9.408,
+            "repair_attempts_distribution": {
+              "0": 13,
+              "1": 7
+            },
+            "repair_success_cases": 0,
+            "schema_validity_supported": 0.6316,
+            "slot_prf_supported": {
+              "correct": 109,
+              "expected": 241,
+              "f1": 0.6211,
+              "precision": 0.9909,
+              "predicted": 110,
+              "recall": 0.4523
+            },
+            "status_confusion": {
+              "ok": {
+                "clarify": 1,
+                "error": 7,
+                "ok": 11
+              },
+              "unsupported": {
+                "error": 1
+              }
+            },
+            "supported_cases": 19,
+            "top_mismatch_fields": {
+              "application": 15,
+              "colourways": 12,
+              "dimensions": 4,
+              "motifs": 26,
+              "panels": 4,
+              "parameters": 14,
+              "physical_dimensions": 5,
+              "repeat": 10,
+              "status": 6,
+              "structure": 4,
+              "variant": 4,
+              "yarn_systems": 4
+            },
+            "unsupported_cases": 1,
+            "unsupported_cases_count": 1,
+            "unsupported_hallucination_rate": 0.0,
+            "unsupported_hallucinations": 0,
+            "update_cases": 1
+          },
+          "prompt_template_version": "p6-designspec-extract-1.5",
+          "report_version": "1.0"
+        }
+      }
+    },
+    "evaluation_data": {
+      "bytes": 3534334,
+      "canonical_sha256": "b71c68a04f6c95dea3d0b3b2fd9e5a1b962878f090bb683cc328ca7d51504213",
+      "manifest_dataset_version": "p6-creative-independent-v1",
+      "manifest_path": "ml/data_generation/manifests/p6-creative-independent-v1.manifest.json",
+      "manifest_sha256": "b006be586fe4b3454d9cab938ad817aae4f48373b7fbf47ffa78b0ba80e05177",
+      "path": "datasets/raw/p6-creative-independent-v1.jsonl",
+      "records": 680,
+      "role": "independent_eval",
+      "sha256": "730e5b159b315a6635b7ac4745027729380438201c91b8ba46acb286d18aa5bc"
+    },
+    "finished_at": "2026-12-22T11:08:39Z",
+    "gpu": "Tesla T4",
+    "model": "Qwen/Qwen2.5-1.5B-Instruct",
+    "packages": {
+      "accelerate": "1.1.1",
+      "bitsandbytes": "0.45.5",
+      "datasets": "3.1.0",
+      "peft": "0.13.2",
+      "psutil": "6.1.0",
+      "torch": "2.6.0",
+      "torchvision": "0.21.0",
+      "transformers": "4.46.3"
+    },
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "python": "3.13.18",
+    "run_id": "p6-creative-qwen15b-qlora-smoke-v1",
+    "safety": {
+      "checks": [
+        "no human_authored/human_reviewed true flags in any selected record",
+        "all selected records carry synthetic/curriculum provenance",
+        "no forbidden human/held-out/private tokens in dataset/manifest paths/versions",
+        "manifest file content hashes and record counts verified",
+        "manifest leakage_check passed and train/validation groups disjoint"
+      ],
+      "group_leakage": false,
+      "human_authored_records": 0,
+      "human_reviewed_records": 0,
+      "record_counts": {
+        "independent_eval": 680,
+        "train": 3420,
+        "validation": 539
+      },
+      "synthetic_only": true
+    },
+    "selected_adapter_dir": "ml/out/p6-creative-qwen15b-qlora-smoke-v1/best",
+    "stage": "complete",
+    "started_at": "2026-12-22T10:53:50Z",
+    "status": "succeeded",
+    "training_result": {
+      "best_step": 100,
+      "best_val_loss": 0.318751,
+      "filename": "training_result.json",
+      "records_used": 3420,
+      "selected_adapter": "best",
+      "selected_adapter_dir": "ml/out/p6-creative-qwen15b-qlora-smoke-v1/best",
+      "sha256": "60ed3e8a6885dd4cdabbb630e5f18381e34b26dff2a771cce52c12da25563b98",
+      "steps_completed": 100,
+      "stopped_early": false
+    }
+  },
+  "downloaded_artifacts": {
+    "path": "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-smoke-v1\\artifacts.tar.gz",
+    "sha256": "ffe47635d27756ec5080e40c7622f69e474fd23d0a143501ed47bf97197b8d8c",
+    "bytes": 204616939
+  },
+  "extracted_artifacts": {
+    "output_dir": "D:\\weave\\ml\\out\\p6-creative-qwen15b-qlora-smoke-v1",
+    "files": [
+      "README.md",
+      "adapter_config.json",
+      "adapter_model.safetensors",
+      "best/README.md",
+      "best/adapter_config.json",
+      "best/adapter_model.safetensors",
+      "checkpoints/step-50/README.md",
+      "checkpoints/step-50/adapter_config.json",
+      "checkpoints/step-50/adapter_model.safetensors",
+      "evaluation/independent_eval.json",
+      "evaluation/validation.json",
+      "remote_context.json",
+      "run.log",
+      "training_result.json"
+    ]
+  },
+  "result_path": "D:\\weave\\ml\\training\\results\\p6-creative-qwen15b-qlora-smoke-v1.json",
+  "result_sha256": "60ed3e8a6885dd4cdabbb630e5f18381e34b26dff2a771cce52c12da25563b98",
+  "error": null,
+  "provenance_path": "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-smoke-v1\\run_provenance.json",
+  "provenance_archive_path": "D:\\weave\\ml\\training\\results\\p6-creative-qwen15b-qlora-smoke-v1.provenance.json"
+}
