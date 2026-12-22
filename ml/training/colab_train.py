@@ -7,6 +7,7 @@ the official `google-colab-cli` lifecycle:
 
     colab new -s NAME --gpu GPU
     colab install -s NAME <pinned packages>
+    colab exec -s NAME -f remote_prepare.py
     colab upload -s NAME BUNDLE /content/.../bundle.tar.gz
     colab exec -s NAME -f remote_bootstrap.py
     colab download -s NAME .../artifacts.tar.gz ...
@@ -1369,6 +1370,27 @@ def write_bootstrap_script(
     return bootstrap_path
 
 
+def write_remote_prepare_script(work_dir: Path, *, remote_work_dir: str) -> Path:
+    """Write a minimal script that creates the per-run remote directory.
+
+    The Google Colab CLI has no `mkdir` command, and its contents API rejects
+    uploads whose parent directory does not exist yet (HTTP 500). Running this
+    script via `colab exec -f` before uploading the bundle makes the upload
+    target directory exist on the fresh Colab VM.
+    """
+    script = (
+        '"""Generated per-run Colab directory preparation script."""\n'
+        "import os\n\n"
+        f"REMOTE_WORK_DIR = {json.dumps(remote_work_dir)}\n"
+        "os.makedirs(REMOTE_WORK_DIR, exist_ok=True)\n"
+        'print(f"WEAVE_REMOTE_DIR_READY={REMOTE_WORK_DIR}", flush=True)\n'
+    )
+    work_dir.mkdir(parents=True, exist_ok=True)
+    prepare_path = work_dir / "remote_prepare.py"
+    prepare_path.write_text(script, encoding="utf-8", newline="\n")
+    return prepare_path
+
+
 def build_plan(
     bundle: BundleResult,
     repo_root: Path,
@@ -1415,6 +1437,9 @@ def build_plan(
         remote_work_dir=remote_work_dir,
         remote_bundle_path=remote_bundle_path,
     )
+    prepare_path = write_remote_prepare_script(
+        work_dir, remote_work_dir=remote_work_dir
+    )
     prefix = resolve_colab_prefix(colab_bin)
     artifacts_local = work_dir / "artifacts.tar.gz"
     summary_local = work_dir / "remote_summary.json"
@@ -1436,6 +1461,18 @@ def build_plan(
     commands.extend(
         [
             {
+                "step": "prepare_remote",
+                "argv": [
+                    *prefix,
+                    "exec",
+                    "-s",
+                    chosen_session,
+                    "-f",
+                    str(prepare_path.resolve()),
+                ],
+                "required": True,
+            },
+            {
                 "step": "upload_bundle",
                 "argv": [
                     *prefix,
@@ -1454,6 +1491,8 @@ def build_plan(
                     "exec",
                     "-s",
                     chosen_session,
+                    "--timeout",
+                    "0",
                     "-f",
                     str(bootstrap_path.resolve()),
                 ],
@@ -1528,6 +1567,8 @@ def build_plan(
         "remote_work_dir": remote_work_dir,
         "remote_bundle_path": remote_bundle_path,
         "remote_out_dir": remote_out_dir,
+        "prepare_remote_path": str(prepare_path.resolve()),
+        "prepare_remote_sha256": _sha256_file(prepare_path),
         "bootstrap_path": str(bootstrap_path.resolve()),
         "bootstrap_sha256": _sha256_file(bootstrap_path),
         "bundle_path": str(bundle.bundle_path.resolve()),
@@ -1597,6 +1638,8 @@ def make_provenance(
         "bundle_bytes": plan["bundle_bytes"],
         "bundle_manifest_path": plan["bundle_manifest_path"],
         "bundle_manifest_sha256": plan["bundle_manifest_sha256"],
+        "prepare_remote_path": plan["prepare_remote_path"],
+        "prepare_remote_sha256": plan["prepare_remote_sha256"],
         "bootstrap_path": plan["bootstrap_path"],
         "bootstrap_sha256": plan["bootstrap_sha256"],
         "session_name": plan["session_name"],
@@ -1806,6 +1849,7 @@ def execute_plan(
     extra: dict[str, Any] = {"step_results": step_results}
     completed_steps: set[str] = set()
     provenance: dict[str, Any] | None = None
+    result_target: Path | None = None
 
     def record_result(command: dict[str, Any], rc: int) -> None:
         step_results.append(
@@ -1984,8 +2028,20 @@ def execute_plan(
             finished_at=finished_at,
             extra=extra,
         )
-        provenance_path = write_provenance(work_dir, provenance)
+        provenance_path = work_dir / "run_provenance.json"
         provenance["provenance_path"] = str(provenance_path)
+        archive_path: Path | None = None
+        if status == "succeeded" and result_target is not None:
+            archive_path = result_target.with_name(
+                f"{result_target.stem}.provenance.json"
+            )
+            provenance["provenance_archive_path"] = str(archive_path)
+        write_provenance(work_dir, provenance)
+        if archive_path is not None:
+            archive_path.parent.mkdir(parents=True, exist_ok=True)
+            archive_path.write_text(
+                json.dumps(provenance, indent=2) + "\n", encoding="utf-8"
+            )
         if error_message is not None:
             print(f"error: {error_message}", file=sys.stderr, flush=True)
     assert provenance is not None

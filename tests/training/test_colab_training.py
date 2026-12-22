@@ -328,7 +328,8 @@ with log_path.open("a", encoding="utf-8") as handle:
     handle.write(json.dumps(args) + "\\n")
 stage = args[0]
 fail_stage = os.environ.get("FAKE_COLAB_FAIL_STAGE", "")
-if stage == fail_stage:
+is_exec_remote = stage == "exec" and "remote_bootstrap.py" in " ".join(args)
+if stage == fail_stage or (fail_stage == "exec_remote" and is_exec_remote):
     print(f"simulated failure at {stage}", flush=True)
     raise SystemExit(7)
 if stage == "download":
@@ -915,6 +916,7 @@ def test_dry_run_generates_ordered_commands_and_provenance(
     assert steps == [
         "new",
         "install",
+        "prepare_remote",
         "upload_bundle",
         "exec_remote",
         "download_artifacts",
@@ -929,23 +931,34 @@ def test_dry_run_generates_ordered_commands_and_provenance(
     assert provenance["session_name"].startswith("weave-")
     assert len(provenance["session_name"]) <= 63
     assert commands[1][0:3] == ["colab", "install", "-s"]
-    assert "torch==2.5.1" in commands[1]
+    assert "torch==2.6.0" in commands[1]
+    assert "torchvision==0.21.0" in commands[1]
     assert "transformers==4.46.3" in commands[1]
     assert "peft==0.13.2" in commands[1]
     assert "lark==1.3.1" in commands[1]
-    assert commands[2][0:4] == ["colab", "upload", "-s", provenance["session_name"]]
-    assert commands[2][-1] == (
+    assert commands[2][0:4] == ["colab", "exec", "-s", provenance["session_name"]]
+    assert "-f" in commands[2] and "remote_prepare.py" in commands[2][-1]
+    assert commands[3][0:4] == ["colab", "upload", "-s", provenance["session_name"]]
+    assert commands[3][-1] == (
         f"/content/weave_colab/{config['run_id']}/bundle.tar.gz"
     )
-    assert commands[3][0:4] == ["colab", "exec", "-s", provenance["session_name"]]
-    assert "-f" in commands[3] and "remote_bootstrap.py" in commands[3][-1]
-    assert "--" not in commands[3]
+    assert commands[4][0:4] == ["colab", "exec", "-s", provenance["session_name"]]
+    assert commands[4][commands[4].index("--timeout") + 1] == "0"
+    assert "-f" in commands[4] and "remote_bootstrap.py" in commands[4][-1]
+    assert "--" not in commands[2]
+    assert "--" not in commands[4]
     assert commands[-1][0:4] == ["colab", "stop", "-s", provenance["session_name"]]
     assert provenance["bundle_sha256"] == colab_train._sha256_file(
         Path(provenance["bundle_path"])
     )
     assert provenance["dataset_version"] == config["dataset_version"]
     assert provenance["safety"]["human_authored_records"] == 0
+    prepare_text = (work_dir / "remote_prepare.py").read_text(encoding="utf-8")
+    compile(prepare_text, "remote_prepare.py", "exec")
+    assert f"/content/weave_colab/{config['run_id']}" in prepare_text
+    assert provenance["prepare_remote_sha256"] == colab_train._sha256_file(
+        work_dir / "remote_prepare.py"
+    )
     bootstrap_text = (work_dir / "remote_bootstrap.py").read_text(encoding="utf-8")
     compile(bootstrap_text, "remote_bootstrap.py", "exec")
     assert provenance["bundle_sha256"] in bootstrap_text
@@ -1052,6 +1065,7 @@ def test_fake_colab_success_order_and_stop(
     assert stages == [
         "new",
         "install",
+        "exec",
         "upload",
         "exec",
         "download",
@@ -1079,6 +1093,14 @@ def test_fake_colab_success_order_and_stop(
     assert (local_out / "training_result.json").is_file()
     assert (local_out / "adapter_config.json").is_file()
     assert (tmp_path / "local_result.json").is_file()
+    archived = tmp_path / "local_result.provenance.json"
+    assert archived.is_file()
+    archived_payload = json.loads(archived.read_text(encoding="utf-8"))
+    assert archived_payload["status"] == "succeeded"
+    assert archived_payload["provenance_archive_path"] == str(archived.resolve())
+    assert archived_payload["downloaded_artifacts"]["sha256"] == colab_train._sha256_file(
+        work_dir / "artifacts.tar.gz"
+    )
     assert (work_dir / "colab-transcript.log").is_file()
 
 
@@ -1086,7 +1108,7 @@ def test_fake_colab_stop_runs_in_finally_on_failure(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     provenance, log_path, work_dir = _run_fake_colab(
-        tmp_path, monkeypatch, fail_stage="exec"
+        tmp_path, monkeypatch, fail_stage="exec_remote"
     )
     calls = [
         json.loads(line)
@@ -1107,6 +1129,7 @@ def test_fake_colab_stop_runs_in_finally_on_failure(
         (work_dir / "run_provenance.json").read_text(encoding="utf-8")
     )
     assert stored["status"] == "failed"
+    assert not (tmp_path / "local_result.provenance.json").exists()
 
 
 def test_fake_colab_keep_session_skips_stop(

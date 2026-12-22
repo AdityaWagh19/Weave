@@ -1,6 +1,10 @@
 # Pinned Colab runtime dependencies for the synthetic-only WEAVE P6 workflow.
 # Installed on the Colab VM via `colab install -s NAME <pinned packages>`.
-torch==2.5.1
+# torch/torchvision must be pinned as a matched pair (Colab Python 3.13 has no
+# cp313 wheel for torchvision 0.20.1; leaving the preinstalled torchvision
+# behind after changing torch breaks transformers imports).
+torch==2.6.0
+torchvision==0.21.0
 transformers==4.46.3
 accelerate==1.1.1
 peft==0.13.2

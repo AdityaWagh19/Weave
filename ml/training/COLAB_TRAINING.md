@@ -153,15 +153,26 @@ Example generated lifecycle commands:
 
 ```text
 colab new -s weave-<run_id>-<bundle-hash8> --gpu T4
-colab install -s <session> torch==2.5.1 transformers==4.46.3 accelerate==1.1.1 peft==0.13.2 bitsandbytes==0.45.5 datasets==3.1.0 psutil==6.1.0 lark==1.3.1
+colab install -s <session> torch==2.6.0 torchvision==0.21.0 transformers==4.46.3 accelerate==1.1.1 peft==0.13.2 bitsandbytes==0.45.5 datasets==3.1.0 psutil==6.1.0 lark==1.3.1
+colab exec -s <session> -f <work>/remote_prepare.py
 colab upload -s <session> <work>/bundle.tar.gz /content/weave_colab/<run_id>/bundle.tar.gz
-colab exec -s <session> -f <work>/remote_bootstrap.py
+colab exec -s <session> --timeout 0 -f <work>/remote_bootstrap.py
 colab download -s <session> /content/weave_colab/<run_id>/out/artifacts.tar.gz <work>/artifacts.tar.gz
 colab download -s <session> /content/weave_colab/<run_id>/out/remote_summary.json <work>/remote_summary.json
 colab download -s <session> /content/weave_colab/<run_id>/out/run.log <work>/run.log
 colab log -s <session> -o <work>/colab-session.md
 colab stop -s <session>
 ```
+
+`--timeout 0` disables the `colab exec` client's default 30-second silence
+timeout, which would otherwise abort long training/evaluation periods that do
+not print output frequently (the session is still secured by the orchestrator's
+`finally` teardown).
+
+The `remote_prepare.py` step exists because `google-colab-cli` has no `mkdir`
+command and its contents API returns HTTP 500 when uploading into a directory
+that does not yet exist; the generated script calls `os.makedirs` for the
+per-run remote work directory before the bundle is uploaded.
 
 Note on CLI argument forwarding: the official `colab exec` signature is
 `colab exec [-s NAME] [-f FILE] [--output-image PATH]` and does **not** forward
@@ -243,9 +254,13 @@ never mix candidates trained on different dataset hashes.
   config SHA-256, dataset version/hash/manifest hashes, safety summary, bundle
   SHA-256/manifest SHA-256, remote paths, session/GPU/keep-session flags,
   all commands with return codes, timestamps (real runs), downloaded artifact
-  hashes/extraction paths, and final status. Dry-run provenance omits
-  timestamps and is deterministic. Bundles tar entries use fixed mtime/uid/gid
-  and sorted paths so the same inputs produce the same archive SHA-256.
+  hashes/extraction paths, and final status. On success a copy is archived
+  next to the tracked result as
+  `ml/training/results/<run_id>.provenance.json` so the run record is
+  version-controlled without committing bundles, adapters, or checkpoints.
+  Dry-run provenance omits timestamps and is deterministic. Bundles tar entries
+  use fixed mtime/uid/gid and sorted paths so the same inputs produce the same
+  archive SHA-256.
 
 ## Cost, session limits, preemption and checkpoints
 
@@ -264,11 +279,13 @@ never mix candidates trained on different dataset hashes.
   slowest/most memory-constrained candidate and may take substantially longer
   than 0.5B/1.5B. Prefer L4/A100 only when budget/entitlement allow.
 - Cleanup: stop sessions, optionally delete remote `/content/weave_colab/<run>`
-  (`colab ssh`/kernel command) or let the stopped VM disappear. Locally retain
-  small provenance/manifest/result JSON for audit; large bundles, adapters and
-  checkpoints under `ml/out/` are gitignored and can be archived/deleted per
-  retention policy. Never commit model weights, raw datasets, Colab tokens or
-  human data.
+  (`colab ssh`/kernel command) or let the stopped VM disappear. Commit the
+  small `ml/training/results/<run_id>.json` and
+  `<run_id>.provenance.json` (plus final evaluation JSON in
+  `ml/evaluation/results/`) for audit; large bundles, adapters and checkpoints
+  under `ml/out/` are gitignored and can be archived/deleted per retention
+  policy. Never commit model weights, raw datasets, Colab tokens or human
+  data.
 
 ## Local evaluation after download
 

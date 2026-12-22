@@ -45,6 +45,7 @@ import colab_train  # noqa: E402
 
 PINNED_PACKAGES = (
     "torch",
+    "torchvision",
     "transformers",
     "accelerate",
     "peft",
