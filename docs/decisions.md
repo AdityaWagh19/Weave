@@ -1189,6 +1189,24 @@ and human-authored held-out (150–300) budgets are unchanged.
   (resource knob, no quality-recipe change), 1.5B/3B QLoRA keep checkpointing.
   Shared quality recipe test still passes; unit tests 32 passed. Triage
   relaunched after these changes.
+- **0.5B v2 triage result (diagnostic only, 2026-12-22):** completed end-to-end
+  on Colab T4 in 45m28s (training 1515.35s = 26.2min, 800/800 steps,
+  0.5279 steps/s, 1372 tok/s, 6,400/15,587 examples = 41.1% of the epoch,
+  best val loss 0.00571 at step 800, no early stop, peak allocated VRAM
+  6.932GB, non-finite steps/params 0; gradient checkpointing off). Validation
+  diagnostic on the first 100 synthetic `p6-creative-v2` validation cases
+  (`p6-creative-qwen05b-lora-triage-v2-validation.json`, `max_new_tokens=384`):
+  schema validity supported 0.7412, exact supported 0.6941, E2E compile 0.7412,
+  clarification precision 1.0, unsupported hallucinations 0/3, deterministic
+  emitter 1.0, latency mean 9.4s / p95 15.003s; status errors 22/85 supported
+  likely reflect the 384-token triage cap and creative extraction gaps.
+  Creative exact 42/67; field exact application 0.675, physical_dimensions
+  0.6552, colourways 0.50, motifs 0.58, panels 0.3793, construction 0.50;
+  motif kind 0.5217; panel reference 0.2857; updates 2/7. D-09 quality gates
+  are **not met** on this triage subset (synthetic diagnostic only, not
+  acceptance/A1 evidence). Training result, provenance and validation report
+  committed under `ml/training/results/` and `ml/evaluation/results/`; proceed
+  to 1.5B triage.
 - **Staged smoke then full bake-off (smokes complete; full v2 pending):**
   local smoke on existing `p6-creative-v1` completed with
   Qwen2.5-0.5B-Instruct FP16 LoRA (100 steps, GTX 1650): dtype float16, peak

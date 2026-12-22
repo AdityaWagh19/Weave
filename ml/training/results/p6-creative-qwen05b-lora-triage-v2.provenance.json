@@ -1,0 +1,852 @@
+{
+  "schema_version": "1.0",
+  "provenance_type": "weave_colab_run_provenance",
+  "mode": "real",
+  "status": "succeeded",
+  "run_id": "p6-creative-qwen05b-lora-triage-v2",
+  "config_path": "ml/training/configs/p6-creative-qwen05b-lora-triage-v2.json",
+  "config_sha256": "09d9c0f39ef5b74862e9ca27e6b5b503bb2fbae1ac73b3edfd5dff9819fcfcba",
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "dataset_version": "p6-creative-v2",
+  "dataset_hash": "8d76df1a115a37bec33ca7992a22188aaa64a1f14032325a40c4894c18501567",
+  "dataset_manifest": "ml/data_generation/manifests/p6-creative-v2.manifest.json",
+  "dataset_manifest_sha256": "2114375ffbfb4a216b823a6c867ee72639440a08f9088e4f236869dca0f68b6f",
+  "dataset_files": {
+    "datasets/raw/p6-creative-v2/train.jsonl": {
+      "role": "train",
+      "path": "datasets/raw/p6-creative-v2/train.jsonl",
+      "sha256": "791f2f0651a5368ede07b11b7509c5edc8dbb5b49e82b2798fe914166afa57ad",
+      "canonical_sha256": "165730fe810d1d9c2c355d900fdabbecdaf705bc6801dfad67318c0e037a1a00",
+      "bytes": 65183768,
+      "records": 15587,
+      "manifest_file_key": "train.jsonl"
+    },
+    "datasets/raw/p6-creative-v2/validation.jsonl": {
+      "role": "validation",
+      "path": "datasets/raw/p6-creative-v2/validation.jsonl",
+      "sha256": "326520b824d4c38a438e9931d234a55a31882fa0cd542cd0668da8f05c87d9c7",
+      "canonical_sha256": "8f21c407c721aa04320c6695754ef5c581e3a6f79175d3ffe6dd83dea7cec099",
+      "bytes": 7792054,
+      "records": 1768,
+      "manifest_file_key": "validation.jsonl"
+    }
+  },
+  "prompt_template_version": "p6-designspec-extract-1.5",
+  "safety": {
+    "synthetic_only": true,
+    "human_authored_records": 0,
+    "human_reviewed_records": 0,
+    "record_counts": {
+      "train": 15587,
+      "validation": 1768,
+      "independent_eval": 0
+    },
+    "group_leakage": false,
+    "checks": [
+      "no human_authored/human_reviewed true flags in any selected record",
+      "all selected records carry synthetic/curriculum provenance",
+      "no forbidden human/held-out/private tokens in dataset/manifest paths/versions",
+      "manifest file content hashes and record counts verified",
+      "manifest leakage_check passed and train/validation groups disjoint"
+    ]
+  },
+  "bundle_path": "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\bundle.tar.gz",
+  "bundle_sha256": "031ee40c3cc2f180941c70e887b8a26ad4dede0a653987a74ebd2f884804216c",
+  "bundle_bytes": 8212710,
+  "bundle_manifest_path": "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\bundle_manifest.json",
+  "bundle_manifest_sha256": "727b9bfdf65b68118b5ed1a479745decfc65a17e23de67dd2a219f8343690f1f",
+  "prepare_remote_path": "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\remote_prepare.py",
+  "prepare_remote_sha256": "eff80048ad3ba028dbd32b42f151700edd8a69025b5b18deab7075109b1881a2",
+  "bootstrap_path": "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\remote_bootstrap.py",
+  "bootstrap_sha256": "b8d374bd6b280cb0ba9f5fc1a8dd40f1f45104e18c868352cd5780826ad06d6e",
+  "session_name": "weave-p6-creative-qwen05b-lora-triage-v2-031ee40c",
+  "gpu": "T4",
+  "high_mem": false,
+  "keep_session": false,
+  "remote_work_dir": "/content/weave_colab/p6-creative-qwen05b-lora-triage-v2",
+  "remote_bundle_path": "/content/weave_colab/p6-creative-qwen05b-lora-triage-v2/bundle.tar.gz",
+  "remote_out_dir": "/content/weave_colab/p6-creative-qwen05b-lora-triage-v2/out",
+  "commands": [
+    {
+      "step": "new",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\colab-state.json",
+        "new",
+        "-s",
+        "weave-p6-creative-qwen05b-lora-triage-v2-031ee40c",
+        "--gpu",
+        "T4"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\colab-state.json' new -s weave-p6-creative-qwen05b-lora-triage-v2-031ee40c --gpu T4",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "install",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\colab-state.json",
+        "install",
+        "-s",
+        "weave-p6-creative-qwen05b-lora-triage-v2-031ee40c",
+        "torch==2.6.0",
+        "torchvision==0.21.0",
+        "transformers==4.46.3",
+        "accelerate==1.1.1",
+        "peft==0.13.2",
+        "bitsandbytes==0.45.5",
+        "datasets==3.1.0",
+        "psutil==6.1.0",
+        "lark==1.3.1"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\colab-state.json' install -s weave-p6-creative-qwen05b-lora-triage-v2-031ee40c torch==2.6.0 torchvision==0.21.0 transformers==4.46.3 accelerate==1.1.1 peft==0.13.2 bitsandbytes==0.45.5 datasets==3.1.0 psutil==6.1.0 lark==1.3.1",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "prepare_remote",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\colab-state.json",
+        "exec",
+        "-s",
+        "weave-p6-creative-qwen05b-lora-triage-v2-031ee40c",
+        "-f",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\remote_prepare.py"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\colab-state.json' exec -s weave-p6-creative-qwen05b-lora-triage-v2-031ee40c -f 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\remote_prepare.py'",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "upload_bundle",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen05b-lora-triage-v2-031ee40c",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\bundle.tar.gz",
+        "/content/weave_colab/p6-creative-qwen05b-lora-triage-v2/bundle.tar.gz"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\colab-state.json' upload -s weave-p6-creative-qwen05b-lora-triage-v2-031ee40c 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\bundle.tar.gz' /content/weave_colab/p6-creative-qwen05b-lora-triage-v2/bundle.tar.gz",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "exec_remote",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\colab-state.json",
+        "exec",
+        "-s",
+        "weave-p6-creative-qwen05b-lora-triage-v2-031ee40c",
+        "--timeout",
+        "0",
+        "-f",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\remote_bootstrap.py"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\colab-state.json' exec -s weave-p6-creative-qwen05b-lora-triage-v2-031ee40c --timeout 0 -f 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\remote_bootstrap.py'",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "download_artifacts",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\colab-state.json",
+        "download",
+        "-s",
+        "weave-p6-creative-qwen05b-lora-triage-v2-031ee40c",
+        "/content/weave_colab/p6-creative-qwen05b-lora-triage-v2/out/artifacts.tar.gz",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\artifacts.tar.gz"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\colab-state.json' download -s weave-p6-creative-qwen05b-lora-triage-v2-031ee40c /content/weave_colab/p6-creative-qwen05b-lora-triage-v2/out/artifacts.tar.gz 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\artifacts.tar.gz'",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "download_summary",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\colab-state.json",
+        "download",
+        "-s",
+        "weave-p6-creative-qwen05b-lora-triage-v2-031ee40c",
+        "/content/weave_colab/p6-creative-qwen05b-lora-triage-v2/out/remote_summary.json",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\remote_summary.json"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\colab-state.json' download -s weave-p6-creative-qwen05b-lora-triage-v2-031ee40c /content/weave_colab/p6-creative-qwen05b-lora-triage-v2/out/remote_summary.json 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\remote_summary.json'",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "download_log",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\colab-state.json",
+        "download",
+        "-s",
+        "weave-p6-creative-qwen05b-lora-triage-v2-031ee40c",
+        "/content/weave_colab/p6-creative-qwen05b-lora-triage-v2/out/run.log",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\run.log"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\colab-state.json' download -s weave-p6-creative-qwen05b-lora-triage-v2-031ee40c /content/weave_colab/p6-creative-qwen05b-lora-triage-v2/out/run.log 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\run.log'",
+      "required": false,
+      "finally": false
+    },
+    {
+      "step": "export_session_log",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\colab-state.json",
+        "log",
+        "-s",
+        "weave-p6-creative-qwen05b-lora-triage-v2-031ee40c",
+        "-o",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\colab-session.md"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\colab-state.json' log -s weave-p6-creative-qwen05b-lora-triage-v2-031ee40c -o 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\colab-session.md'",
+      "required": false,
+      "finally": false
+    },
+    {
+      "step": "stop",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\colab-state.json",
+        "stop",
+        "-s",
+        "weave-p6-creative-qwen05b-lora-triage-v2-031ee40c"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\colab-state.json' stop -s weave-p6-creative-qwen05b-lora-triage-v2-031ee40c",
+      "required": true,
+      "finally": true
+    }
+  ],
+  "colab_state_path": "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\colab-state.json",
+  "started_at": "2026-12-22T13:59:59Z",
+  "finished_at": "2026-12-22T14:45:27Z",
+  "step_results": [
+    {
+      "step": "new",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\colab-state.json",
+        "new",
+        "-s",
+        "weave-p6-creative-qwen05b-lora-triage-v2-031ee40c",
+        "--gpu",
+        "T4"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "install",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\colab-state.json",
+        "install",
+        "-s",
+        "weave-p6-creative-qwen05b-lora-triage-v2-031ee40c",
+        "torch==2.6.0",
+        "torchvision==0.21.0",
+        "transformers==4.46.3",
+        "accelerate==1.1.1",
+        "peft==0.13.2",
+        "bitsandbytes==0.45.5",
+        "datasets==3.1.0",
+        "psutil==6.1.0",
+        "lark==1.3.1"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "prepare_remote",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\colab-state.json",
+        "exec",
+        "-s",
+        "weave-p6-creative-qwen05b-lora-triage-v2-031ee40c",
+        "-f",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\remote_prepare.py"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "upload_bundle",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen05b-lora-triage-v2-031ee40c",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\bundle.tar.gz",
+        "/content/weave_colab/p6-creative-qwen05b-lora-triage-v2/bundle.tar.gz"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "exec_remote",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\colab-state.json",
+        "exec",
+        "-s",
+        "weave-p6-creative-qwen05b-lora-triage-v2-031ee40c",
+        "--timeout",
+        "0",
+        "-f",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\remote_bootstrap.py"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "download_artifacts",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\colab-state.json",
+        "download",
+        "-s",
+        "weave-p6-creative-qwen05b-lora-triage-v2-031ee40c",
+        "/content/weave_colab/p6-creative-qwen05b-lora-triage-v2/out/artifacts.tar.gz",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\artifacts.tar.gz"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "download_summary",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\colab-state.json",
+        "download",
+        "-s",
+        "weave-p6-creative-qwen05b-lora-triage-v2-031ee40c",
+        "/content/weave_colab/p6-creative-qwen05b-lora-triage-v2/out/remote_summary.json",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\remote_summary.json"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "download_log",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\colab-state.json",
+        "download",
+        "-s",
+        "weave-p6-creative-qwen05b-lora-triage-v2-031ee40c",
+        "/content/weave_colab/p6-creative-qwen05b-lora-triage-v2/out/run.log",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\run.log"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "export_session_log",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\colab-state.json",
+        "log",
+        "-s",
+        "weave-p6-creative-qwen05b-lora-triage-v2-031ee40c",
+        "-o",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\colab-session.md"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "stop",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\colab-state.json",
+        "stop",
+        "-s",
+        "weave-p6-creative-qwen05b-lora-triage-v2-031ee40c"
+      ],
+      "returncode": 0
+    }
+  ],
+  "local_selected_adapter_dir": "D:\\weave\\ml\\out\\p6-creative-qwen05b-lora-triage-v2\\best",
+  "remote_summary": {
+    "artifacts": {
+      "bytes": 163298238,
+      "filename": "artifacts.tar.gz",
+      "files": [
+        "README.md",
+        "adapter_config.json",
+        "adapter_model.safetensors",
+        "best/README.md",
+        "best/adapter_config.json",
+        "best/adapter_model.safetensors",
+        "checkpoints/step-200/README.md",
+        "checkpoints/step-200/adapter_config.json",
+        "checkpoints/step-200/adapter_model.safetensors",
+        "checkpoints/step-400/README.md",
+        "checkpoints/step-400/adapter_config.json",
+        "checkpoints/step-400/adapter_model.safetensors",
+        "checkpoints/step-600/README.md",
+        "checkpoints/step-600/adapter_config.json",
+        "checkpoints/step-600/adapter_model.safetensors",
+        "evaluation/validation.json",
+        "remote_context.json",
+        "run.log",
+        "training_result.json"
+      ],
+      "path": "/content/weave_colab/p6-creative-qwen05b-lora-triage-v2/out/artifacts.tar.gz",
+      "sha256": "6828c1893578465ad694bd30a8b478f33f267cdb1725782e7497bbc088eb85f2"
+    },
+    "bundle_manifest_sha256": "d588d93bf032e1cddb2116021008faeaf040e0a10cf350d1c9ac9d11c3bcefe8",
+    "bundle_sha256": "031ee40c3cc2f180941c70e887b8a26ad4dede0a653987a74ebd2f884804216c",
+    "config_path": "ml/training/configs/p6-creative-qwen05b-lora-triage-v2.json",
+    "dataset": {
+      "hash": "8d76df1a115a37bec33ca7992a22188aaa64a1f14032325a40c4894c18501567",
+      "manifest_path": "ml/data_generation/manifests/p6-creative-v2.manifest.json",
+      "manifest_sha256": "2114375ffbfb4a216b823a6c867ee72639440a08f9088e4f236869dca0f68b6f",
+      "train_data": "datasets/raw/p6-creative-v2/train.jsonl",
+      "validation_data": "datasets/raw/p6-creative-v2/validation.jsonl",
+      "version": "p6-creative-v2"
+    },
+    "evaluation": {
+      "validation": {
+        "dataset": "datasets/raw/p6-creative-v2/validation.jsonl",
+        "dtype": "float16",
+        "limit": 100,
+        "load_in_4bit": false,
+        "report": "evaluation/validation.json",
+        "sha256": "a9384827cdd488608d52d4ca66eb4f947398604faa3cfe1745082328206fb74d",
+        "summary": {
+          "adapter": {
+            "adapter_info": {
+              "adapter_version": "local-adapter:best",
+              "decoding_config": {
+                "device": "cuda",
+                "do_sample": false,
+                "dtype": "float16",
+                "include_examples": false,
+                "load_in_4bit": false,
+                "local_files_only": true,
+                "max_input_tokens": 2048,
+                "max_new_tokens": 384
+              },
+              "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+              "model_version": "main",
+              "prompt_template_version": "p6-designspec-extract-1.5",
+              "provider": "local-hf"
+            },
+            "adapter_path": "/content/weave_colab/p6-creative-qwen05b-lora-triage-v2/bundle/ml/out/p6-creative-qwen05b-lora-triage-v2/best",
+            "adapter_type": "local-hf",
+            "include_examples": false,
+            "load_seconds": 16.953,
+            "model": "Qwen/Qwen2.5-0.5B-Instruct",
+            "model_dsl_enabled": false,
+            "peak_vram_gb": 1.13,
+            "reserved_vram_gb": 1.204
+          },
+          "creative_diagnostics": {
+            "creative_cases_by_category": {
+              "creative_ambiguous": 2,
+              "creative_application": 3,
+              "creative_colourway": 6,
+              "creative_conflict": 2,
+              "creative_construction": 5,
+              "creative_limitations": 1,
+              "creative_motif_border": 2,
+              "creative_motif_checker": 2,
+              "creative_motif_diamond": 2,
+              "creative_motif_stripes": 3,
+              "creative_multi_motif": 5,
+              "creative_multi_panel": 8,
+              "creative_panel": 2,
+              "creative_physical": 3,
+              "creative_rich_combined": 3,
+              "creative_unseen": 11,
+              "creative_update": 7
+            },
+            "creative_exact_match_cases": 42,
+            "creative_expected_cases": 67,
+            "creative_field_exact_match_rate": 0.6269,
+            "creative_fields": {
+              "application": {
+                "exact_match_rate": 0.675,
+                "exact_matches": 27,
+                "expected_cases": 40,
+                "false_positives": 0,
+                "presence_matches": 27,
+                "presence_rate": 0.675
+              },
+              "colourways": {
+                "exact_match_rate": 0.5,
+                "exact_matches": 21,
+                "expected_cases": 42,
+                "false_positives": 0,
+                "presence_matches": 23,
+                "presence_rate": 0.5476
+              },
+              "construction": {
+                "exact_match_rate": 0.5,
+                "exact_matches": 9,
+                "expected_cases": 18,
+                "false_positives": 0,
+                "presence_matches": 9,
+                "presence_rate": 0.5
+              },
+              "motifs": {
+                "exact_match_rate": 0.58,
+                "exact_matches": 29,
+                "expected_cases": 50,
+                "false_positives": 0,
+                "presence_matches": 31,
+                "presence_rate": 0.62
+              },
+              "panels": {
+                "exact_match_rate": 0.3793,
+                "exact_matches": 11,
+                "expected_cases": 29,
+                "false_positives": 0,
+                "presence_matches": 11,
+                "presence_rate": 0.3793
+              },
+              "physical_dimensions": {
+                "exact_match_rate": 0.6552,
+                "exact_matches": 19,
+                "expected_cases": 29,
+                "false_positives": 0,
+                "presence_matches": 19,
+                "presence_rate": 0.6552
+              }
+            },
+            "creative_status_handling": {
+              "clarify": {
+                "creative_fields_exact": 4,
+                "creative_fields_exact_rate": 1.0,
+                "expected": 4,
+                "predicted_ok": 0,
+                "status_accuracy": 1.0,
+                "status_correct": 4
+              },
+              "unsupported": {
+                "creative_fields_exact": 0,
+                "creative_fields_exact_rate": 0.0,
+                "expected": 0,
+                "predicted_ok": 0,
+                "status_accuracy": 0.0,
+                "status_correct": 0
+              }
+            },
+            "motif_kind_accuracy": {
+              "by_kind": {
+                "border": {
+                  "expected": 9,
+                  "matched": 5,
+                  "rate": 0.5556
+                },
+                "checker": {
+                  "expected": 13,
+                  "matched": 7,
+                  "rate": 0.5385
+                },
+                "diamond": {
+                  "expected": 20,
+                  "matched": 12,
+                  "rate": 0.6
+                },
+                "grid": {
+                  "expected": 7,
+                  "matched": 4,
+                  "rate": 0.5714
+                },
+                "stripes": {
+                  "expected": 20,
+                  "matched": 8,
+                  "rate": 0.4
+                }
+              },
+              "case_rate": 0.62,
+              "cases": 50,
+              "expected_motifs": 69,
+              "matched_cases": 31,
+              "matched_motifs": 36,
+              "motif_rate": 0.5217
+            },
+            "panel_reference_accuracy": {
+              "case_rate": 0.3793,
+              "cases": 29,
+              "expected_references": 77,
+              "matched_cases": 11,
+              "matched_references": 22,
+              "reference_rate": 0.2857
+            },
+            "updates": {
+              "cases": 7,
+              "creative_exact_match_rate": 0.2857,
+              "creative_exact_matches": 2,
+              "exact_match_rate": 0.2857,
+              "exact_matches": 2,
+              "patch_field_distribution": {
+                "construction.layers": 1,
+                "motifs.add": 3,
+                "motifs[0].effect": 2,
+                "motifs[0].margin": 1,
+                "panels.add": 2,
+                "panels[0].label": 2
+              },
+              "previous_prompt_context": 7,
+              "status_correct": 2
+            }
+          },
+          "dataset": {
+            "acceptance_eligible_human_heldout": false,
+            "creative_categories": [
+              "creative_ambiguous",
+              "creative_application",
+              "creative_colourway",
+              "creative_conflict",
+              "creative_construction",
+              "creative_limitations",
+              "creative_motif_border",
+              "creative_motif_checker",
+              "creative_motif_diamond",
+              "creative_motif_stripes",
+              "creative_multi_motif",
+              "creative_multi_panel",
+              "creative_panel",
+              "creative_physical",
+              "creative_rich_combined",
+              "creative_unseen",
+              "creative_update"
+            ],
+            "creative_records": 67,
+            "dataset_versions": [
+              "p6-creative-v2"
+            ],
+            "human_authored_records": 0,
+            "human_reviewed_records": 0,
+            "path": "datasets/raw/p6-creative-v2/validation.jsonl",
+            "prompt_hashes": "eb3adeae686b4d56a0929777685c921270f0526b07bfb2ad9a6ac5a9b58f9a77",
+            "records": 100,
+            "split_counts": {
+              "validation": 100
+            }
+          },
+          "deterministic_emitter": {
+            "compiled": 85,
+            "failures": [],
+            "ok_specs": 85,
+            "rate": 1.0
+          },
+          "gates": {
+            "a1_acceptance_status": "fail",
+            "acceptance_eligible_human_heldout": false,
+            "checks": {
+              "clarification_precision": true,
+              "deterministic_emitter_compile": true,
+              "end_to_end_compile": false,
+              "exact_match": false,
+              "latency_p95": false,
+              "schema_validity": false,
+              "unsupported_hallucinations": true
+            },
+            "latency_applicable": true,
+            "latency_limit_s": 8.0,
+            "quality_thresholds_met": false,
+            "thresholds": {
+              "clarification_precision_min": 0.8,
+              "deterministic_emitter_compile_rate_min": 1.0,
+              "e2e_compile_success_min": 0.9,
+              "exact_match_min": 0.85,
+              "latency_p95_s_0_5b_max": 8.0,
+              "latency_p95_s_1_5b_max": 15.0,
+              "schema_validity_min": 0.95,
+              "unsupported_hallucinations_max": 0
+            }
+          },
+          "metrics": {
+            "cases": 100,
+            "clarification_precision": 1.0,
+            "clarification_recall": 1.0,
+            "clarify_expected_cases": 12,
+            "creative_cases": 67,
+            "creative_exact_matches": 42,
+            "dsl_semantic_validity_supported": 0.7412,
+            "dsl_syntax_validity_supported": 0.7412,
+            "end_to_end_compile_success_supported": 0.7412,
+            "exact_match_all": 0.66,
+            "exact_match_supported": 0.6941,
+            "latency_mean_s": 9.4,
+            "latency_p95_s": 15.003,
+            "model_latency_mean_s": 7.653,
+            "model_latency_p95_s": 14.381,
+            "repair_attempts_distribution": {
+              "0": 98,
+              "1": 2
+            },
+            "repair_success_cases": 1,
+            "schema_validity_supported": 0.7412,
+            "slot_prf_supported": {
+              "correct": 1143,
+              "expected": 2086,
+              "f1": 0.7071,
+              "precision": 0.9965,
+              "predicted": 1147,
+              "recall": 0.5479
+            },
+            "status_confusion": {
+              "clarify": {
+                "clarify": 12
+              },
+              "ok": {
+                "error": 22,
+                "ok": 63
+              },
+              "unsupported": {
+                "unsupported": 3
+              }
+            },
+            "supported_cases": 85,
+            "top_mismatch_fields": {
+              "application": 31,
+              "colourways": 71,
+              "construction": 23,
+              "dimensions": 50,
+              "motifs": 208,
+              "panels": 23,
+              "parameters": 4,
+              "repeat": 6,
+              "status": 3,
+              "structure": 4,
+              "variant": 4,
+              "yarn_systems": 15
+            },
+            "unsupported_cases": 3,
+            "unsupported_cases_count": 3,
+            "unsupported_hallucination_rate": 0.0,
+            "unsupported_hallucinations": 0,
+            "update_cases": 7
+          },
+          "prompt_template_version": "p6-designspec-extract-1.5",
+          "report_version": "1.0"
+        }
+      }
+    },
+    "evaluation_data": null,
+    "finished_at": "2026-12-22T14:44:42Z",
+    "gpu": "Tesla T4",
+    "model": "Qwen/Qwen2.5-0.5B-Instruct",
+    "packages": {
+      "accelerate": "1.1.1",
+      "bitsandbytes": "0.45.5",
+      "datasets": "3.1.0",
+      "peft": "0.13.2",
+      "psutil": "6.1.0",
+      "torch": "2.6.0",
+      "torchvision": "0.21.0",
+      "transformers": "4.46.3"
+    },
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "python": "3.13.18",
+    "run_id": "p6-creative-qwen05b-lora-triage-v2",
+    "safety": {
+      "checks": [
+        "no human_authored/human_reviewed true flags in any selected record",
+        "all selected records carry synthetic/curriculum provenance",
+        "no forbidden human/held-out/private tokens in dataset/manifest paths/versions",
+        "manifest file content hashes and record counts verified",
+        "manifest leakage_check passed and train/validation groups disjoint"
+      ],
+      "group_leakage": false,
+      "human_authored_records": 0,
+      "human_reviewed_records": 0,
+      "record_counts": {
+        "independent_eval": 0,
+        "train": 15587,
+        "validation": 1768
+      },
+      "synthetic_only": true
+    },
+    "selected_adapter_dir": "ml/out/p6-creative-qwen05b-lora-triage-v2/best",
+    "stage": "complete",
+    "started_at": "2026-12-22T14:02:07Z",
+    "status": "succeeded",
+    "training_artifacts": {
+      "bytes": 65313820,
+      "filename": "training_artifacts.tar.gz",
+      "files": [
+        "README.md",
+        "adapter_config.json",
+        "adapter_model.safetensors",
+        "best/README.md",
+        "best/adapter_config.json",
+        "best/adapter_model.safetensors",
+        "training_result.json"
+      ],
+      "path": "/content/weave_colab/p6-creative-qwen05b-lora-triage-v2/out/training_artifacts.tar.gz",
+      "sha256": "c3b757354cd0c3c919f78f0d8220c07d0883857dde37fe1476d8d70d1624aecd"
+    },
+    "training_result": {
+      "best_step": 800,
+      "best_val_loss": 0.00571,
+      "filename": "training_result.json",
+      "records_used": 15587,
+      "selected_adapter": "best",
+      "selected_adapter_dir": "ml/out/p6-creative-qwen05b-lora-triage-v2/best",
+      "sha256": "6a0c1002cdc3ca08b6dcdfa369cddc04c5e44ddf906257ba9da7effe260d5015",
+      "steps_completed": 800,
+      "stopped_early": false
+    }
+  },
+  "downloaded_artifacts": {
+    "path": "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\artifacts.tar.gz",
+    "sha256": "6828c1893578465ad694bd30a8b478f33f267cdb1725782e7497bbc088eb85f2",
+    "bytes": 163298238
+  },
+  "extracted_artifacts": {
+    "output_dir": "D:\\weave\\ml\\out\\p6-creative-qwen05b-lora-triage-v2",
+    "files": [
+      "README.md",
+      "adapter_config.json",
+      "adapter_model.safetensors",
+      "best/README.md",
+      "best/adapter_config.json",
+      "best/adapter_model.safetensors",
+      "checkpoints/step-200/README.md",
+      "checkpoints/step-200/adapter_config.json",
+      "checkpoints/step-200/adapter_model.safetensors",
+      "checkpoints/step-400/README.md",
+      "checkpoints/step-400/adapter_config.json",
+      "checkpoints/step-400/adapter_model.safetensors",
+      "checkpoints/step-600/README.md",
+      "checkpoints/step-600/adapter_config.json",
+      "checkpoints/step-600/adapter_model.safetensors",
+      "evaluation/validation.json",
+      "remote_context.json",
+      "run.log",
+      "training_result.json"
+    ]
+  },
+  "result_path": "D:\\weave\\ml\\training\\results\\p6-creative-qwen05b-lora-triage-v2.json",
+  "result_sha256": "6a0c1002cdc3ca08b6dcdfa369cddc04c5e44ddf906257ba9da7effe260d5015",
+  "error": null,
+  "provenance_path": "D:\\weave\\ml\\out\\colab\\p6-creative-qwen05b-lora-triage-v2\\run_provenance.json",
+  "provenance_archive_path": "D:\\weave\\ml\\training\\results\\p6-creative-qwen05b-lora-triage-v2.provenance.json"
+}
