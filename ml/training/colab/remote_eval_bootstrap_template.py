@@ -183,6 +183,11 @@ def run_eval(spec: dict[str, Any]) -> int:
 
         eval_dtype = str(spec.get("eval_dtype") or "float16")
         max_new_tokens = int(evaluation_cfg["max_new_tokens"])
+        state_paths = {
+            str(key): str(value)
+            for key, value in (spec.get("state_paths") or {}).items()
+        }
+        resume_states = {str(name) for name in (spec.get("resume_states") or [])}
         reports: dict[str, Any] = {}
         summary["stage"] = "evaluation"
         summary["dataset"] = dataset_info["dataset"]
@@ -221,6 +226,19 @@ def run_eval(spec: dict[str, Any]) -> int:
                 command.extend(["--limit", str(limit)])
             if evaluation_cfg["load_in_4bit"]:
                 command.append("--load-in-4bit")
+            state_path: Path | None = None
+            if name in state_paths:
+                state_path = work_dir / state_paths[name]
+                state_path.parent.mkdir(parents=True, exist_ok=True)
+                command.extend(["--save-state", str(state_path)])
+                if name in resume_states:
+                    if not state_path.is_file():
+                        raise EvalStageError(
+                            f"evaluation:{name}",
+                            f"resume state requested but missing: {state_path}",
+                        )
+                    command.extend(["--resume-state", str(state_path)])
+                    log_line(f"resuming evaluation:{name} from {state_path}")
             log_line(f"$ {shlex.join(command)}")
             process = subprocess.Popen(
                 command,
@@ -253,6 +271,8 @@ def run_eval(spec: dict[str, Any]) -> int:
                 "limit": limit,
                 "load_in_4bit": evaluation_cfg["load_in_4bit"],
                 "dtype": eval_dtype,
+                "state_path": state_paths.get(name),
+                "resumed": name in resume_states,
                 "summary": remote_train._evaluation_summary(report),
             }
 

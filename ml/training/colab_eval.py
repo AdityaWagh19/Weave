@@ -12,12 +12,14 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import json
 import os
 import platform
 import shutil
 import sys
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -62,6 +64,68 @@ def _render_eval_bootstrap(
     output = work_dir / "remote_eval_bootstrap.py"
     output.write_text(rendered, encoding="utf-8", newline="\n")
     return output
+
+
+EVAL_SYNC_POLL_SECONDS = 15.0
+
+
+def _sync_eval_partials(
+    *,
+    base_prefix: list[str],
+    colab_config: Path,
+    session_name: str,
+    remote_work_dir: str,
+    job_names: list[str],
+    local_work_dir: Path,
+    stop_event: threading.Event,
+) -> None:
+    probe_state = local_work_dir / "sync-probe-state.json"
+    try:
+        shutil.copyfile(colab_config, probe_state)
+    except OSError:
+        return
+    prefix = [*base_prefix, "--config", str(probe_state.resolve())]
+    sync_log_path = local_work_dir / "eval_sync.log"
+
+    def sync_log(message: str) -> None:
+        line = f"[eval-sync] {message}"
+        print(line, flush=True)
+        with contextlib.suppress(OSError):
+            sync_log_path.parent.mkdir(parents=True, exist_ok=True)
+            with sync_log_path.open("a", encoding="utf-8") as handle:
+                handle.write(line + "\n")
+
+    seen: dict[str, int] = {}
+    while not stop_event.wait(EVAL_SYNC_POLL_SECONDS):
+        for name in job_names:
+            local = local_work_dir / f"partial_{name}.json"
+            temp = local_work_dir / f"partial_{name}.download.json"
+            result = colab_train._run_silent(
+                [
+                    *prefix,
+                    "download",
+                    "-s",
+                    session_name,
+                    f"{remote_work_dir}/partial_{name}.json",
+                    str(temp.resolve()),
+                ]
+            )
+            if result.returncode != 0 or not temp.is_file():
+                with contextlib.suppress(OSError):
+                    temp.unlink()
+                continue
+            try:
+                payload = json.loads(temp.read_text(encoding="utf-8"))
+                next_index = int(payload.get("next_index", 0))
+                total_rows = int(payload.get("total_rows", 0))
+            except (OSError, ValueError, json.JSONDecodeError):
+                with contextlib.suppress(OSError):
+                    temp.unlink()
+                continue
+            temp.replace(local)
+            if seen.get(name) != next_index:
+                seen[name] = next_index
+                sync_log(f"{name}: {next_index}/{total_rows} cases saved")
 
 
 def build_adapter_archive(adapter_dir: Path, archive_path: Path) -> dict[str, Any]:
@@ -198,6 +262,10 @@ def main(argv: list[str] | None = None) -> int:
     stop_command: list[str] | None = None
     keep_session = False
     plan_payload: dict[str, Any] = {}
+    partial_stop = threading.Event()
+    partial_thread: threading.Thread | None = None
+    job_names: list[str] = []
+    resumed_partials: list[str] = []
     try:
         effective_platform = platform.system()
         if effective_platform == "Windows" and not args.allow_unsupported_platform:
@@ -227,6 +295,11 @@ def main(argv: list[str] | None = None) -> int:
             raise colab_train.ConfigValidationError(
                 "config has no evaluation jobs (run_validation/run_independent_eval false)"
             )
+        job_names = []
+        if evaluation_cfg["run_validation"]:
+            job_names.append("validation")
+        if evaluation_cfg["run_independent_eval"]:
+            job_names.append("independent_eval")
         adapter_dir, training_result = _resolve_adapter_dir(
             repo_root, run_id, args.adapter_dir
         )
@@ -263,6 +336,34 @@ def main(argv: list[str] | None = None) -> int:
         remote_bundle_path = f"{remote_work_dir}/eval_bundle.tar.gz"
         remote_adapter_path = f"{remote_work_dir}/adapter.tar.gz"
         remote_out_dir = f"{remote_work_dir}/out"
+        partial_context_path = work_dir / "partial_context.json"
+        partial_context = {
+            "adapter_sha256": adapter_info["sha256"],
+            "bundle_sha256": bundle.bundle_sha256,
+            "max_new_tokens": evaluation_cfg["max_new_tokens"],
+            "jobs": job_names,
+        }
+        existing_context: object = None
+        with contextlib.suppress(OSError, json.JSONDecodeError):
+            if partial_context_path.is_file():
+                existing_context = json.loads(
+                    partial_context_path.read_text(encoding="utf-8")
+                )
+        if existing_context != partial_context:
+            for name in job_names:
+                (work_dir / f"partial_{name}.json").unlink(missing_ok=True)
+            partial_context_path.write_text(
+                json.dumps(partial_context, indent=2) + "\n", encoding="utf-8"
+            )
+        resumed_partials = [
+            name
+            for name in job_names
+            if (work_dir / f"partial_{name}.json").is_file()
+        ]
+        extra["resumed_partials"] = list(resumed_partials)
+        remote_state_paths = {
+            name: f"partial_{name}.json" for name in job_names
+        }
         combined_sha = hashlib.sha256(
             (bundle.bundle_sha256 + adapter_info["sha256"]).encode("utf-8")
         ).hexdigest()
@@ -277,6 +378,8 @@ def main(argv: list[str] | None = None) -> int:
             "remote_bundle_path": remote_bundle_path,
             "remote_adapter_path": remote_adapter_path,
             "eval_dtype": eval_dtype,
+            "state_paths": remote_state_paths,
+            "resume_states": resumed_partials,
         }
         bootstrap_path = _render_eval_bootstrap(repo_root, work_dir, spec)
         prepare_path = colab_train.write_remote_prepare_script(
@@ -388,8 +491,34 @@ def main(argv: list[str] | None = None) -> int:
                 ),
             ]
         )
+        if resumed_partials:
+            exec_index = next(
+                index
+                for index, command in enumerate(commands)
+                if command[0] == "exec_eval"
+            )
+            for offset, name in enumerate(resumed_partials):
+                commands.insert(
+                    exec_index + offset,
+                    (
+                        f"upload_partial_{name}",
+                        [
+                            *prefix,
+                            "upload",
+                            "-s",
+                            session_name,
+                            str((work_dir / f"partial_{name}.json").resolve()),
+                            f"{remote_work_dir}/partial_{name}.json",
+                        ],
+                        True,
+                    ),
+                )
         if not keep_session:
             stop_command = [*prefix, "stop", "-s", session_name]
+        base_prefix = list(prefix)
+        if "--config" in base_prefix:
+            config_index = base_prefix.index("--config")
+            del base_prefix[config_index : config_index + 2]
         plan_payload = {
             "run_id": run_id,
             "model": normalized["model"],
@@ -427,6 +556,21 @@ def main(argv: list[str] | None = None) -> int:
             )
             if step == "new" and completed.returncode == 0:
                 session_started = True
+                if args.colab_config is not None and job_names:
+                    partial_thread = threading.Thread(
+                        target=_sync_eval_partials,
+                        kwargs={
+                            "base_prefix": base_prefix,
+                            "colab_config": args.colab_config.resolve(),
+                            "session_name": session_name,
+                            "remote_work_dir": remote_work_dir,
+                            "job_names": job_names,
+                            "local_work_dir": work_dir,
+                            "stop_event": partial_stop,
+                        },
+                        daemon=True,
+                    )
+                    partial_thread.start()
             if (
                 step == "exec_eval"
                 and completed.returncode != 0
@@ -513,6 +657,9 @@ def main(argv: list[str] | None = None) -> int:
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(report_file, destination)
             report_copies[report_name] = str(destination.resolve())
+        for name in job_names:
+            (work_dir / f"partial_{name}.json").unlink(missing_ok=True)
+        extra["partial_states_cleared"] = True
         extra.update(
             {
                 "remote_summary": summary,
@@ -533,6 +680,25 @@ def main(argv: list[str] | None = None) -> int:
         error_message = f"{type(error).__name__}: {error}"
         print(f"error: {error_message}", file=sys.stderr, flush=True)
     finally:
+        partial_stop.set()
+        if partial_thread is not None:
+            partial_thread.join(timeout=5.0)
+        partial_status: dict[str, Any] = {}
+        for name in job_names:
+            partial_file = work_dir / f"partial_{name}.json"
+            if partial_file.is_file():
+                try:
+                    partial_payload = json.loads(
+                        partial_file.read_text(encoding="utf-8")
+                    )
+                    partial_status[name] = {
+                        "path": str(partial_file),
+                        "next_index": partial_payload.get("next_index"),
+                        "total_rows": partial_payload.get("total_rows"),
+                    }
+                except (OSError, json.JSONDecodeError):
+                    partial_status[name] = {"path": str(partial_file), "invalid": True}
+        extra["partial_states"] = partial_status
         stop_error: str | None = None
         if session_started and not keep_session and stop_command is not None:
             try:

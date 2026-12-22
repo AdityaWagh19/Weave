@@ -470,6 +470,38 @@ def _summarize_creative(accumulator: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _dataset_identity(rows: list[dict[str, Any]]) -> str:
+    return sha256_hex(
+        {
+            "record_ids": [row.get("record_id") for row in rows],
+            "prompt_hashes": [row.get("prompt_hash") for row in rows],
+        }
+    )
+
+
+def _serialize_creative_accumulator(accumulator: dict[str, Any]) -> dict[str, Any]:
+    serialized = {
+        key: value
+        for key, value in accumulator.items()
+        if key not in {"updates", "by_category"}
+    }
+    updates = dict(accumulator["updates"])
+    updates["patch_fields"] = dict(updates.get("patch_fields", {}))
+    serialized["updates"] = updates
+    serialized["by_category"] = dict(accumulator.get("by_category", {}))
+    return serialized
+
+
+def _restore_creative_accumulator(data: dict[str, Any]) -> dict[str, Any]:
+    accumulator = json.loads(json.dumps(data))
+    accumulator.setdefault("updates", {})
+    accumulator["updates"]["patch_fields"] = Counter(
+        accumulator["updates"].get("patch_fields", {})
+    )
+    accumulator["by_category"] = Counter(accumulator.get("by_category", {}))
+    return accumulator
+
+
 def _load_dataset(path: Path) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
@@ -779,9 +811,72 @@ def evaluate(args: argparse.Namespace) -> dict[str, Any]:
     gateway = LanguageGateway()
     deterministic = _deterministic_emitter_validation(rows)
     creative_accumulator = _new_creative_accumulator()
-
+    dataset_identity = _dataset_identity(rows)
+    partial_path_value = getattr(args, "save_state", None)
+    partial_path = Path(str(partial_path_value)) if partial_path_value else None
+    eval_elapsed_before = 0.0
+    start_index = 0
     cases: list[dict[str, Any]] = []
+    resume_path_value = getattr(args, "resume_state", None)
+    if resume_path_value:
+        resume_path = Path(str(resume_path_value))
+        if not resume_path.is_file():
+            raise SystemExit(f"evaluation resume state not found: {resume_path}")
+        payload = json.loads(resume_path.read_text(encoding="utf-8"))
+        if payload.get("dataset_identity") != dataset_identity:
+            raise SystemExit("evaluation resume state does not match dataset")
+        if int(payload.get("total_rows", -1)) != len(rows):
+            raise SystemExit("evaluation resume state row count does not match")
+        if int(payload.get("max_new_tokens", -1)) != int(args.max_new_tokens):
+            raise SystemExit("evaluation resume state max_new_tokens does not match")
+        start_index = int(payload.get("next_index", 0))
+        loaded_cases = list(payload.get("cases", []))
+        if start_index < 0 or start_index > len(rows) or len(loaded_cases) != start_index:
+            raise SystemExit("evaluation resume state is inconsistent")
+        cases = loaded_cases
+        creative_accumulator = _restore_creative_accumulator(
+            payload["creative_accumulator"]
+        )
+        eval_elapsed_before = float(payload.get("elapsed_s", 0.0))
+        print(
+            json.dumps(
+                {
+                    "evaluation_resumed": {
+                        "completed": start_index,
+                        "rows": len(rows),
+                        "elapsed_before_s": round(eval_elapsed_before, 2),
+                    }
+                }
+            ),
+            flush=True,
+        )
+
+    def _eval_elapsed() -> float:
+        return eval_elapsed_before + (time.perf_counter() - eval_started)
+
+    def _save_partial(completed: int) -> None:
+        if partial_path is None:
+            return
+        payload = {
+            "schema_version": 1,
+            "dataset_identity": dataset_identity,
+            "total_rows": len(rows),
+            "max_new_tokens": int(args.max_new_tokens),
+            "next_index": completed,
+            "cases": cases,
+            "creative_accumulator": _serialize_creative_accumulator(
+                creative_accumulator
+            ),
+            "elapsed_s": _eval_elapsed(),
+        }
+        partial_path.parent.mkdir(parents=True, exist_ok=True)
+        temp_path = partial_path.with_name(partial_path.name + ".tmp")
+        temp_path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+        temp_path.replace(partial_path)
+
     for index, row in enumerate(rows, 1):
+        if index <= start_index:
+            continue
         expected = DesignSpec.from_document(row["expected_design_spec"])
         expected_projection = json.loads(semantic_json(expected))
         update_context: dict[str, object] = {}
@@ -839,6 +934,7 @@ def evaluate(args: argparse.Namespace) -> dict[str, Any]:
                     **exception_creative_fields,
                 }
             )
+            _save_partial(index)
             continue
         latency = time.perf_counter() - started
         predicted = result.design_spec
@@ -914,8 +1010,9 @@ def evaluate(args: argparse.Namespace) -> dict[str, Any]:
             **creative_fields,
         }
         cases.append(case)
+        _save_partial(index)
         if index % 25 == 0 or index == len(rows):
-            eval_elapsed = time.perf_counter() - eval_started
+            eval_elapsed = _eval_elapsed()
             rate = index / eval_elapsed if eval_elapsed > 0 else 0.0
             eval_eta = (len(rows) - index) / rate if rate > 0 else 0.0
             print(
@@ -931,7 +1028,7 @@ def evaluate(args: argparse.Namespace) -> dict[str, Any]:
             {
                 "evaluation_complete": {
                     "cases": len(cases),
-                    "elapsed_s": round(time.perf_counter() - eval_started, 2),
+                    "elapsed_s": round(_eval_elapsed(), 2),
                 }
             }
         ),
@@ -1088,6 +1185,8 @@ def main() -> int:
     parser.add_argument("--load-in-4bit", action="store_true")
     parser.add_argument("--max-new-tokens", type=int, default=192)
     parser.add_argument("--limit", type=int, default=0)
+    parser.add_argument("--resume-state", type=Path, default=None)
+    parser.add_argument("--save-state", type=Path, default=None)
     args = parser.parse_args()
     report = evaluate(args)
     output = args.output

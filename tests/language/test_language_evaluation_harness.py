@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
 from weave_domain.canonical import sha256_hex
 from weave_language import DesignSpecStatus, emit_dsl, normalize_design_spec, semantic_projection
 from weave_language.model_contract import model_target_from_spec
@@ -297,3 +298,97 @@ def test_evaluation_harness_reports_creative_diagnostics_and_update_handling(
         "application.style",
         "physical_dimensions.length_cm",
     ]
+
+
+def test_evaluation_harness_resumes_from_saved_partial_state(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import evaluate as evaluate_harness
+
+    spec = normalize_design_spec(
+        {"status": "ok", "structure": "plain", "repeat": {"warp": 2, "weft": 2}}
+    )
+    rows = []
+    for index, prompt in enumerate(
+        ("A plain weave, 2x2.", "A plain weave, 2x2, second sample."), 1
+    ):
+        rows.append(
+            {
+                "record_id": f"resume-{index}",
+                "schema_version": "1.0",
+                "dataset_version": "test-resume-v1",
+                "prompt": prompt,
+                "expected_design_spec": spec.to_document(),
+                "model_target": model_target_from_spec(spec),
+                "target_dsl": emit_dsl(spec),
+                "grammar_version": "1.0",
+                "vocabulary_version": "d11-r1-1.0",
+                "source": "synthetic",
+                "provenance": {"synthetic": True, "human_authored": False},
+                "split": "validation",
+                "group_id": f"grp_resume_{index}",
+                "category": "plain",
+                "intent": "test",
+                "template_family": "test",
+                "prompt_hash": sha256_hex({"prompt": prompt}),
+            }
+        )
+    dataset_path = tmp_path / "resume-cases.jsonl"
+    dataset_path.write_text(
+        "".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8"
+    )
+    partial_path = tmp_path / "partial-state.json"
+    common = dict(
+        adapter="baseline",
+        dataset=str(dataset_path),
+        output=tmp_path / "report.json",
+        model="Qwen/Qwen2.5-0.5B-Instruct",
+        adapter_path=None,
+        adapter_version=None,
+        device="auto",
+        dtype="float16",
+        load_in_4bit=False,
+        max_new_tokens=192,
+        limit=0,
+    )
+    original = evaluate_harness.LanguageGateway.interpret_and_compile
+    calls = {"count": 0}
+
+    class _Interrupt(BaseException):
+        pass
+
+    def flaky(self: object, prompt: str, adapter: object, context: object = None) -> object:
+        calls["count"] += 1
+        if calls["count"] == 2:
+            raise _Interrupt()
+        return original(self, prompt, adapter, context=context)
+
+    monkeypatch.setattr(
+        evaluate_harness.LanguageGateway, "interpret_and_compile", flaky
+    )
+    with pytest.raises(_Interrupt):
+        evaluate_harness.evaluate(
+            SimpleNamespace(
+                **common, save_state=partial_path, resume_state=None
+            )
+        )
+    partial = json.loads(partial_path.read_text(encoding="utf-8"))
+    assert partial["next_index"] == 1
+    assert partial["total_rows"] == 2
+    assert len(partial["cases"]) == 1
+    monkeypatch.setattr(
+        evaluate_harness.LanguageGateway, "interpret_and_compile", original
+    )
+    report = evaluate_harness.evaluate(
+        SimpleNamespace(
+            **common, save_state=partial_path, resume_state=partial_path
+        )
+    )
+    assert [case["record_id"] for case in report["cases"]] == [
+        "resume-1",
+        "resume-2",
+    ]
+    assert report["metrics"]["cases"] == 2
+    assert report["metrics"]["exact_match_supported"] == 1.0
+    final_state = json.loads(partial_path.read_text(encoding="utf-8"))
+    assert final_state["next_index"] == 2

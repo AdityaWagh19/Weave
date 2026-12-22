@@ -2097,8 +2097,8 @@ def _execute_command(
     return completed
 
 
-NEW_RETRY_ATTEMPTS = 12
-NEW_RETRY_BASE_SECONDS = 20.0
+NEW_RETRY_ATTEMPTS = 24
+NEW_RETRY_BASE_SECONDS = 30.0
 
 
 def _is_transient_new_error(output: str) -> bool:

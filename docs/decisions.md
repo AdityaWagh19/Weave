@@ -1232,6 +1232,17 @@ and human-authored held-out (150–300) budgets are unchanged.
   sessions` reports no active session. `write_bundle` verification ignores
   generated `ml/out/` extras. 1.5B configs reverted to `1x8` (`2x4` gave
   ~485 tok/s, no gain over 1x8), triage save_steps every 100. Tests 35 passed.
+- **Resumable evaluation (2026-12-22):** `evaluate.py` now supports
+  `--save-state`/`--resume-state` atomic per-case partial state keyed by
+  dataset identity, row count and `max_new_tokens`, restoring cases and
+  `Counter`-based creative accumulators; `logs evaluation_resumed`.
+  `colab_eval.py` uploads any matching local partial state, continues remote
+  `evaluate.py` with `--resume-state`, syncs remote partial state every 15s
+  when `--colab-config` is set, binds partial files via
+  `partial_context.json` (adapter/bundle SHA, max tokens, jobs), and clears
+  partials after report success. Added
+  `test_evaluation_harness_resumes_from_saved_partial_state`; evaluation
+  harness 3 tests passed and Colab tests 35 passed.
 - **Staged smoke then full bake-off (smokes complete; full v2 pending):**
   local smoke on existing `p6-creative-v1` completed with
   Qwen2.5-0.5B-Instruct FP16 LoRA (100 steps, GTX 1650): dtype float16, peak

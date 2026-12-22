@@ -372,9 +372,19 @@ same deterministic bundle and synthetic-only guard, verifies bundle/adapter
 SHA-256 hashes, runs the configured validation/independent evaluation jobs,
 extracts reports into `ml/out/<run_id>/evaluation/`, copies them to
 `ml/evaluation/results/<run_id>-<job>.json`, and archives provenance as
-`ml/training/results/<run_id>.eval.provenance.json`. Never upload human data
-or adapter files from untrusted sources; only the synthetic-guarded bundle and
-the local trained adapter archive are uploaded.
+`ml/training/results/<run_id>.eval.provenance.json`.
+
+Generation evaluation is resumable per job: `evaluate.py --save-state`
+atomically writes completed cases/counters/elapsed state after each case, and
+the eval sync monitor downloads the remote partial state to
+`ml/out/colab/<run_id>-eval/partial_<job>.json` (logged in `eval_sync.log`).
+Re-running `colab_eval.py` with a matching bundle/adapter context uploads that
+partial state and passes `--resume-state`, skipping completed cases and
+continuing; partial files are cleared after a successful report. The local
+`partial_context.json` binds partial states to adapter SHA, bundle SHA,
+`max_new_tokens` and job names so a different adapter cannot mix predictions.
+Never upload human data or adapter files from untrusted sources; only the
+synthetic-guarded bundle and the local trained adapter archive are uploaded.
 
 ## Remote behavior, artifacts and provenance
 
