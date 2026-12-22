@@ -18,6 +18,7 @@ for path in (TRAINING_DIR, COLAB_DIR):
     if path not in sys.path:
         sys.path.insert(0, path)
 
+import colab_eval  # noqa: E402
 import colab_train  # noqa: E402
 import remote_train  # noqa: E402
 import train_lora  # noqa: E402
@@ -193,6 +194,7 @@ def _make_fixture_repo(tmp_path: Path) -> Path:
         "ml/training/colab_train.py",
         "ml/training/colab/remote_train.py",
         "ml/training/colab/remote_bootstrap_template.py",
+        "ml/training/colab/remote_eval_bootstrap_template.py",
         "ml/training/colab/requirements-colab.txt",
         "ml/evaluation/evaluate.py",
         "ml/inference/local_hf_adapter.py",
@@ -474,7 +476,7 @@ def test_candidate_recipes_are_shared_across_model_sizes() -> None:
     assert recipe["lora"]["dropout"] == 0.05
     assert recipe["seed"] == 20261221
     assert recipe["seq_len"] == 1536
-    assert recipe["train_batch_size"] * recipe["grad_accum"] == 8
+    assert recipe["effective_batch_examples"] == 8
     assert recipe["early_stopping_patience"] == 2
     assert full[0]["gradient_checkpointing"] is False
     assert full[1]["gradient_checkpointing"] is True
@@ -485,6 +487,7 @@ def test_candidate_recipes_are_shared_across_model_sizes() -> None:
     ]
     assert colab_train.shared_recipe(triage[0]) == colab_train.shared_recipe(triage[1])
     assert triage[0]["train_batch_size"] * triage[0]["grad_accum"] == 8
+    assert triage[1]["train_batch_size"] * triage[1]["grad_accum"] == 8
     assert triage[0]["gradient_checkpointing"] is False
     assert triage[1]["gradient_checkpointing"] is True
     assert recipe["evaluation"]["run_validation"] is True
@@ -1260,6 +1263,179 @@ def test_fake_colab_keep_session_skips_stop(
     assert all(call[0] != "stop" for call in calls)
     assert provenance["status"] == "succeeded"
     assert provenance["stop_skipped"] == "keep_session=true (debug)"
+
+
+def test_eval_bootstrap_render_and_adapter_archive(tmp_path: Path) -> None:
+    adapter_dir = tmp_path / "adapter"
+    adapter_dir.mkdir()
+    (adapter_dir / "adapter_config.json").write_text('{"r":16}\n', encoding="utf-8")
+    (adapter_dir / "adapter_model.safetensors").write_bytes(b"weights\n")
+    archive_a = tmp_path / "adapter-a.tar.gz"
+    archive_b = tmp_path / "adapter-b.tar.gz"
+    info_a = colab_eval.build_adapter_archive(adapter_dir, archive_a)
+    info_b = colab_eval.build_adapter_archive(adapter_dir, archive_b)
+    assert archive_a.read_bytes() == archive_b.read_bytes()
+    assert info_a["sha256"] == info_b["sha256"]
+    assert info_a["files"] == ["adapter_config.json", "adapter_model.safetensors"]
+    render_dir = tmp_path / "eval_work"
+    spec = {
+        "run_id": "p6-creative-qwen15b-qlora-triage-v2",
+        "bundle_sha256": "a" * 64,
+        "adapter_sha256": info_a["sha256"],
+        "remote_work_dir": "/content/weave_colab/run-eval",
+        "remote_bundle_path": "/content/weave_colab/run-eval/eval_bundle.tar.gz",
+        "remote_adapter_path": "/content/weave_colab/run-eval/adapter.tar.gz",
+        "eval_dtype": "float16",
+    }
+    bootstrap = colab_eval._render_eval_bootstrap(REPO_ROOT, render_dir, spec)
+    text = bootstrap.read_text(encoding="utf-8")
+    compile(text, "remote_eval_bootstrap.py", "exec")
+    assert "__EVAL_RUN_SPEC_JSON__" not in text
+    assert info_a["sha256"] in text
+    assert "WEAVE_EVAL_STATUS=succeeded" in text
+    empty_dir = tmp_path / "empty_adapter"
+    empty_dir.mkdir()
+    with pytest.raises(colab_train.ConfigValidationError, match="adapter_config"):
+        colab_eval.build_adapter_archive(empty_dir, tmp_path / "bad.tar.gz")
+
+
+def test_fake_colab_eval_only_success_stop_and_provenance(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    repo = _make_fixture_repo(tmp_path)
+    config_name = "p6-creative-qwen15b-qlora-triage-v2.json"
+    config_path = _config_path(repo, config_name)
+    config = _read_config(config_name)
+    pre_work = tmp_path / "prebuild"
+    bundle = colab_train.build_bundle(repo, config_path, pre_work)
+    adapter_dir = tmp_path / "trained_adapter"
+    adapter_dir.mkdir()
+    (adapter_dir / "adapter_config.json").write_text('{"r":16}\n', encoding="utf-8")
+    (adapter_dir / "adapter_model.safetensors").write_bytes(b"weights\n")
+    stage_dir = tmp_path / "fake_eval_stage"
+    (stage_dir / "evaluation").mkdir(parents=True)
+    (stage_dir / "evaluation" / "validation.json").write_text(
+        '{"metrics": {}}\n', encoding="utf-8"
+    )
+    artifacts = tmp_path / "fake_eval_artifacts.tar.gz"
+    artifacts_info = remote_train.write_artifacts_tar_gz(stage_dir, artifacts)
+    summary = {
+        "status": "succeeded",
+        "mode": "eval",
+        "run_id": config["run_id"],
+        "bundle_sha256": bundle.bundle_sha256,
+        "artifacts": artifacts_info,
+        "reports": {
+            "validation": {
+                "report": "evaluation/validation.json",
+                "sha256": colab_train._sha256_file(
+                    stage_dir / "evaluation" / "validation.json"
+                ),
+            }
+        },
+    }
+    summary_path = tmp_path / "fake_eval_summary.json"
+    summary_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    fake_script = tmp_path / "fake_eval_colab.py"
+    fake_script.write_text(
+        """import json
+import os
+import shutil
+import sys
+from pathlib import Path
+
+args = sys.argv[1:]
+if "--config" in args:
+    index = args.index("--config")
+    del args[index : index + 2]
+with Path(os.environ["FAKE_EVAL_COLAB_LOG"]).open("a", encoding="utf-8") as handle:
+    handle.write(json.dumps(args) + "\\n")
+stage = args[0]
+if stage == "download":
+    remote = args[-2]
+    local = args[-1]
+    if remote.endswith("artifacts.tar.gz"):
+        shutil.copyfile(os.environ["FAKE_EVAL_ARTIFACTS"], local)
+    elif remote.endswith("remote_summary.json"):
+        shutil.copyfile(os.environ["FAKE_EVAL_SUMMARY"], local)
+    elif remote.endswith("eval_run.log"):
+        Path(local).write_text("fake eval log\\n", encoding="utf-8")
+elif stage == "log":
+    output = args[args.index("-o") + 1]
+    Path(output).write_text("# fake eval session log\\n", encoding="utf-8")
+print(f"fake eval colab {stage} ok", flush=True)
+""",
+        encoding="utf-8",
+    )
+    calls_log = tmp_path / "fake_eval_calls.jsonl"
+    monkeypatch.setenv("FAKE_EVAL_COLAB_LOG", str(calls_log))
+    monkeypatch.setenv("FAKE_EVAL_ARTIFACTS", str(artifacts))
+    monkeypatch.setenv("FAKE_EVAL_SUMMARY", str(summary_path))
+    work_dir = tmp_path / "eval_work"
+    local_out = tmp_path / "local_out_eval"
+    rc = colab_eval.main(
+        [
+            "--repo-root",
+            str(repo),
+            "--config",
+            f"ml/training/configs/{config_name}",
+            "--adapter-dir",
+            str(adapter_dir),
+            "--work-dir",
+            str(work_dir),
+            "--local-output-dir",
+            str(local_out),
+            "--colab-bin",
+            str(fake_script),
+            "--allow-unsupported-platform",
+            "--colab-config",
+            str(tmp_path / "eval_state.json"),
+        ]
+    )
+    assert rc == 0
+    calls = [
+        json.loads(line)
+        for line in calls_log.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    stages = [call[0] for call in calls]
+    assert stages == [
+        "new",
+        "install",
+        "exec",
+        "upload",
+        "upload",
+        "exec",
+        "download",
+        "download",
+        "download",
+        "log",
+        "stop",
+    ]
+    provenance = json.loads(
+        (work_dir / "run_provenance.json").read_text(encoding="utf-8")
+    )
+    assert provenance["status"] == "succeeded"
+    assert provenance["adapter_sha256"] == colab_eval.build_adapter_archive(
+        adapter_dir, tmp_path / "compare_adapter.tar.gz"
+    )["sha256"]
+    copied = (
+        repo
+        / "ml"
+        / "evaluation"
+        / "results"
+        / f"{config['run_id']}-validation.json"
+    )
+    assert copied.is_file()
+    assert (local_out / "evaluation" / "validation.json").is_file()
+    archived = (
+        repo
+        / "ml"
+        / "training"
+        / "results"
+        / f"{config['run_id']}.eval.provenance.json"
+    )
+    assert archived.is_file()
 
 
 def test_windows_real_run_fails_clearly_without_colab(tmp_path: Path) -> None:

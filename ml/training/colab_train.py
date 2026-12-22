@@ -265,8 +265,6 @@ def shared_recipe(config: dict[str, Any]) -> dict[str, Any]:
         "warmup_steps": config.get("warmup_steps"),
         "max_steps": config.get("max_steps"),
         "max_epochs": config.get("max_epochs"),
-        "train_batch_size": config.get("train_batch_size", 1),
-        "grad_accum": config.get("grad_accum", 4),
         "effective_batch_examples": int(config.get("train_batch_size", 1))
         * int(config.get("grad_accum", 4)),
         "seq_len": config.get("seq_len", 512),
@@ -1359,6 +1357,7 @@ def write_bootstrap_script(
     bundle_sha256: str,
     remote_work_dir: str,
     remote_bundle_path: str,
+    skip_eval: bool = False,
 ) -> Path:
     template_path = repo_root / BOOTSTRAP_TEMPLATE
     if not template_path.is_file():
@@ -1371,6 +1370,7 @@ def write_bootstrap_script(
         "bundle_sha256": bundle_sha256,
         "remote_work_dir": remote_work_dir,
         "remote_bundle_path": remote_bundle_path,
+        "skip_eval": bool(skip_eval),
     }
     rendered = template.replace(
         "__RUN_SPEC_JSON__", json.dumps(spec, indent=2, sort_keys=True)
@@ -1414,6 +1414,7 @@ def build_plan(
     session_name: str | None = None,
     allow_unsupported_platform: bool = False,
     colab_config: Path | None = None,
+    skip_eval: bool = False,
 ) -> dict[str, Any]:
     repo_root = repo_root.resolve()
     work_dir = work_dir.resolve()
@@ -1448,6 +1449,7 @@ def build_plan(
         bundle_sha256=bundle.bundle_sha256,
         remote_work_dir=remote_work_dir,
         remote_bundle_path=remote_bundle_path,
+        skip_eval=skip_eval,
     )
     prepare_path = write_remote_prepare_script(
         work_dir, remote_work_dir=remote_work_dir
@@ -1591,6 +1593,7 @@ def build_plan(
         "bundle_manifest_sha256": _sha256_file(bundle.bundle_manifest_path),
         "bundle_sha256": bundle.bundle_sha256,
         "bundle_bytes": bundle.bundle_bytes,
+        "skip_eval": bool(skip_eval),
         "config_path": bundle.bundle_manifest["config"]["path"],
         "config_sha256": bundle.bundle_manifest["config"]["sha256"],
         "requirements": requirements,
@@ -1658,6 +1661,7 @@ def make_provenance(
         "bundle_path": plan["bundle_path"],
         "bundle_sha256": plan["bundle_sha256"],
         "bundle_bytes": plan["bundle_bytes"],
+        "skip_eval": bool(plan.get("skip_eval", False)),
         "bundle_manifest_path": plan["bundle_manifest_path"],
         "bundle_manifest_sha256": plan["bundle_manifest_sha256"],
         "prepare_remote_path": plan["prepare_remote_path"],
@@ -2270,6 +2274,14 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--keep-session", action="store_true", default=None)
     parser.add_argument("--session-name", default=None)
     parser.add_argument(
+        "--skip-eval",
+        action="store_true",
+        help=(
+            "train and download artifacts now; run colab_eval.py later for "
+            "generation evaluation in a fresh session"
+        ),
+    )
+    parser.add_argument(
         "--colab-bin",
         default=os.environ.get("WEAVE_COLAB_BIN", "colab"),
         help="colab CLI executable (or .py shim for tests)",
@@ -2363,6 +2375,7 @@ def main(argv: list[str] | None = None) -> int:
             session_name=args.session_name,
             allow_unsupported_platform=args.allow_unsupported_platform,
             colab_config=args.colab_config,
+            skip_eval=args.skip_eval,
         )
         config_rel = _config_rel_for(repo_root, config_path)
         if args.dry_run:

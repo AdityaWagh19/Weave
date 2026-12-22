@@ -1207,6 +1207,16 @@ and human-authored held-out (150–300) budgets are unchanged.
   acceptance/A1 evidence). Training result, provenance and validation report
   committed under `ml/training/results/` and `ml/evaluation/results/`; proceed
   to 1.5B triage.
+- **Split train/eval sessions and 1.5B micro-batching (2026-12-22):** added
+  `colab_train.py --skip-eval` and `colab_eval.py` (with
+  `remote_eval_bootstrap_template.py`) so training and generation evaluation can
+  run in separate fresh Colab sessions with identical config/bundle hashes,
+  synthetic-only guard, bundle/adapter hash verification, report copy to
+  `ml/evaluation/results/`, and `ml/training/results/<run_id>.eval.provenance.json`.
+  Shared `shared_recipe` now records `effective_batch_examples=8` rather than
+  the individual micro-batch split; 1.5B configs (triage/full) use
+  `train_batch_size=2`, `grad_accum=4` while 0.5B/3B use `1`/`8`.
+  `tests/training/test_colab_training.py` now 34 passed.
 - **Staged smoke then full bake-off (smokes complete; full v2 pending):**
   local smoke on existing `p6-creative-v1` completed with
   Qwen2.5-0.5B-Instruct FP16 LoRA (100 steps, GTX 1650): dtype float16, peak
@@ -1246,7 +1256,7 @@ and human-authored held-out (150–300) budgets are unchanged.
   `ml/training/colab/remote_bootstrap_template.py`,
   `ml/training/colab/requirements-colab.txt`, runbook
   `ml/training/COLAB_TRAINING.md`, and `tests/training/test_colab_training.py`
-  (32 passed); tests pass locally including v2 dataset, Colab tooling and the
+  (34 passed); tests pass locally including v2 dataset, Colab tooling and the
   creative layer. Historical `p6-synthetic-v9`/`p6-creative-v1` manifests and
   evidence are preserved.
 - **Selection rule:** choose the **smallest** `Qwen2.5-Instruct` candidate that

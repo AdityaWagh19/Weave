@@ -13,9 +13,11 @@ LoRA/QLoRA only — no full fine-tune, no training from scratch, no 7B model
 
 | Path | Purpose |
 |---|---|
-| `ml/training/colab_train.py` | Host orchestrator (pure Python stdlib): config validation, hard synthetic-only data guard, deterministic bundle + SHA-256 manifest, `--dry-run`, real `colab` lifecycle, local provenance JSON. |
+| `ml/training/colab_train.py` | Host orchestrator (pure Python stdlib): config validation, hard synthetic-only data guard, deterministic bundle + SHA-256 manifest, `--dry-run`, real `colab` lifecycle, local provenance JSON; `--skip-eval` runs training/artifact download only. |
+| `ml/training/colab_eval.py` | Evaluation-only host orchestrator: uploads the deterministic code/data bundle plus a local trained adapter archive to a fresh Colab session, verifies hashes/synthetic guard, runs validation/independent evaluation, downloads reports and archives eval provenance. |
 | `ml/training/colab/remote_train.py` | Remote runner executed inside the extracted bundle on the Colab VM: manifest/hash verification, safety re-check, training, optional evaluation, artifact packaging. |
 | `ml/training/colab/remote_bootstrap_template.py` | Template for the generated per-run `remote_bootstrap.py` sent via `colab exec -f`; verifies bundle archive SHA-256 and extracts safely. |
+| `ml/training/colab/remote_eval_bootstrap_template.py` | Template for the evaluation-only bootstrap sent via `colab exec -f`; verifies bundle/adapter archives and synthetic-only guard, runs `evaluate.py`, packages reports. |
 | `ml/training/colab/requirements-colab.txt` | Pinned Colab runtime packages (also bundled and hash-verified). |
 | `ml/training/configs/p6-creative-qwen05b-lora-smoke-v1.json` | Smoke/diagnostic FP16 LoRA on synthetic `p6-creative-v1`. |
 | `ml/training/configs/p6-creative-qwen15b-qlora-smoke-v1.json` | Smoke/diagnostic 4-bit NF4 QLoRA on synthetic `p6-creative-v1`. |
@@ -36,10 +38,10 @@ every validation point), so early stopping can trigger sooner without changing
 the selection rule. Memory/throughput knobs are size-appropriate: 0.5B FP16
 LoRA uses `gradient_checkpointing=false` on T4 (no activation recomputation;
 the small model fits 16 GB), while 1.5B/3B 4-bit NF4 QLoRA keep
-`gradient_checkpointing=true`. Configs currently use `train_batch_size=1`,
-`grad_accum=8` (effective batch 8); the trainer also supports
-`train_batch_size>1` with a correspondingly reduced `grad_accum` to keep the
-effective batch fixed for future memory-safe micro-batching. The smoke configs
+`gradient_checkpointing=true`. Configs keep effective batch 8: 0.5B/3B use
+`train_batch_size=1`, `grad_accum=8`; 1.5B uses `train_batch_size=2`,
+`grad_accum=4` for micro-batching (the trainer supports `train_batch_size>1`
+with a correspondingly reduced `grad_accum`). The smoke configs
 on `p6-creative-v1` use `seq_len=512` / `max_new_tokens=192` (v1 answers are
 short). The triage configs on `p6-creative-v2` use `seq_len=1536` /
 `max_new_tokens=384` with 800 optimizer steps, 100 validation cases and no
@@ -308,8 +310,9 @@ D:\colab-cli-venv\Scripts\colab.exe --allow-unsupported-platform` form and
 start each run as a separate PowerShell background job or terminal.
 
 All three full configs use the same seed/data order, up to 2000 steps/one
-epoch (covering the full 15,587-record train split with effective batch 8,
-`train_batch_size=1`, `grad_accum=8`), validation-loss evaluation every 100
+epoch (covering the full 15,587-record train split with effective batch 8:
+0.5B/3B `train_batch_size=1`, `grad_accum=8`; 1.5B `train_batch_size=2`,
+`grad_accum=4`), validation-loss evaluation every 100
 steps on a fixed deterministic 128-example validation subset, early stopping
 patience 2, and evaluation on up to 400 validation cases plus the full 680-case
 creative independent diagnostic set (`p6-creative-independent-v1`; same
@@ -319,6 +322,33 @@ account was probed on 2026-12-22: L4 and A100 allocations were rejected
 (no quota/entitlement), so only T4 is available here. If the v2 dataset
 changes, re-run the triage/full candidates; never mix candidates trained on
 different dataset hashes.
+
+## Training-only + evaluation-only sessions (split long runs)
+
+Longer candidates (for example 1.5B triage/full) can exceed a single Colab
+session with generation evaluation. Split the run into two fresh-session stages
+using the same config and bundle:
+
+```bash
+# Stage 1: train, download adapter/training result, stop session
+python3 ml/training/colab_train.py \
+  --config ml/training/configs/p6-creative-qwen15b-qlora-triage-v2.json \
+  --skip-eval
+
+# Stage 2: evaluate the saved adapter in a fresh session, then stop
+python3 ml/training/colab_eval.py \
+  --config ml/training/configs/p6-creative-qwen15b-qlora-triage-v2.json
+```
+
+`colab_eval.py` resolves the local adapter from `selected_adapter_dir` in
+`ml/training/results/<run_id>.json` (or accepts `--adapter-dir`), reuses the
+same deterministic bundle and synthetic-only guard, verifies bundle/adapter
+SHA-256 hashes, runs the configured validation/independent evaluation jobs,
+extracts reports into `ml/out/<run_id>/evaluation/`, copies them to
+`ml/evaluation/results/<run_id>-<job>.json`, and archives provenance as
+`ml/training/results/<run_id>.eval.provenance.json`. Never upload human data
+or adapter files from untrusted sources; only the synthetic-guarded bundle and
+the local trained adapter archive are uploaded.
 
 ## Remote behavior, artifacts and provenance
 
@@ -345,6 +375,10 @@ different dataset hashes.
   `eval_max_examples`, `eval_batch_size`, `early_stopping_patience`, and
   `max_epochs` cap. Old v9/v10 configs without these fields keep their original
   fp16/local behavior.
+- Split evaluation: `--skip-eval` runs training/artifact download in one
+  session; `colab_eval.py` runs configured evaluation from the saved adapter in
+  a fresh session, with its own bundle/adapter hash verification and
+  `eval.provenance.json` audit record.
 - Validation selection: at each `eval_steps` step validation loss is computed;
   the best adapter is saved to `ml/out/<run_id>/best/`, periodic checkpoints to
   `checkpoints/step-N/`, and the final adapter to `ml/out/<run_id>/`.

@@ -138,6 +138,8 @@ def main() -> int:
         "--run-log",
         str(log_path),
     ]
+    if bool(RUN_SPEC.get("skip_eval", False)):
+        command.append("--skip-eval")
     env = os.environ.copy()
     env["WEAVE_COLAB_RUN_ID"] = run_id
     env["PYTHONDONTWRITEBYTECODE"] = "1"
