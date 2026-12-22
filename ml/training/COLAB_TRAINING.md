@@ -356,12 +356,19 @@ different dataset hashes.
   by account. Check usage/status with `colab sessions`, `colab status -s NAME`,
   `colab usage` (if available in your CLI version). Always let the orchestrator
   stop sessions; if it was interrupted, run `colab stop -s <session>`.
-- Free/preemptible sessions can disconnect mid-run. Periodic `save_steps`
-  checkpoints and `best/` adapters exist only inside the live session until the
-  bootstrap completes and packages `out/artifacts.tar.gz`. There is no automatic
+- Free/preemptible sessions can disconnect mid-run. If the local `colab exec`
+  websocket drops (`Connection was lost.`) while the kernel is still running,
+  the Colab VM keeps executing `remote_bootstrap.py`; the orchestrator polls the
+  remote output directory via the contents API (every 30s, up to 48h), prints
+  remote log progress and resumes artifact/summary download once
+  `remote_summary.json` appears. The recovery is recorded as a
+  `recover_remote` step in provenance. Periodic `save_steps` checkpoints and
+  `best/` adapters still exist only inside the live session until the bootstrap
+  completes and packages `out/artifacts.tar.gz`. There is no automatic
   cross-session resume (`resume_adapter` is intentionally rejected for cloud
-  configs); a preempted run must be restarted from the base model. Use
-  `--keep-session` only for debugging a live session, then stop it manually.
+  configs); if the VM itself is preempted or the session disappears, restart
+  from the base model. Use `--keep-session` only for debugging a live session,
+  then stop it manually.
 - Early stopping (patience 2, min delta 0) limits wasted steps when validation
   loss plateaus. Keep full runs within a single session; 3B QLoRA on T4 is the
   slowest/most memory-constrained candidate and may take substantially longer

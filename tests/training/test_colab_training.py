@@ -330,7 +330,11 @@ with log_path.open("a", encoding="utf-8") as handle:
     handle.write(json.dumps(args) + "\\n")
 stage = args[0]
 fail_stage = os.environ.get("FAKE_COLAB_FAIL_STAGE", "")
+connection_lost = os.environ.get("FAKE_COLAB_CONNECTION_LOST", "") == "1"
 is_exec_remote = stage == "exec" and "remote_bootstrap.py" in " ".join(args)
+if is_exec_remote and connection_lost:
+    print("RuntimeError: Connection was lost.", flush=True)
+    raise SystemExit(1)
 if stage == fail_stage or (fail_stage == "exec_remote" and is_exec_remote):
     print(f"simulated failure at {stage}", flush=True)
     raise SystemExit(7)
@@ -343,6 +347,8 @@ if stage == "download":
         shutil.copyfile(os.environ["FAKE_COLAB_SUMMARY"], local)
     elif remote.endswith("run.log"):
         Path(local).write_text("fake remote log\\n", encoding="utf-8")
+elif stage == "ls":
+    print("remote_summary.json", flush=True)
 elif stage == "log":
     output = args[args.index("-o") + 1]
     Path(output).write_text("# fake session log\\n", encoding="utf-8")
@@ -1073,6 +1079,7 @@ def _run_fake_colab(
     *,
     fail_stage: str = "",
     keep_session: bool = False,
+    connection_lost: bool = False,
 ) -> tuple[dict[str, Any], Path, Path]:
     repo = _make_fixture_repo(tmp_path)
     config_name = "p6-creative-qwen05b-lora-smoke-v1.json"
@@ -1101,6 +1108,7 @@ def _run_fake_colab(
     monkeypatch.setenv("FAKE_COLAB_ARTIFACTS", str(artifacts))
     monkeypatch.setenv("FAKE_COLAB_SUMMARY", str(summary))
     monkeypatch.setenv("FAKE_COLAB_FAIL_STAGE", fail_stage)
+    monkeypatch.setenv("FAKE_COLAB_CONNECTION_LOST", "1" if connection_lost else "")
     provenance = colab_train.execute_plan(
         plan=plan,
         bundle=bundle,
@@ -1166,6 +1174,32 @@ def test_fake_colab_success_order_and_stop(
         work_dir / "artifacts.tar.gz"
     )
     assert (work_dir / "colab-transcript.log").is_file()
+
+
+def test_fake_colab_recovers_when_exec_websocket_connection_is_lost(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(colab_train, "REMOTE_RECOVERY_POLL_SECONDS", 0.01)
+    provenance, log_path, work_dir = _run_fake_colab(
+        tmp_path, monkeypatch, connection_lost=True
+    )
+    calls = [
+        json.loads(line)
+        for line in log_path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    stages = [call[0] for call in calls]
+    assert "ls" in stages
+    assert stages[-1] == "stop"
+    assert provenance["status"] == "succeeded"
+    results = provenance["step_results"]
+    exec_results = [entry for entry in results if entry["step"] == "exec_remote"]
+    assert len(exec_results) == 1 and exec_results[0]["returncode"] == 1
+    recovery = [entry for entry in results if entry["step"] == "recover_remote"]
+    assert len(recovery) == 1 and recovery[0]["poll_attempts"] >= 1
+    assert results[-1]["step"] == "stop"
+    assert (tmp_path / "local_result.json").is_file()
+    assert (work_dir / "run_provenance.json").is_file()
 
 
 def test_fake_colab_stop_runs_in_finally_on_failure(

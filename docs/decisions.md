@@ -1155,6 +1155,17 @@ and human-authored held-out (150–300) budgets are unchanged.
   $30/month credits and Modal Academics grants; Azure for Students $100) are
   not approved under D-20; any provider switch requires a D-20 update with the
   same synthetic-only/local-inference guardrails.
+- **Transient `colab exec` disconnect recovery (2026-12-22):** the first 0.5B
+  triage attempt reached step 160 (`~1012 tok/s`, loss ~0.005–0.13) before the
+  local `colab exec --timeout 0` websocket dropped (`Connection was lost.`);
+  the orchestrator treated it as failure and stopped the still-live session.
+  Verified on a CPU session that the remote process continues after the local
+  CLI websocket is killed and files remain downloadable via the contents API.
+  The host orchestrator now detects `Connection was lost.` on `exec_remote`,
+  polls remote `ls` for `remote_summary.json` (30s intervals, 48h cap, latest
+  remote log line surfaced) and records a `recover_remote` step before
+  downloading artifacts; session disappearance still fails cleanly. Unit test
+  added (`tests/training/test_colab_training.py`, 32 passed).
 - **Staged smoke then full bake-off (smokes complete; full v2 pending):**
   local smoke on existing `p6-creative-v1` completed with
   Qwen2.5-0.5B-Instruct FP16 LoRA (100 steps, GTX 1650): dtype float16, peak
@@ -1194,7 +1205,7 @@ and human-authored held-out (150–300) budgets are unchanged.
   `ml/training/colab/remote_bootstrap_template.py`,
   `ml/training/colab/requirements-colab.txt`, runbook
   `ml/training/COLAB_TRAINING.md`, and `tests/training/test_colab_training.py`
-  (31 passed); tests pass locally including v2 dataset, Colab tooling and the
+  (32 passed); tests pass locally including v2 dataset, Colab tooling and the
   creative layer. Historical `p6-synthetic-v9`/`p6-creative-v1` manifests and
   evidence are preserved.
 - **Selection rule:** choose the **smallest** `Qwen2.5-Instruct` candidate that

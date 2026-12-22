@@ -47,6 +47,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import time
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -60,6 +61,8 @@ DEFAULT_REQUIREMENTS_FILE = "ml/training/colab/requirements-colab.txt"
 BOOTSTRAP_TEMPLATE = "ml/training/colab/remote_bootstrap_template.py"
 REMOTE_TRAIN_SCRIPT = "ml/training/colab/remote_train.py"
 DEFAULT_REMOTE_ROOT = "/content/weave_colab"
+REMOTE_RECOVERY_POLL_SECONDS = 30.0
+REMOTE_RECOVERY_TIMEOUT_SECONDS = 48 * 60 * 60
 
 ALLOWED_CLOUD_MODELS = (
     "Qwen/Qwen2.5-0.5B-Instruct",
@@ -1758,6 +1761,100 @@ def _execute_command(
     return completed
 
 
+def _run_silent(argv: list[str]) -> subprocess.CompletedProcess[str]:
+    """Run a Colab CLI probe without echoing it; used while polling a remote run."""
+    try:
+        return subprocess.run(
+            argv,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
+    except OSError as error:
+        return subprocess.CompletedProcess(argv, 127, f"failed to launch: {error}")
+
+
+def _wait_for_remote_summary(
+    *,
+    ls_argv: list[str],
+    log_argv: list[str] | None,
+    log_path: Path,
+    transcript_path: Path,
+) -> tuple[int, float]:
+    """Poll remote files after a dropped `colab exec` websocket.
+
+    The Colab kernel keeps executing the bootstrap after the CLI websocket
+    disconnects (verified on 2026-12-22); only the local stream is lost. Poll
+    the contents API for `remote_summary.json`, which remote_train writes last,
+    and surface the latest remote log line without re-running the kernel.
+    """
+    started = time.monotonic()
+    attempts = 0
+    last_status = -60.0
+    while True:
+        attempts += 1
+        probe = _run_silent(ls_argv)
+        if probe.returncode == 0:
+            entries = {
+                line.strip()
+                for line in (probe.stdout or "").splitlines()
+                if line.strip()
+            }
+            if "remote_summary.json" in entries:
+                elapsed = time.monotonic() - started
+                with transcript_path.open(
+                    "a", encoding="utf-8", newline="\n"
+                ) as log:
+                    log.write(
+                        f"$ {render_command(ls_argv)}  # recovery probe {attempts}\n"
+                    )
+                    if probe.stdout:
+                        log.write(probe.stdout)
+                    log.write("[exit 0]\n")
+                return attempts, elapsed
+        else:
+            output = probe.stdout or ""
+            if "Session '" in output and "not found" in output:
+                raise ColabTrainingError(
+                    f"Colab session disappeared after connection loss: "
+                    f"{output.strip()[:240]}"
+                )
+        elapsed = time.monotonic() - started
+        if elapsed >= REMOTE_RECOVERY_TIMEOUT_SECONDS:
+            raise ColabTrainingError(
+                "remote Colab connection was lost and remote_summary.json did "
+                f"not appear within {REMOTE_RECOVERY_TIMEOUT_SECONDS:.0f}s "
+                f"({attempts} probes)"
+            )
+        if attempts == 1 or elapsed - last_status >= 60.0:
+            detail = ""
+            if log_argv is not None:
+                log_probe = _run_silent(log_argv)
+                if log_probe.returncode == 0 and log_path.is_file():
+                    try:
+                        lines = [
+                            line
+                            for line in log_path.read_text(
+                                encoding="utf-8", errors="replace"
+                            ).splitlines()
+                            if line.strip()
+                        ]
+                        if lines:
+                            detail = f" | {lines[-1][:160]}"
+                    except OSError:
+                        detail = ""
+            print(
+                "[recover] connection lost; waiting for the remote run "
+                f"(elapsed {elapsed:.0f}s, probes {attempts}){detail}",
+                flush=True,
+            )
+            last_status = elapsed
+        time.sleep(REMOTE_RECOVERY_POLL_SECONDS)
+
+
 def _write_failure_provenance(
     *,
     plan: dict[str, Any],
@@ -1882,6 +1979,47 @@ def execute_plan(
             completed = _execute_command(
                 command["argv"], transcript_path=transcript_path
             )
+            if (
+                command["step"] == "exec_remote"
+                and completed.returncode != 0
+                and "Connection was lost." in (completed.stdout or "")
+            ):
+                record_result(command, completed.returncode)
+                new_command = next(c for c in commands if c["step"] == "new")
+                prefix = new_command["argv"][: new_command["argv"].index("new")]
+                ls_argv = [
+                    *prefix,
+                    "ls",
+                    "-s",
+                    plan["session_name"],
+                    plan["remote_out_dir"],
+                ]
+                log_command = next(
+                    (c for c in main_commands if c["step"] == "download_log"),
+                    None,
+                )
+                attempts, elapsed = _wait_for_remote_summary(
+                    ls_argv=ls_argv,
+                    log_argv=log_command["argv"] if log_command else None,
+                    log_path=work_dir / "run.log",
+                    transcript_path=transcript_path,
+                )
+                step_results.append(
+                    {
+                        "step": "recover_remote",
+                        "argv": ls_argv,
+                        "returncode": 0,
+                        "poll_attempts": attempts,
+                        "elapsed_s": round(elapsed, 1),
+                    }
+                )
+                completed_steps.add("exec_remote")
+                print(
+                    "[recover] remote run finished after connection loss "
+                    f"({attempts} poll(s), {elapsed:.1f}s); resuming downloads",
+                    flush=True,
+                )
+                continue
             record_result(command, completed.returncode)
             if command["step"] == "new" and completed.returncode == 0:
                 session_started = True
