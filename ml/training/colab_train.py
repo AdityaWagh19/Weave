@@ -2097,6 +2097,26 @@ def _execute_command(
     return completed
 
 
+NEW_RETRY_ATTEMPTS = 12
+NEW_RETRY_BASE_SECONDS = 20.0
+
+
+def _is_transient_new_error(output: str) -> bool:
+    lowered = output.lower()
+    return any(
+        token in lowered
+        for token in (
+            "http 503",
+            "http 502",
+            "http 504",
+            "http 429",
+            "capacity for this runtime may be temporarily unavailable",
+            "allocation refused",
+            "temporarily unavailable",
+        )
+    )
+
+
 def _run_silent(argv: list[str]) -> subprocess.CompletedProcess[str]:
     """Run a Colab CLI probe without echoing it; used while polling a remote run."""
     try:
@@ -2346,9 +2366,33 @@ def execute_plan(
 
     try:
         for command in main_commands:
-            completed = _execute_command(
-                command["argv"], transcript_path=transcript_path
-            )
+            if command["step"] == "new":
+                new_attempts = 0
+                while True:
+                    completed = _execute_command(
+                        command["argv"], transcript_path=transcript_path
+                    )
+                    if completed.returncode == 0 or not _is_transient_new_error(
+                        completed.stdout or ""
+                    ):
+                        break
+                    new_attempts += 1
+                    if new_attempts >= NEW_RETRY_ATTEMPTS:
+                        break
+                    wait_seconds = min(
+                        300.0, NEW_RETRY_BASE_SECONDS * new_attempts
+                    )
+                    print(
+                        "[retry] colab new failed transiently "
+                        f"(attempt {new_attempts}/{NEW_RETRY_ATTEMPTS}); "
+                        f"retrying in {wait_seconds:.0f}s",
+                        flush=True,
+                    )
+                    time.sleep(wait_seconds)
+            else:
+                completed = _execute_command(
+                    command["argv"], transcript_path=transcript_path
+                )
             if (
                 command["step"] == "exec_remote"
                 and completed.returncode != 0
