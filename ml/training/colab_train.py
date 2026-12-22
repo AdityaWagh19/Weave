@@ -18,8 +18,10 @@ the official `google-colab-cli` lifecycle:
 
 `--dry-run` performs full config/dataset/safety validation and deterministic
 bundle construction without needing the `colab` CLI or network, and works on
-Windows. Real execution requires Linux, macOS or WSL2 because the official CLI
-does not support native Windows yet.
+Windows. Real execution is supported on Linux, macOS and WSL2; native Windows
+also works when an explicit Colab CLI executable (`--colab-bin`) and
+`--allow-unsupported-platform` are passed (the upstream CLI lists Linux/macOS
+as its supported platforms).
 
 Usage:
     python ml/training/colab_train.py \
@@ -1791,8 +1793,10 @@ def execute_plan(
     effective_platform = platform_name or platform.system()
     if effective_platform == "Windows" and not allow_unsupported_platform:
         error = ColabTrainingError(
-            "Google Colab CLI supports Linux and macOS only. On Windows, run "
-            "ml/training/colab_train.py inside WSL2 (or a Linux/macOS machine). "
+            "Google Colab CLI officially supports Linux and macOS only. On "
+            "Windows, run ml/training/colab_train.py inside WSL2 (or a "
+            "Linux/macOS machine), or pass --allow-unsupported-platform with "
+            "--colab-bin <path-to-colab.exe> to use the native Windows CLI. "
             "Use --dry-run for local Windows validation/bundle construction."
         )
         _write_failure_provenance(

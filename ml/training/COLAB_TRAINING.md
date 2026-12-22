@@ -33,15 +33,20 @@ size-appropriate precision/quantization differ: 0.5B uses FP16 LoRA; 1.5B/3B
 use 4-bit NF4 QLoRA. 3B configs additionally require `cloud_compute: true` in
 `train_lora.py`.
 
-## Windows / WSL2 requirement
+## Windows / WSL2 / Linux / macOS notes
 
-The official `google-colab-cli` supports **Linux and macOS only**. On Windows:
+The official `google-colab-cli` upstream README lists **Linux and macOS** as
+supported. On Windows:
 
 - `--validate-config` and `--dry-run` work directly on Windows; they do not
   require the `colab` CLI or network.
-- Real cloud runs must be executed inside **WSL2** (Ubuntu, repo mounted at
-  e.g. `/mnt/d/weave`) or on Linux/macOS. Running a real command on native
-  Windows fails with a clear error before touching any session.
+- Real cloud runs work on **WSL2** (Ubuntu, repo mounted at e.g. `/mnt/d/weave`),
+  on Linux/macOS, and on **native Windows** when the CLI is invoked with
+  `--allow-unsupported-platform --colab-bin <path-to-colab.exe>`. Native
+  Windows was verified end-to-end for the Qwen2.5-0.5B LoRA and 1.5B QLoRA
+  smoke runs (OAuth via the CLI's copy/paste authorization-code flow; token
+  stored in Windows Credential Manager). Without the explicit flag, a real run
+  on native Windows fails with a clear error before touching any session.
 
 ```bash
 # Inside WSL2 / Linux / macOS (once)
@@ -53,9 +58,16 @@ colab version
 colab sessions
 ```
 
+```powershell
+# Native Windows (once), in a dedicated venv outside the repo:
+uv venv D:\colab-cli-venv
+uv pip install --python D:\colab-cli-venv\Scripts\python.exe google-colab-cli
+D:\colab-cli-venv\Scripts\colab.exe sessions   # triggers one-time OAuth
+```
+
 From the repository root, `colab_train.py` is pure standard-library Python 3.11+;
 it does not need the ML virtualenv. Examples below use `python3` in
-WSL2/Linux/macOS and `.venv\Scripts\python.exe` for native Windows dry-runs.
+WSL2/Linux/macOS and `.venv\Scripts\python.exe` for native Windows.
 
 ## Data-safety rules (hard guard, no human-data bypass)
 
@@ -134,13 +146,24 @@ safety guard, writes `ml/out/colab/<run_id>/bundle.tar.gz`,
 (`mode: dry_run`), and prints the exact commands. It also proves the bundle
 hash is reproducible.
 
-Real smoke run (WSL2 / Linux / macOS only), one session at a time:
+Real smoke run, one session at a time:
 
 ```bash
+# WSL2 / Linux / macOS
 python3 ml/training/colab_train.py \
   --config ml/training/configs/p6-creative-qwen05b-lora-smoke-v1.json
 python3 ml/training/colab_train.py \
   --config ml/training/configs/p6-creative-qwen15b-qlora-smoke-v1.json
+```
+
+```powershell
+# Native Windows
+.venv\Scripts\python.exe ml\training\colab_train.py `
+  --config ml\training\configs\p6-creative-qwen05b-lora-smoke-v1.json `
+  --colab-bin D:\colab-cli-venv\Scripts\colab.exe --allow-unsupported-platform
+.venv\Scripts\python.exe ml\training\colab_train.py `
+  --config ml\training\configs\p6-creative-qwen15b-qlora-smoke-v1.json `
+  --colab-bin D:\colab-cli-venv\Scripts\colab.exe --allow-unsupported-platform
 ```
 
 Optional cloud overrides: `--gpu T4|L4|A100` (config default `T4`; `G4`/`H100`
