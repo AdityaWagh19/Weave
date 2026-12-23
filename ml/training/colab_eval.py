@@ -20,6 +20,7 @@ import platform
 import shutil
 import sys
 import threading
+import time
 from pathlib import Path
 from typing import Any
 
@@ -336,6 +337,19 @@ def main(argv: list[str] | None = None) -> int:
         remote_bundle_path = f"{remote_work_dir}/eval_bundle.tar.gz"
         remote_adapter_path = f"{remote_work_dir}/adapter.tar.gz"
         remote_out_dir = f"{remote_work_dir}/out"
+        adapter_chunks: list[dict[str, Any]] = []
+        adapter_assemble_path: Path | None = None
+        if adapter_archive.stat().st_size > colab_train.RESUME_UPLOAD_CHUNK_BYTES:
+            adapter_chunks = colab_train.write_resume_chunks(adapter_archive)
+            adapter_assemble_path = colab_train.write_resume_assemble_script(
+                work_dir,
+                remote_work_dir=remote_work_dir,
+                remote_resume_path=remote_adapter_path,
+                part_names=[str(chunk["name"]) for chunk in adapter_chunks],
+                expected_sha256=str(adapter_info["sha256"]),
+                script_name="remote_assemble_adapter.py",
+                marker="WEAVE_ADAPTER_ASSEMBLED_SHA256",
+            )
         partial_context_path = work_dir / "partial_context.json"
         partial_context = {
             "adapter_sha256": adapter_info["sha256"],
@@ -397,6 +411,52 @@ def main(argv: list[str] | None = None) -> int:
             commands.append(
                 ("install", [*prefix, "install", "-s", session_name, *requirements], True)
             )
+        if adapter_chunks:
+            assert adapter_assemble_path is not None
+            adapter_upload_commands: list[tuple[str, list[str], bool]] = [
+                (
+                    f"upload_adapter_part_{index:03d}",
+                    [
+                        *prefix,
+                        "upload",
+                        "-s",
+                        session_name,
+                        str(chunk["path"]),
+                        f"{remote_work_dir}/{chunk['name']}",
+                    ],
+                    True,
+                )
+                for index, chunk in enumerate(adapter_chunks)
+            ]
+            adapter_upload_commands.append(
+                (
+                    "assemble_adapter",
+                    [
+                        *prefix,
+                        "exec",
+                        "-s",
+                        session_name,
+                        "-f",
+                        str(adapter_assemble_path.resolve()),
+                    ],
+                    True,
+                )
+            )
+        else:
+            adapter_upload_commands = [
+                (
+                    "upload_adapter",
+                    [
+                        *prefix,
+                        "upload",
+                        "-s",
+                        session_name,
+                        str(adapter_archive),
+                        remote_adapter_path,
+                    ],
+                    True,
+                )
+            ]
         commands.extend(
             [
                 (
@@ -416,18 +476,7 @@ def main(argv: list[str] | None = None) -> int:
                     ],
                     True,
                 ),
-                (
-                    "upload_adapter",
-                    [
-                        *prefix,
-                        "upload",
-                        "-s",
-                        session_name,
-                        str(adapter_archive),
-                        remote_adapter_path,
-                    ],
-                    True,
-                ),
+                *adapter_upload_commands,
                 (
                     "exec_eval",
                     [
@@ -534,6 +583,18 @@ def main(argv: list[str] | None = None) -> int:
             "adapter_dir": str(adapter_dir),
             "adapter_sha256": adapter_info["sha256"],
             "adapter_archive": str(adapter_archive.resolve()),
+            "adapter_upload_mode": "chunked" if adapter_chunks else "single",
+            "adapter_upload_chunk_count": len(adapter_chunks),
+            "adapter_assemble_path": (
+                str(adapter_assemble_path.resolve())
+                if adapter_assemble_path is not None
+                else None
+            ),
+            "adapter_assemble_sha256": (
+                colab_train._sha256_file(adapter_assemble_path)
+                if adapter_assemble_path is not None
+                else None
+            ),
             "eval_dtype": eval_dtype,
             "session_name": session_name,
             "gpu": chosen_gpu,
@@ -549,9 +610,59 @@ def main(argv: list[str] | None = None) -> int:
             ),
         }
         for step, argv, required in commands:
-            completed = colab_train._execute_command(
-                argv, transcript_path=transcript_path
-            )
+            if step == "new":
+                new_attempts = 0
+                while True:
+                    completed = colab_train._execute_command(
+                        argv, transcript_path=transcript_path
+                    )
+                    if completed.returncode == 0 or not colab_train._is_transient_new_error(
+                        completed.stdout or ""
+                    ):
+                        break
+                    new_attempts += 1
+                    if new_attempts >= colab_train.NEW_RETRY_ATTEMPTS:
+                        break
+                    wait_seconds = min(
+                        300.0, colab_train.NEW_RETRY_BASE_SECONDS * new_attempts
+                    )
+                    print(
+                        "[retry] colab new failed transiently "
+                        f"(attempt {new_attempts}/{colab_train.NEW_RETRY_ATTEMPTS}); "
+                        f"retrying in {wait_seconds:.0f}s",
+                        flush=True,
+                    )
+                    time.sleep(wait_seconds)
+            elif step.startswith("upload_"):
+                upload_attempts = 0
+                while True:
+                    completed = colab_train._execute_command(
+                        argv, transcript_path=transcript_path
+                    )
+                    if (
+                        completed.returncode == 0
+                        or not colab_train._is_transient_upload_error(
+                            completed.stdout or ""
+                        )
+                    ):
+                        break
+                    upload_attempts += 1
+                    if upload_attempts >= colab_train.UPLOAD_RETRY_ATTEMPTS:
+                        break
+                    wait_seconds = min(
+                        60.0, colab_train.UPLOAD_RETRY_BASE_SECONDS * upload_attempts
+                    )
+                    print(
+                        f"[retry] colab {step} failed transiently "
+                        f"(attempt {upload_attempts}/{colab_train.UPLOAD_RETRY_ATTEMPTS}); "
+                        f"retrying in {wait_seconds:.0f}s",
+                        flush=True,
+                    )
+                    time.sleep(wait_seconds)
+            else:
+                completed = colab_train._execute_command(
+                    argv, transcript_path=transcript_path
+                )
             step_results.append(
                 {"step": step, "argv": argv, "returncode": completed.returncode}
             )

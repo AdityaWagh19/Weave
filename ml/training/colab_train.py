@@ -1532,10 +1532,12 @@ def write_resume_assemble_script(
     remote_resume_path: str,
     part_names: list[str],
     expected_sha256: str,
+    script_name: str = "remote_assemble_resume.py",
+    marker: str = "WEAVE_RESUME_ASSEMBLED_SHA256",
 ) -> Path:
     """Write the remote script that reassembles chunked resume uploads."""
     work_dir.mkdir(parents=True, exist_ok=True)
-    assemble_path = work_dir / "remote_assemble_resume.py"
+    assemble_path = work_dir / script_name
     lines = [
         '"""Generated per-run Colab resume archive assembly (template)."""',
         "from __future__ import annotations",
@@ -1570,7 +1572,7 @@ def write_resume_assemble_script(
         "        )",
         "    for name in PART_NAMES:",
         "        (REMOTE_WORK_DIR / name).unlink(missing_ok=True)",
-        "    print(f\"WEAVE_RESUME_ASSEMBLED_SHA256={actual}\", flush=True)",
+        f'    print(f"{marker}={{actual}}", flush=True)',
         "    return 0",
         "",
         "",
