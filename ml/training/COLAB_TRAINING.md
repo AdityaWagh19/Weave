@@ -253,6 +253,22 @@ must never be cited as D-09/A1 acceptance evidence; record their
 result/provenance JSON like any other run, but keep the `triage-diagnostic`
 label. A triage run does not replace the full recipe for the winner.
 
+Both v2 triage diagnostics were evaluated on the same first 100 validation cases
+with an explicit 180 s gateway timeout (the D-09 latency gates remain 8 s for
+0.5B and 15 s for 1.5B):
+
+| Candidate | Best val loss | Schema | Exact supported | E2E compile | Creative exact | Clarification P/R | Latency mean / p95 | Failed gates |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| 0.5B FP16 LoRA | 0.00571 | 0.9529 | 0.8471 | 0.9412 | 55/67 | 0.9231 / 1.0 | 9.362 s / 20.308 s | exact_match, latency_p95 |
+| 1.5B NF4 QLoRA | 0.003815 | 0.9529 | 0.9176 | 0.9529 | 61/67 | 1.0 / 0.9167 | 18.377 s / 33.48 s | latency_p95 |
+
+1.5B is the quality winner (both have 0/3 unsupported hallucinations and
+deterministic emitter 1.0; both are synthetic diagnostics only).
+`evaluate.py --timeout-seconds` and config `evaluation.timeout_seconds` default
+to 180 s and are recorded in the report/resume state; this prevents the
+gateway's old 15 s default from cancelling long generations without relaxing
+the latency acceptance gates.
+
 ## Full `p6-creative-v2` candidate bake-off
 
 Once the other dataset work item has produced

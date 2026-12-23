@@ -52,7 +52,7 @@ the procedure in §4.
 | D-18 | Creative DesignSpec/DSL/IR additive extension | Confirmed (creative layer, 2026-12-21) | P6, creative layer | Creative artifact schemas, DSL/IR hashing, golden fixtures |
 | D-19 | Creative lowering, capability limitations, DesignSession and two-layer preview | Confirmed (creative layer, 2026-12-21) | Creative layer, P7 | `weave-design` boundaries, limitation reporting, preview/session architecture |
 | D-20 | Optional cloud-assisted training and synthetic-only evaluation sweeps | Confirmed (2026-12-21; synthetic/curriculum only; amends D-17/Q-19) | P6 (optional path; no blocker) | P6 training/eval-sweep workflow; D-17/Q-19 amended with guardrails; local-only fallback, human-data rules and local inference unchanged |
-| D-21 | Expanded creative synthetic dataset and consistent Qwen2.5-Instruct multi-candidate strategy | Confirmed (2026-12-21; data/tooling/local smoke delivered; 0.5B v2 triage diagnostic complete, D-09 not met; 1.5B/full/3B blocked by Colab T4 HTTP 503 outage) | P6 | Creative dataset budget, model ladder, smoke/full bake-off, dataset and selection evidence |
+| D-21 | Expanded creative synthetic dataset and consistent Qwen2.5-Instruct multi-candidate strategy | Confirmed (2026-12-21; data/tooling/local smoke delivered; 0.5B and 1.5B v2 triage diagnostics complete; 1.5B selected as triage winner; full winner run in progress; 3B not started) | P6 | Creative dataset budget, model ladder, smoke/full bake-off, dataset and selection evidence |
 
 ## 2. Decisions
 
@@ -1001,17 +1001,18 @@ obligations or acceptance thresholds.
   verification, `--dry-run` and real Colab lifecycle with session stop in
   `finally`. Dry-runs succeeded for the real v1 smoke configs and the v2 0.5B
   config (safety counts 15,587 train / 1,768 validation / 680 independent;
-  synthetic-only true; hashes verified). A real Colab CLI run has **not** been
-  executed yet: this Windows host has WSL disabled and the `colab` CLI is not
-  installed, so the cloud smoke/full bake-off waits on a WSL2/Linux/macOS runner.
+  synthetic-only true; hashes verified). Real Colab T4 v1 smokes and v2 triage
+  runs were subsequently executed via the pinned CLI path on native Windows
+  (see D-21 entries below); the tooling also runs on WSL2/Linux/macOS.
 - **D-21 delivery status:** `p6-creative-v2` (17,355 synthetic records),
   `p6-creative-independent-v1` (680 assistant-authored diagnostic prompts),
   smoke/full Qwen2.5-Instruct configs, runbook/tooling, and a local 100-step
   pipeline smoke on existing `p6-creative-v1` (3,959 records) are complete;
   historical `p6-synthetic-v9` (3,647 records) and `p6-creative-v1` are
-  preserved. Full cloud bake-off (Qwen2.5-Instruct 0.5B/1.5B/3B on
-  `p6-creative-v2`) is pending a real Colab run; the local 100-step smoke is
-  pipeline/diagnostic only (underfit, not model-quality or A1 evidence).
+  preserved. Real Colab T4 v1 smokes and fair 0.5B/1.5B v2 triage diagnostics
+  are complete; 1.5B is the triage winner and its full v2 run is in progress,
+  with 3B not started. The local 100-step smoke is pipeline/diagnostic only
+  (underfit, not model-quality or A1 evidence).
 
 **Rationale:** Allows larger synthetic LoRA/QLoRA runs and fair multi-candidate
 comparisons on cloud GPUs when the local 4 GB VRAM envelope is the bottleneck,
@@ -1044,11 +1045,10 @@ or the deterministic core.
 **Status:** **Confirmed** (project owner **Aditya Wagh**, **2026-12-21**).
 Data/tooling/local-smoke delivery is complete: `p6-creative-v2`,
 `p6-creative-independent-v1`, Colab runbook/configs/tooling and a local
-100-step pipeline smoke on `p6-creative-v1` are delivered. The full
-Qwen2.5-Instruct cloud bake-off remains pending a real Colab CLI run (not yet
-executed: this Windows host has WSL disabled and the `colab` CLI is not
-installed); dry-runs succeeded. P6 remains in progress and A1 remains blocked
-on human data.
+100-step pipeline smoke on `p6-creative-v1` are delivered. Real Colab T4 v1
+smokes and fair 0.5B/1.5B v2 triage diagnostics are complete; 1.5B is the
+triage quality winner and its full `p6-creative-v2` run is in progress, with
+3B not started. P6 remains in progress and A1 remains blocked on human data.
 
 **Problem:** The creative weaving layer was implemented and tested in commit
 `a53bf53` (existing creative layer tests pass; 838 tests at that time, with new
@@ -1189,7 +1189,7 @@ and human-authored held-out (150–300) budgets are unchanged.
   (resource knob, no quality-recipe change), 1.5B/3B QLoRA keep checkpointing.
   Shared quality recipe test still passes; unit tests 32 passed. Triage
   relaunched after these changes.
-- **0.5B v2 triage result (diagnostic only, 2026-12-22):** completed end-to-end
+- **0.5B v2 triage result (diagnostic only, 2026-12-22; evaluation superseded by timeout fix 2026-12-23):** completed end-to-end
   on Colab T4 in 45m28s (training 1515.35s = 26.2min, 800/800 steps,
   0.5279 steps/s, 1372 tok/s, 6,400/15,587 examples = 41.1% of the epoch,
   best val loss 0.00571 at step 800, no early stop, peak allocated VRAM
@@ -1265,7 +1265,49 @@ and human-authored held-out (150–300) budgets are unchanged.
   `--resume-checkpoint .../synced/checkpoints/step-N`), then `ml/training/colab_eval.py`
   (resumes partial eval automatically). 0.5B triage remains the only completed
   v2 candidate and did not meet D-09 gates.
-- **Staged smoke then full bake-off (smokes complete; full v2 pending):**
+- **Evaluation gateway timeout fix and clean triage reruns (2026-12-23):**
+  the evaluation harness used the gateway's 15 s default hard timeout, which
+  cancelled long 1.5B generations: 92/100 cases returned `NLP_MODEL_TIMEOUT`
+  and timed-out threads cascaded into later cases; the earlier 0.5B report was
+  also affected (21/100 timeouts). Fixed in `e61ed18`: `evaluate.py` now takes
+  `--timeout-seconds` (default 180 s, positive), records it in the report
+  `evaluation_controls` and resumable state (resume rejects a mismatch), and
+  `colab_train.py`/`colab_eval.py` propagate `evaluation.timeout_seconds`
+  (default 180, validated 1..900). D-09 latency thresholds (8 s 0.5B / 15 s
+  1.5B) and end-to-end latency measurement are unchanged. The polluted 1.5B
+  report was not committed; the timeout-polluted 0.5B report was superseded by
+  a clean rerun (`25b806c`).
+- **1.5B v2 triage training result (2026-12-23):** after Colab T4 allocation
+  recovered with the new CLI auth, training completed on T4: 800/800 steps,
+  4,285.34 s (0.1867 steps/s, 485.17 tok/s), 6,400/15,587 examples
+  (2,079,113 tokens, 41.06% epoch), best validation loss 0.003815 at step 800,
+  no early stop, non-finite steps/parameters 0, peak allocated VRAM 6.764 GB,
+  18,464,768 trainable params (2.0356%). Checkpoints step-100..700 and best
+  adapter synced; result/provenance committed in `c89970f`.
+- **Fair triage comparison and winner selection (2026-12-23):** both triage
+  candidates evaluated on the same first 100 synthetic `p6-creative-v2`
+  validation cases with `max_new_tokens=384`, `timeout_seconds=180`:
+  - 0.5B FP16 LoRA: schema 0.9529, exact supported 0.8471, exact all 0.79,
+    E2E compile 0.9412, creative exact 55/67, clarification precision 0.9231 /
+    recall 1.0, unsupported hallucinations 0/3, deterministic emitter 1.0,
+    latency mean 9.362 s / p95 20.308 s. Gates: exact match false (< 0.85) and
+    latency false (> 8 s), others true; quality thresholds not met. Clean
+    report/provenance committed in `25b806c`.
+  - 1.5B NF4 QLoRA: schema 0.9529, exact supported 0.9176, exact all 0.82,
+    E2E compile 0.9529, creative exact 61/67, clarification precision 1.0 /
+    recall 0.9167, unsupported hallucinations 0/3, deterministic emitter 1.0,
+    latency mean 18.377 s / p95 33.48 s. Gates: all true except latency false
+    (> 15 s); quality thresholds not met. Report/provenance committed in
+    `de1621e`.
+  - **Winner: 1.5B NF4 QLoRA** on quality (better exact, creative exact,
+    clarification precision, and E2E compile; equal schema validity). Both
+    candidates fail only the T4 latency gate (reference-hardware target) and
+    both are synthetic diagnostics only, not A1 acceptance evidence. Per the
+    triage-first rule, the full `p6-creative-v2` recipe was launched only for
+    the 1.5B winner (up to 2,000 steps, 400 validation cases, 680 independent
+    cases, `max_new_tokens=768`, split training/evaluation); 3B remains not
+    started pending the full winner result.
+- **Staged smoke then full bake-off (smokes and v2 triage complete; full 1.5B winner in progress):**
   local smoke on existing `p6-creative-v1` completed with
   Qwen2.5-0.5B-Instruct FP16 LoRA (100 steps, GTX 1650): dtype float16, peak
   VRAM 2.715 GB, 8.8M trainable params, train 667.8 s; validation loss step 25
@@ -1322,11 +1364,12 @@ and human-authored held-out (150–300) budgets are unchanged.
 **Rationale:** The creative layer is implemented and tested, and the D-21
 delivery now provides a balanced 17,355-record synthetic creative corpus, a
 680-prompt independent assistant-authored diagnostic set, shared-recipe configs,
-Colab tooling/runbook and a verified local pipeline smoke. The remaining gap is
-the real cloud Qwen2.5-Instruct smoke/full bake-off (pending WSL2/Linux/macOS
-runner access), which will isolate scale effects and support smallest-passing
-selection with acceptable local serving/latency. Human evidence, local
-inference, containment and D-09 thresholds remain unchanged.
+Colab tooling/runbook and verified local pipeline smoke. Real Colab T4 v1
+smokes and fair 0.5B/1.5B v2 triage diagnostics are complete; 1.5B won triage
+on quality and its full v2 run is in progress to isolate scale effects and
+support smallest-passing selection with acceptable local serving/latency.
+Human evidence, local inference, containment and D-09 thresholds remain
+unchanged.
 
 **Alternatives:**
 - Keep only `p6-creative-v1` (rejected: limited coverage/underfitting risk for
@@ -1347,11 +1390,12 @@ extensions and tests, smoke/full configs under `ml/training/configs/p6-creative-
 Colab tooling under `ml/training/colab/` plus `ml/training/colab_train.py`, and
 `ml/training/COLAB_TRAINING.md`; dry-runs succeeded and local 100-step smoke on
 `p6-creative-v1` completed (pipeline/diagnostic only, underfit, not quality
-evidence). Full Colab CLI smoke and full v2 0.5B/1.5B/3B bake-off remain pending
-this Windows host's WSL/`colab` CLI limitation; validation of the delivered
-artifacts covered manifest counts/hashes, leakage/group disjointness, synthetic
-provenance enforcement, dry-run bundle/hash verification and preservation of
-`p6-creative-v1`/`p6-synthetic-v9`. Tests pass locally including v2 dataset,
+evidence). Real Colab T4 v1 smoke and v2 triage runs completed; 1.5B was
+selected as triage winner and its full v2 run is in progress, while 3B remains
+unrun. Validation of the delivered artifacts covered manifest counts/hashes,
+leakage/group disjointness, synthetic provenance enforcement, dry-run
+bundle/hash verification and preservation of `p6-creative-v1`/`p6-synthetic-v9`.
+Tests pass locally including v2 dataset,
 Colab tooling and creative layer. D-09 thresholds, human data budgets (0/300–600
 reviewed, 0/150–300 held-out, A1 blocked), validation contracts and deterministic
 core remain unchanged.

@@ -9,7 +9,7 @@
 | System type | Software-only AIML + computational weaving system |
 | Primary execution target | Software-simulated shaft-based dobby loom |
 | First release | R1 (bounded vertical workflow) |
-| Status | P0–P5 deterministic core implemented; P6 NL layer/training diagnostic in progress; creative weaving layer implemented and tested (commit `a53bf53`); optional cloud-assisted training approved under D-20, tooling/configs/runbook plus split train/eval, exact checkpoint resume/sync and resumable evaluation delivered and committed (`e2c6d84`, `0ba9069`, `d0896a3`); D-21 v2 dataset/independent diagnostics delivered; real Colab 0.5B/1.5B v1 smokes and 0.5B v2 triage completed (0.5B triage: 800 steps, best val loss 0.00571; schema 0.7412, exact 0.6941, E2E 0.7412, creative exact 42/67; D-09 quality gates not met, synthetic diagnostic only); 1.5B v2 triage, full winner and 3B not run because Colab T4 allocation returned HTTP 503 across >8h of retries through 08:39 local on 2026-12-23 (L4/H100 entitlement rejected; no active sessions); human data (0/300–600, 0/150–300) and A1 remain blocked; domain review pending |
+| Status | P0–P5 deterministic core implemented; P6 NL layer/training diagnostic in progress; creative weaving layer implemented and tested (commit `a53bf53`); optional cloud-assisted training approved under D-20, tooling/configs/runbook plus split train/eval, exact checkpoint resume/sync and resumable evaluation delivered and committed (`e2c6d84`, `0ba9069`, `d0896a3`, `e61ed18`); D-21 v2 dataset/independent diagnostics delivered; real Colab T4 0.5B/1.5B v1 smokes and 0.5B/1.5B v2 triage completed with explicit 180 s eval timeout (0.5B: 800 steps, best val loss 0.00571, clean 100-case schema 0.9529 / exact 0.8471 / E2E 0.9412, creative 55/67, latency p95 20.308 s; 1.5B: 800 steps, best val loss 0.003815, clean 100-case schema 0.9529 / exact 0.9176 / E2E 0.9529, creative 61/67, latency p95 33.48 s; both fail T4 latency gate and are synthetic diagnostics only; D-09/A1 not met); 1.5B selected as triage winner on quality, full 1.5B v2 run in progress, 3B not started; human data (0/300–600, 0/150–300) and A1 remain blocked; domain review pending |
 
 WEAVE is a deep, weaving-specific creative design system. It translates a
 natural-language creative weaving request into a rich DesignSpec, emits a
@@ -232,9 +232,10 @@ From SRS §19.2, plus planning assumptions marked explicitly:
   (`p6-creative-independent-v1`, 680 assistant-authored prompts from 170
   disjoint groups, not acceptance-eligible) plus consistent Qwen2.5-Instruct
   0.5B/1.5B/3B tooling/configs and a local 100-step pipeline smoke (underfit,
-  not quality evidence); full Colab smoke/bake-off is pending WSL2/Linux/macOS
-  runner access. Human-data budgets (300–600, 150–300) and D-09 thresholds are
-  unchanged.
+  not quality evidence); real Colab T4 v1 smokes and 0.5B/1.5B v2 triage are
+  complete, 1.5B is the triage winner, and the full 1.5B v2 run is in progress
+  (3B not started). Human-data budgets (300–600, 150–300) and D-09 thresholds
+  are unchanged.
 - Model weights, adapters, raw datasets and generated artifacts stay out of Git;
   only reproducible configs, manifests, reports and generation code are committed.
 - All inter-module payloads schema-validated and versioned.
@@ -277,9 +278,10 @@ the project owner on 2026-12-15; the normative record is `decisions.md`.
   Datasets (`p6-creative-v2` 17,355 records; `p6-creative-independent-v1` 680
   prompts), smoke/full configs and Colab tooling/runbook are delivered; a local
   100-step smoke on `p6-creative-v1` completed (pipeline-only, underfit, not
-  quality/A1 evidence), while the real Colab smoke/full bake-off is pending a
-  WSL2/Linux/macOS runner. Select the smallest passing D-09 + creative
-  diagnostics with acceptable local serving/latency. Training is local-first
+  quality/A1 evidence); real Colab T4 v1 smokes and 0.5B/1.5B v2 triage are
+  complete, 1.5B won triage on quality and its full v2 run is in progress (3B
+  not started). Select the smallest passing D-09 + creative diagnostics with
+  acceptable local serving/latency. Training is local-first
   with optional cloud-assisted synthetic/curriculum training under D-20.
 - Acceptance thresholds (D-09): numeric and confirmed; compute (local or
   approved optional cloud) constrains the model/training, not the thresholds.
@@ -307,10 +309,12 @@ the project owner on 2026-12-15; the normative record is `decisions.md`.
   (`ml/training/colab_train.py`, `ml/training/colab/`,
   `ml/training/COLAB_TRAINING.md`), configs `ml/training/configs/p6-creative-*`
   and tests are delivered; dry-runs succeeded with synthetic-only guard and
-  verified hashes. A real Colab CLI run is pending: this Windows host has WSL
-  disabled and the `colab` CLI is not installed.
+  verified hashes. Real Colab T4 runs executed via the pinned CLI path on
+  native Windows; 0.5B/1.5B v2 triage completed and the 1.5B winner's full run
+  is in progress.
 - Expanded creative synthetic dataset and model ladder (D-21, **confirmed
-  2026-12-21**; data/tooling/local smoke delivered, cloud bake-off pending):
+  2026-12-21**; data/tooling/local smoke delivered, 0.5B/1.5B v2 triage
+  complete, 1.5B winner full run in progress):
   `p6-creative-v2` generated with 17,355 synthetic records (15,587 train /
   1,768 validation; 2,890 groups, 0 shared; 2,632 unique specs; 12,099 creative
   records/69.71% + 5,256 legacy; ok 14,666 / clarify 1,363 / unsupported 1,326;
@@ -338,18 +342,21 @@ the project owner on 2026-12-15; the normative record is `decisions.md`.
   Colab tooling/runbook/configs delivered; local 100-step smoke on
   `p6-creative-v1` with Qwen2.5-0.5B FP16 LoRA completed (GTX 1650;
   pipeline-only, underfit, not quality evidence); real Colab T4 smokes
-  completed for 0.5B/1.5B v1, and 0.5B v2 triage completed 800 steps in 45m28s
-  (best val loss 0.00571; first-100 validation diagnostic schema 0.7412, exact
-  0.6941, E2E 0.7412, creative exact 42/67, D-09 quality gates not met;
-  records committed in `ml/training/results/` and `ml/evaluation/results/`).
-  Exact cross-session checkpoint resume/sync, split train/eval and resumable
-  evaluation delivered; 1.5B v2 triage, full winner and 3B remain pending because
-  Colab T4 allocation returned HTTP 503 across repeated retry windows >8h
-  through 08:39 local on 2026-12-23 (L4/H100 entitlement rejected; no active
-  sessions). Historical
+  completed for 0.5B/1.5B v1, and 0.5B/1.5B v2 triage completed after the
+  explicit 180 s evaluation gateway timeout fix (`e61ed18`; 0.5B training
+  `945d199`/eval rerun `25b806c`; 1.5B training `c89970f`/eval `de1621e`):
+  0.5B 800 steps, 45m28s, best val loss 0.00571, clean 100-case schema 0.9529 /
+  exact 0.8471 / E2E 0.9412, creative exact 55/67, latency p95 20.308 s;
+  1.5B 800 steps, 4285.34 s, best val loss 0.003815, clean 100-case schema
+  0.9529 / exact 0.9176 / E2E 0.9529, creative exact 61/67, latency p95
+  33.48 s. Both fail the T4 latency gate (and 0.5B exact match), both are
+  synthetic diagnostics only; 1.5B selected as triage winner on quality and its
+  full v2 run is in progress; 3B not started. Exact cross-session checkpoint
+  resume/sync, split train/eval and resumable evaluation delivered. Historical
   `p6-synthetic-v9` (3,647) and `p6-creative-v1` (3,959) preserved;
   human-reviewed 300–600 and human-authored held-out 150–300 unchanged (0
-  today, A1 blocked); local suite 879 tests passed, mypy/Ruff/docs clean.
+  today, A1 blocked); local suite 879 tests passed (38 targeted timeout tests
+  passed after `e61ed18`), mypy/Ruff/docs clean.
 
 Textile formulas and golden matrices still require domain-review evidence. That
 is an evidence obligation, not an unresolved decision.
@@ -412,7 +419,7 @@ requirements in `requirements.md`:
 | Validation | High feasibility | Float/run checks, tiling, symmetry and capability checks are deterministic and testable. Boundary semantics are frozen in D-02/D-03. |
 | Draft generation | High feasibility | Signature grouping yields an exact, deterministic draft for the confirmed D-05 model; conventional drafting aesthetics are not required in R1. |
 | Simulator | High feasibility | Small explicit state machine; event sourcing and replay are well understood. Main risks are step granularity and multi-worker sessions. |
-| SLM | Medium feasibility with a bounded local-first/optional cloud synthetic training plan | The measured GTX 1650 (4 GB) and 8 GB RAM support 0.5B–1.5B LoRA/QLoRA locally, not 7B/full fine-tuning. Optional cloud-assisted LoRA/QLoRA training and synthetic-only eval sweeps are approved under D-20 for synthetic/curriculum data only (never human data/private/secrets); local-only remains default/fallback and local inference remains first-class. D-21 delivered `p6-creative-v2` (17,355 records), `p6-creative-independent-v1` (680 assistant-authored diagnostic prompts), Colab tooling/runbook/configs, dry-runs and a local 100-step pipeline smoke (underfit, not quality evidence); the real Colab smoke/full Qwen2.5-Instruct 0.5B/1.5B/3B bake-off is pending a WSL2/Linux/macOS runner. Human data/A1 is still blocked (0/300–600, 0/150–300) and domain review remains pending. The deterministic DSL emitter removes syntax risk. See `environment-and-training-profile.md`. |
+| SLM | Medium feasibility with a bounded local-first/optional cloud synthetic training plan | The measured GTX 1650 (4 GB) and 8 GB RAM support 0.5B–1.5B LoRA/QLoRA locally, not 7B/full fine-tuning. Optional cloud-assisted LoRA/QLoRA training and synthetic-only eval sweeps are approved under D-20 for synthetic/curriculum data only (never human data/private/secrets); local-only remains default/fallback and local inference remains first-class. D-21 delivered `p6-creative-v2` (17,355 records), `p6-creative-independent-v1` (680 assistant-authored diagnostic prompts), Colab tooling/runbook/configs, dry-runs and a local 100-step pipeline smoke (underfit, not quality evidence); real Colab T4 v1 smokes and 0.5B/1.5B v2 triage are complete, 1.5B won triage on quality and its full v2 run is in progress (3B not started). Human data/A1 is still blocked (0/300–600, 0/150–300) and domain review remains pending. The deterministic DSL emitter removes syntax risk. See `environment-and-training-profile.md`. |
 | 3D visualization | Medium feasibility | A simplified mechanism + textured fabric is achievable; per-yarn tube geometry at 256×256 is not a sensible default. |
 | Integration/persistence | Medium feasibility | Broad API/persistence/export surface; modular monolith and single-worker simulation keep it tractable. |
 | Overall schedule | Aggressive | The SRS itself recommends a vertical slice before SLM/3D. Plans follow that order and treat the 16-week table as indicative. |
