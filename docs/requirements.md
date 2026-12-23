@@ -17,13 +17,14 @@ only) and D-21 (expanded creative synthetic dataset `p6-creative-v2` and
 consistent Qwen2.5-Instruct 0.5B/1.5B/3B strategy) were **confirmed on
 2026-12-21**; D-20 amends D-17/Q-19 with guardrails while keeping local-only
 training as default/fallback, local inference first-class, and human-data/A1
-requirements and D-09 thresholds unchanged. D-21 delivery is complete for the
-datasets (17,355-record `p6-creative-v2`, 680-prompt
-`p6-creative-independent-v1`), Colab tooling/runbook/configs, dry-run bundle/hash
-verification and a local 100-step pipeline smoke; the real Colab CLI
-smoke/full Qwen2.5-Instruct bake-off remains pending (Windows host: WSL disabled,
-`colab` CLI absent). P6 remains in progress and A1 is blocked on human data
-(0/300–600 reviewed, 0/150–300 held-out).
+requirements and D-09 thresholds unchanged. D-21 delivery covers the datasets
+(17,355-record `p6-creative-v2`, 680-prompt `p6-creative-independent-v1`),
+Colab tooling/runbook/configs, dry-run bundle/hash verification, local 100-step
+pipeline smoke, real Colab T4 v1 smokes and clean 0.5B/1.5B v2 triage
+diagnostics (1.5B selected winner on quality; both fail the T4 latency gate).
+The full 1.5B `p6-creative-v2` winner run is in progress; 3B is not started.
+P6 remains in progress and A1 is blocked on human data (0/300–600 reviewed,
+0/150–300 held-out); synthetic diagnostics are not acceptance-eligible.
 
 ## 1. Product scope (MVP = R1)
 
@@ -111,8 +112,8 @@ methods are defined in `testing.md`.
 | DR-NLP-001 | Provide a deterministic DSL emitter from a validated DesignSpec as the guaranteed production path; evaluate model-authored DSL separately. | R1 (D-07) | P6 | Golden DSL tests |
 | DR-NLP-002 | Record model ID, adapter/version, prompt template, decoding config and output hash per model run. | R1 (implied by §13.3) | P6 | Persistence tests |
 | DR-NLP-003 | Bound repair attempts and never loop indefinitely on invalid model output. | R1 (implied by §6.8) | P6 | Timeout/repair tests |
-| DR-NLP-004 | Training/adaptation must use the documented local-first envelope or approved optional cloud-assisted path under D-20; record config, dataset hash, adapter and model card. Optional cloud-assisted LoRA/QLoRA training and synthetic-only evaluation sweeps via Google Colab CLI/cloud GPU (Linux/macOS; Windows via WSL2 or Linux runner; T4/L4/A100/H100) are allowed for synthetic/curriculum data only; never upload human-authored held-out prompts, human-reviewed seeds, private/user data or secrets. LoRA/QLoRA only: full fine-tuning and training from scratch are prohibited; 7B+ requires a separate explicit owner decision (D-17/D-20/D-21). Local inference remains first-class with no hosted inference dependency at request time; deterministic core stays offline. | R1 (D-17/D-20/D-21) | P6 | Model card/environment/provenance review |
-| DR-NLP-005 | Keep the D-21 candidate ladder within one family: `Qwen2.5-Instruct` 0.5B/1.5B/3B with the same tokenizer, prompt template, target/schema, data splits/training stream, evaluation harness, seed and LoRA/QLoRA recipe. Smoke configs (`p6-creative-qwen05b-lora-smoke-v1.json`, `p6-creative-qwen15b-qlora-smoke-v1.json`: 100 steps, 20 validation + 20 creative independent eval) use `p6-creative-v1`; full configs (`p6-creative-qwen05b-lora-v2.json`, `p6-creative-qwen15b-qlora-v2.json`, `p6-creative-qwen3b-qlora-v2.json`: max_steps 2000/one epoch, grad_accum 8, eval/save every 200, validation_limit 400, independent_eval_limit 400, evaluation `p6-creative-independent-v1`, full 680 for final winner; `precision=auto` FP16 on Turing/T4, BF16 only compute capability >=8) use `p6-creative-v2`. Local 100-step pipeline smoke completed (underfit; not quality/A1 evidence); real Colab smoke/full bake-off pending WSL2/Linux/macOS runner. Select the smallest candidate passing D-09 thresholds plus creative diagnostics with acceptable local serving/latency. | R1 (D-21; data/tooling/local smoke delivered, cloud bake-off pending) | P6 | Config/hash comparison, evaluation report, local latency benchmark |
+| DR-NLP-004 | Training/adaptation must use the documented local-first envelope or approved optional cloud-assisted path under D-20; record config, dataset hash, adapter and model card. Optional cloud-assisted LoRA/QLoRA training and synthetic-only evaluation sweeps via Google Colab CLI/cloud GPU (Linux/macOS, native Windows via isolated CLI, or WSL2/Linux runner; T4/L4/A100/H100, current account T4 only) are allowed for synthetic/curriculum data only; never upload human-authored held-out prompts, human-reviewed seeds, private/user data or secrets. LoRA/QLoRA only: full fine-tuning and training from scratch are prohibited; 7B+ requires a separate explicit owner decision (D-17/D-20/D-21). Local inference remains first-class with no hosted inference dependency at request time; deterministic core stays offline. | R1 (D-17/D-20/D-21) | P6 | Model card/environment/provenance review |
+| DR-NLP-005 | Keep the D-21 candidate ladder within one family: `Qwen2.5-Instruct` 0.5B/1.5B/3B with the same tokenizer, prompt template, target/schema, data splits/training stream, evaluation harness, seed and LoRA/QLoRA recipe. Smoke configs (`p6-creative-qwen05b-lora-smoke-v1.json`, `p6-creative-qwen15b-qlora-smoke-v1.json`: 100 steps, 20 validation + 20 creative independent eval) use `p6-creative-v1`; full configs (`p6-creative-qwen05b-lora-v2.json`, `p6-creative-qwen15b-qlora-v2.json`, `p6-creative-qwen3b-qlora-v2.json`: max_steps 2000/one epoch, grad_accum 8, evaluation every 100 steps, save every 200, validation_limit 400, independent_eval_limit 680 for the winner; `precision=auto` FP16 on Turing/T4, BF16 only compute capability >=8) use `p6-creative-v2`. Local 100-step pipeline smoke, real Colab T4 v1 smokes and 0.5B/1.5B v2 triage diagnostics completed (synthetic diagnostics only; 1.5B selected winner, both fail T4 latency); full 1.5B winner run in progress, 3B not started. Select the smallest candidate passing D-09 thresholds plus creative diagnostics with acceptable local serving/latency. | R1 (D-21; data/tooling/local smoke and real Colab v1 smoke/v2 triage complete; full winner run in progress) | P6 | Config/hash comparison, evaluation report, local latency benchmark |
 
 D-20 (optional cloud-assisted training) was **confirmed by the project owner on
 2026-12-21** and amends D-17/Q-19: optional cloud-assisted LoRA/QLoRA training
@@ -130,8 +131,10 @@ expanded creative synthetic corpus (`p6-creative-v2`, 17,355 records including
 (`p6-creative-independent-v1`, 680 assistant-authored prompts / 170 disjoint
 groups; not acceptance-eligible), Colab tooling/runbook/configs (dry-run
 verified), and a local 100-step pipeline smoke on `p6-creative-v1` (underfit,
-not quality evidence). Full Colab smoke/full v2 bake-off remains pending; human
-budgets do not change.
+not quality evidence). Real Colab T4 v1 smokes and clean 0.5B/1.5B v2 triage
+diagnostics completed (both fail the T4 latency gate; synthetic diagnostic
+only); 1.5B was selected as triage winner and its full v2 run is in progress.
+Human budgets do not change.
 
 ### 3.2 DSL, parser and semantic analysis (FR-DSL)
 
@@ -383,7 +386,7 @@ with clear diagnostics; never silently truncate.
 
 | Gate | Condition | Measurable evidence | Status |
 |---|---|---|---|
-| A1 — Language | Held-out supported requests → schema-valid DesignSpec and parseable DSL at a measured, documented rate on the reference environment. | Evaluation report with slot P/R/F1, exact match, schema/DSL validity, hallucination rate, latency. Confirmed thresholds in **D-09**; hardware/model in `environment-and-training-profile.md`. | In progress — blocked on human data; deterministic NL layer and diagnostic gates implemented, but human-authored held-out (0/150–300) and human-reviewed seeds (0/300–600) are absent; synthetic/curriculum/assistant-authored independent diagnostic data are not acceptance-eligible. Optional cloud-assisted training under D-20 is synthetic/curriculum-only and does not change A1 evidence; D-21 datasets/independent diagnostics/Colab tooling/configs delivered and local 100-step smoke completed (pipeline-only, underfit, not quality/A1 evidence), real cloud smoke/full bake-off pending. |
+| A1 — Language | Held-out supported requests → schema-valid DesignSpec and parseable DSL at a measured, documented rate on the reference environment. | Evaluation report with slot P/R/F1, exact match, schema/DSL validity, hallucination rate, latency. Confirmed thresholds in **D-09**; hardware/model in `environment-and-training-profile.md`. | In progress — blocked on human data; deterministic NL layer and diagnostic gates implemented, but human-authored held-out (0/150–300) and human-reviewed seeds (0/300–600) are absent; synthetic/curriculum/assistant-authored independent diagnostic data are not acceptance-eligible. Optional cloud-assisted training under D-20 is synthetic/curriculum-only and does not change A1 evidence; D-21 datasets/independent diagnostics/Colab tooling/configs delivered; local 100-step smoke, real Colab T4 v1 smokes and 0.5B/1.5B v2 triage diagnostics completed (1.5B selected triage winner; both fail T4 latency gate; synthetic diagnostics only); full 1.5B winner run in progress; 3B not started. |
 | A2 — Compiler | All golden DSL programs compile to expected canonical IR; invalid programs produce structured diagnostics. | Golden IR diffs; negative diagnostic suite. | Evidence complete (local); domain review pending |
 | A3 — Pattern engine | Every R1 structure has reference tests and reproducible output. | Golden matrices + hash stability. | Evidence complete (local); domain review pending |
 | A4 — Validation | Known positive/negative constraint cases correctly classified, including cyclic float boundaries. | Validation corpus report. | Evidence complete (local); domain review pending |
@@ -405,15 +408,17 @@ seeds, private/user data or secrets; human-authored held-out evaluation stays
 local/controlled. Local-only remains default/fallback, local inference remains
 first-class with no hosted inference dependency at request time, deterministic
 stages stay offline/no ML imports, and 7B+ requires a separate explicit owner
-decision. D-21 (confirmed 2026-12-21; data/tooling/local smoke delivered, cloud
-bake-off pending) delivered `p6-creative-v2` (17,355 synthetic records; 15,587
-train / 1,768 validation; 2,890 groups, 0 shared; 2,632 unique specs; 12,099
-creative records) and `p6-creative-independent-v1` (680 assistant-authored
+decision. D-21 (confirmed 2026-12-21; data/tooling/local smoke and real Colab
+v1 smoke/v2 triage complete; 1.5B selected triage winner; full winner run in
+progress; 3B not started) delivered `p6-creative-v2` (17,355 synthetic records;
+15,587 train / 1,768 validation; 2,890 groups, 0 shared; 2,632 unique specs;
+12,099 creative records) and `p6-creative-independent-v1` (680 assistant-authored
 prompts / 170 disjoint groups; zero overlap with v2 train+val; not
-acceptance-eligible), plus Colab tooling/runbook/configs, dry-run verification
-and a local 100-step pipeline smoke (underfit; not quality/A1 evidence). The
-real Colab CLI smoke/full Qwen2.5-Instruct 0.5B/1.5B/3B bake-off remains pending
-WSL2/Linux/macOS runner access; human-data budgets and A1 eligibility remain
+acceptance-eligible), plus Colab tooling/runbook/configs, dry-run verification,
+local 100-step pipeline smoke (underfit; not quality/A1 evidence) and real
+Colab T4 0.5B/1.5B v2 triage diagnostics (clean 0.5B exact 0.8471; clean 1.5B
+exact 0.9176, E2E 0.9529, creative 61/67; both fail T4 latency p95 gates;
+synthetic diagnostics only). Human-data budgets and A1 eligibility remain
 unchanged.
 
 ## 6. Requirement → architecture → phase → test traceability
@@ -427,8 +432,9 @@ LoRA/QLoRA training and synthetic-only evaluation sweeps for synthetic/curriculu
 data only, with guardrails; never human data/secrets) and D-21 (delivered
 creative synthetic dataset `p6-creative-v2` 17,355 records and independent
 creative diagnostics `p6-creative-independent-v1` 680 assistant-authored prompts,
-Qwen2.5-Instruct 0.5B/1.5B/3B consistent ladder, Colab tooling/runbook/configs
-and local 100-step pipeline smoke; real cloud smoke/full bake-off pending).
+Qwen2.5-Instruct 0.5B/1.5B/3B consistent ladder, Colab tooling/runbook/configs,
+local 100-step pipeline smoke and real Colab T4 v1 smoke/v2 triage diagnostics;
+1.5B selected triage winner, full winner run in progress, 3B not started).
 
 | Requirement group | Architecture components | Phase | Primary verification |
 |---|---|---|---|
@@ -441,7 +447,7 @@ and local 100-step pipeline smoke; real cloud smoke/full bake-off pending).
 | FR-DRF | `packages/drafts` | P4 | Reconstruction, capability tests |
 | FR-SIM | `packages/simulator` | P5 | State-machine, replay, completion |
 | FR-VIZ | `apps/web` + `packages/visualization` | P7 | UI, visual regression, sync, accessibility |
-| DR-CRT | `packages/design` (`weave-design`) + additive `language`/`dsl`/`compiler` creative support | Creative layer (implemented, D-18/D-19; D-21 data/tooling/local smoke delivered, cloud bake-off pending) | Unit/integration/negative tests and non-creative golden-hash regression pass (commit `a53bf53`); v2 dataset, Colab tooling and creative layer tests pass locally; real cloud bake-off pending |
+| DR-CRT | `packages/design` (`weave-design`) + additive `language`/`dsl`/`compiler` creative support | Creative layer (implemented, D-18/D-19; D-21 data/tooling/local smoke and real Colab v1 smoke/v2 triage complete; 1.5B full winner run in progress; 3B not started) | Unit/integration/negative tests and non-creative golden-hash regression pass (commit `a53bf53`); v2 dataset, Colab tooling and creative layer tests pass locally; real Colab 0.5B/1.5B v2 triage diagnostics complete (1.5B selected winner on quality; both fail T4 latency; synthetic diagnostics only) |
 | FR-DAT | API persistence + PostgreSQL + artifact store | P8 | Integration, versioning, integrity |
 | FR-EXP/DR-API | `apps/api` + export service | P8 | API contract, export schema |
 | NFR-PERF | All modules | P9 | Benchmarks vs reference environment |
@@ -465,19 +471,21 @@ and local 100-step pipeline smoke; real cloud smoke/full bake-off pending).
   170 disjoint groups), Colab tooling/runbook/configs and a local 100-step
   pipeline smoke are delivered; dry-runs succeeded and tests pass locally
   including v2 dataset, Colab tooling and creative layer. The local smoke is
-  underfit pipeline-only evidence, not model-quality/A1 evidence; the real
-  Colab smoke/full Qwen2.5-Instruct 0.5B/1.5B/3B bake-off remains pending
-  WSL2/Linux/macOS runner access (Windows host: WSL disabled, `colab` CLI
-  absent). Local inference remains first-class and deterministic stages stay
-  offline.
+  underfit pipeline-only evidence, not model-quality/A1 evidence. Real Colab T4
+  v1 smokes and 0.5B/1.5B v2 triage diagnostics completed with an explicit 180 s
+  timeout; 1.5B won triage on quality and its full v2 run is in progress (3B not
+  started). Both triage candidates fail the T4 latency p95 gate and are
+  synthetic diagnostics only. Local inference remains first-class and
+  deterministic stages stay offline.
 - Creative layer (D-18/D-19) is implemented and tested (commit `a53bf53`; existing
   creative layer tests pass): non-creative DesignSpec/DSL/IR bytes and hashes,
   and P6 v9/v10 fixtures/evidence, are preserved; creative lowering surfaces
   limitations rather than silently simplifying. D-21 delivered expanded creative
   v2 synthetic coverage/balance, independent assistant-authored diagnostics,
-  anti-hallucination/anti-overfit/underfit controls, smoke/full configs and
-  local pipeline smoke; full cloud bake-off selection remains pending. Human
-  data (0/300–600, 0/150–300) and A1 remain blocked; no threshold is weakened.
+  anti-hallucination/anti-overfit/underfit controls, smoke/full configs, local
+  pipeline smoke and real Colab v1 smoke/v2 triage; 1.5B selected triage winner
+  and its full v2 run is in progress. Human data (0/300–600, 0/150–300) and A1
+  remain blocked; no threshold is weakened.
 - FR-PAT-002/003 and DR-PAT-001/002 use the frozen D-11 registry. Rib and broken
   twill are deferred; textile formulas still require domain-review evidence.
 - FR-DRF-002/DR-DRF-003 are resolved by D-05: executable drafts, one treadle per

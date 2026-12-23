@@ -1,9 +1,13 @@
 # WEAVE ML workspace (P6)
 
-Local-only ML pipeline for the P6 natural-language instruction layer. The
-deterministic core (`packages/*`) never imports ML libraries; training and local
-inference run only on this workstation under the D-17 envelope (no cloud/remote
-GPU, no full fine-tune, no training from scratch, no 7B model).
+ML pipeline for the P6 natural-language instruction layer. The deterministic
+core (`packages/*`) never imports ML libraries. Local training and local
+inference are the default/fallback (D-17); optional cloud-assisted LoRA/QLoRA
+training and synthetic-only evaluation sweeps are approved under D-20 for
+synthetic/curriculum data only, with local inference first-class, no full
+fine-tune, no training from scratch and no 7B model without a separate owner
+decision. Real Colab T4 v1 smokes and clean 0.5B/1.5B v2 triage completed; 1.5B
+selected triage winner and its full winner run is in progress; 3B not started.
 
 | Path | Purpose |
 |---|---|
@@ -49,8 +53,10 @@ ml/.venv/Scripts/python.exe ml/evaluation/evaluate.py \
   --output ml/evaluation/results/model-independent-eval-v1.json
 ```
 
-See `ml/data_generation/HUMAN_DATA.md` for the required human-authored held-out
-and human-reviewed seed workflow. Synthetic and assistant-authored diagnostic
+See [`data_generation/HUMAN_DATA.md`](data_generation/HUMAN_DATA.md) for the
+required human-authored held-out and human-reviewed seed workflow, and
+[`training/COLAB_TRAINING.md`](training/COLAB_TRAINING.md) for the synthetic-only
+Colab training/evaluation runbook. Synthetic and assistant-authored diagnostic
 sets are never relabeled as human evidence.
 
 ## Creative DesignSpec extension (schema 1.0 additive)

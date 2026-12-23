@@ -4,10 +4,18 @@ This directory holds the **bounded local-only** feasibility spike for the P6 nat
 language layer. It is not the P6 dataset, the P6 training pipeline, or a claim that
 the model layer is production-ready.
 
+> **Historical policy note (D-20, 2026-12-21):** This P0 spike ran entirely
+> locally under D-17/Q-19. D-20 later approved optional synthetic-only
+> cloud-assisted LoRA/QLoRA training and evaluation sweeps via Google Colab;
+> the spike results here remain local-only feasibility evidence, and local
+> training/inference remain the default/fallback. See
+> `docs/decisions.md` and `ml/training/COLAB_TRAINING.md`.
+
 Rules:
 
 - Training and inference run **on this workstation only** (D-17/Q-19). No cloud GPU,
-  no remote upload of weights, data or adapters.
+  no remote upload of weights, data or adapters (historical spike rule; see
+  D-20 note above).
 - The spike uses a hand-authored DesignSpec schema and 31 prompt/spec cases across
   plain, twill, basket, satin/sateen, diamond, herringbone, ambiguous and
   unsupported requests.

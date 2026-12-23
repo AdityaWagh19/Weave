@@ -34,8 +34,12 @@ Reordering notes:
   cannot be reliably done as an afterthought.
 - P6 is bounded by the measured compute envelope in
   `../docs/environment-and-training-profile.md` and D-17. Train 0.5B locally first;
-  use a 1.5B QLoRA smoke test as a local stretch target. Cloud/remote training is
-  not approved. Do not remove R1 features.
+  use a 1.5B QLoRA smoke test as a local stretch target. D-20 (2026-12-21) later
+  approved optional cloud-assisted LoRA/QLoRA training and synthetic-only
+  evaluation sweeps via Google Colab for synthetic/curriculum data only; local
+  training/inference remain default/fallback, human data is never uploaded, D-09
+  thresholds are unchanged, and 7B+ still requires a separate owner decision.
+  Do not remove R1 features.
 
 ### 1.1 Phase numbering
 
@@ -175,9 +179,10 @@ structure set.
 Risk: the SLM and 3D can consume more than their windows. Protect the
 deterministic slice; reduce structure breadth or defer `Should` features before
 weakening validation. P6 starts with a 0.5B local LoRA run; a 1.5B QLoRA smoke test
-decides whether the larger local candidate is viable. Training is local-only
-(D-17/Q-19). The deterministic DSL emitter is the reliability path, not a reason to
-skip model evaluation (D-07).
+decides whether the larger local candidate is viable. Training is local-first
+(D-17/Q-19 as amended by D-20, which allows optional synthetic-only cloud-assisted
+LoRA/QLoRA runs with guardrails). The deterministic DSL emitter is the reliability
+path, not a reason to skip model evaluation (D-07).
 
 ## 8. Vertical slice definition (M5.5)
 

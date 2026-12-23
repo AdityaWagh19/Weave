@@ -1,5 +1,13 @@
 # Phase 0 — Domain Contract and Engineering Foundation
 
+> **Historical policy note (D-20, 2026-12-21):** This plan was written under the
+> D-17/Q-19 local-only envelope. D-20 later approved optional cloud-assisted
+> LoRA/QLoRA training and synthetic-only evaluation sweeps via Google Colab
+> for synthetic/curriculum data only; local training/inference remain
+> default/fallback, R1 guardrails and D-09 thresholds are unchanged, and
+> human data is never uploaded. Statements below about "no cloud" describe the
+> original P0 plan; see `docs/decisions.md`.
+
 ## 1. Objective
 
 Turn the confirmed decision baseline into executable contracts, reference data and

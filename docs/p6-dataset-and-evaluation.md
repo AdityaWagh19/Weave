@@ -7,19 +7,20 @@ because human-authored held-out prompts (0/150–300) and human-reviewed seeds
 (0/300–600) are absent.** D-20 (2026-12-21) approves optional cloud-assisted
 synthetic/curriculum training under guardrails (never human data/secrets; local
 inference first-class); its Colab tooling/runbook/configs are delivered and
-dry-run verified, while the real Colab CLI run is pending (Windows host: WSL
-disabled, `colab` CLI absent). D-21 delivered `p6-creative-v2` (17,355 synthetic
+dry-run verified, and real Colab T4 v1 smoke/v2 triage runs have executed (T4
+only on the current account). D-21 delivered `p6-creative-v2` (17,355 synthetic
 records), `p6-creative-independent-v1` (680 assistant-authored diagnostic
-prompts), Colab tooling/configs and a local 100-step pipeline smoke; the full
-Qwen2.5-Instruct 0.5B/1.5B/3B cloud bake-off remains pending. Thresholds are
-**not** lowered and synthetic/diagnostic evidence is never relabelled as
-human-authored. See
+prompts), Colab tooling/configs, a local 100-step pipeline smoke and clean
+0.5B/1.5B v2 triage diagnostics; 1.5B was selected as triage winner on quality
+and its full `p6-creative-v2` run is in progress (3B not started). Both triage
+candidates fail the T4 latency p95 gate; synthetic/diagnostic evidence is never
+relabelled as human-authored and thresholds are **not** lowered. See
 [`p6-language-gateway.md`](p6-language-gateway.md) for the DesignSpec/emitter/
 gateway contract, [`p6-operations-privacy.md`](p6-operations-privacy.md) for
 containment/privacy and [`p6-model-card.md`](p6-model-card.md) for the adapter
 card.
 
-Last updated: 2026-12-21.
+Last updated: 2026-12-23.
 
 ## 1. Dataset pipeline (T6.3)
 
@@ -276,11 +277,11 @@ records the real A1 decision. Human-authored held-out prompts, human-reviewed
 seeds, private/user data and secrets are never uploaded. Optional cloud-assisted
 LoRA/QLoRA training and synthetic-only evaluation sweeps are approved under D-20
 (2026-12-21) for synthetic/curriculum data only; local-only remains
-default/fallback, D-21 datasets/tooling/runbook/configs and the local 100-step
-pipeline smoke are delivered (see §4.4), the real Colab smoke/full bake-off is
-pending WSL2/Linux/macOS runner access, no full fine-tune/from-scratch training
-is allowed and 7B+ requires a separate explicit owner decision, and no threshold
-is weakened.
+default/fallback, D-21 datasets/tooling/runbook/configs, the local 100-step
+pipeline smoke and real Colab T4 v1 smoke/v2 triage are complete (see §4.4 and
+§4.5), the full 1.5B winner run is in progress (3B not started), no full
+fine-tune/from-scratch training is allowed and 7B+ requires a separate explicit
+owner decision, and no threshold is weakened.
 
 ### 4.4 D-21 delivered: creative dataset v2, independent diagnostics, Colab tooling and local smoke
 
@@ -301,7 +302,7 @@ is weakened.
   `ml/training/colab/remote_bootstrap_template.py`,
   `ml/training/colab/requirements-colab.txt`, runbook
   `ml/training/COLAB_TRAINING.md`, and `tests/training/test_colab_training.py`
-  (29 passed). Hard synthetic-only guard, forbidden human/held-out/private name
+  (36 passed). Hard synthetic-only guard, forbidden human/held-out/private name
   rejection, manifest file/count/hash verification, deterministic bundle
   SHA-256, `--validate-config`/`--dry-run`, and real Colab lifecycle with
   `colab stop` in `finally` (debug `--keep-session` only). Configs:
@@ -313,15 +314,16 @@ is weakened.
   `p6-creative-qwen3b-qlora-v2.json` (shared Qwen2.5-Instruct recipe, seed
   `20261221`, prompt template `p6-designspec-extract-1.5`, LoRA
   r=16/alpha=32/dropout=0.05 on seven projections, max_steps 2000/one epoch,
-  grad_accum 8, eval/save every 200, validation_limit 400,
-  independent_eval_limit 400, evaluation on `p6-creative-independent-v1`; use
-  the full 680 for the final winner; `precision=auto` uses FP16 on Turing GPUs
+  grad_accum 8, evaluation every 100 steps, save every 200, validation_limit
+  400, independent_eval_limit 680 for the winner, evaluation on
+  `p6-creative-independent-v1`; `precision=auto` uses FP16 on Turing GPUs
   (GTX 1650 and Colab T4) and BF16 only on compute capability >=8). Dry-runs
   succeeded for the v1 smoke configs and v2 0.5B config (safety counts 15,587
   train / 1,768 validation / 680 independent; synthetic-only true; hashes
-  verified). Dry-run artifacts are under ignored `ml/out/colab/`. No real
-  Colab CLI command has been executed: this Windows host has WSL disabled and
-  `colab` CLI absent; real smoke/full runs require a WSL2/Linux/macOS runner.
+  verified). Real Colab T4 v1 smokes and clean v2 triage diagnostics executed
+  via the isolated native-Windows Colab CLI
+  (`D:\WSL\tmp\colab-win-venv\Scripts\colab.exe`); exact checkpoint resume/sync,
+  split train/eval and resumable evaluation were delivered for session loss.
 - **Local 100-step pipeline smoke completed (not quality evidence):**
   Qwen2.5-0.5B-Instruct FP16 LoRA on existing `p6-creative-v1`, GTX 1650
   (adapter under ignored `ml/out/p6-creative-qwen05b-lora-smoke-local/`; eval
@@ -333,10 +335,33 @@ is weakened.
   0.3929, E2E 0.6071, deterministic emitter 1.0, unsupported hallucinations
   0/2, creative exact 0/7, creative field presence 0%, latency mean 4.29 s /
   p95 8.66 s. This is clearly underfit/under-covered pipeline smoke, **not**
-  model-quality, D-09 or A1 evidence. Full cloud Qwen2.5-Instruct 0.5B/1.5B/3B
-  bake-off remains pending WSL2/Linux/macOS runner access; human data remains
-  0/300–600 reviewed and 0/150–300 held-out, A1 blocked, D-09 thresholds
-  unchanged.
+  model-quality, D-09 or A1 evidence. Real Colab T4 v1 smokes and clean
+  0.5B/1.5B v2 triage are complete (§4.5); the full 1.5B winner run is in
+  progress, 3B not started. Human data remains 0/300–600 reviewed and
+  0/150–300 held-out, A1 blocked, D-09 thresholds unchanged.
+
+### 4.5 D-21 v2 Colab triage and full winner run (synthetic diagnostics only)
+
+Both candidates were trained on Colab T4 for 800 steps on `p6-creative-v2`
+(shared recipe, effective batch 8) and evaluated on the same 100 validation
+cases with `max_new_tokens=384`, no independent eval, and the explicit 180 s
+gateway timeout (documented in evaluation controls and resumable state). The
+earlier timeout-polluted 1.5B report was rejected and is not used as evidence.
+These are diagnostic comparisons and **not** D-09/A1 acceptance evidence:
+
+| Candidate | Best val loss | Schema | Exact supported | E2E compile | Creative exact | Clarification P/R | Latency mean / p95 | Failed gates |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| 0.5B FP16 LoRA | 0.00571 | 0.9529 | 0.8471 | 0.9412 | 55/67 | 0.9231 / 1.0 | 9.362 s / 20.308 s | exact_match, latency_p95 |
+| 1.5B NF4 QLoRA | 0.003815 | 0.9529 | 0.9176 | 0.9529 | 61/67 | 1.0 / 0.9167 | 18.377 s / 33.48 s | latency_p95 |
+
+Both had 0/3 unsupported hallucinations and deterministic emitter 1.0. Both fail
+the T4 latency p95 gate (8 s for 0.5B, 15 s for 1.5B). Clean reports and
+provenance are committed under `ml/evaluation/results/` and
+`ml/training/results/` for both triage runs. **1.5B was selected as triage
+winner on quality**; its full winner recipe runs up to 2,000 steps/one epoch,
+400 validation cases, the full 680 independent cases and `max_new_tokens=768`
+with exact checkpoint resume/sync, split train/eval and fresh-session resumable
+evaluation. 3B is trained only if both 0.5B and 1.5B fail the quality gates.
 
 ## 5. Reproduce
 
@@ -402,6 +427,8 @@ Note: `p6-qwen05b-lora-v10` is a local continuation adapter that resumes from
 the local (gitignored) `ml/out/p6-qwen05b-lora-v9` adapter; the v9 run's
 config/report are retained for lineage. Raw datasets and adapters remain
 gitignored under `datasets/raw/` and `ml/out/`. The D-21 local 100-step creative
-smoke is diagnostic/pipeline-only evidence (underfit, not D-09/A1 evidence);
-real Colab CLI smoke/full v2 bake-off commands are documented in
-`ml/training/COLAB_TRAINING.md` and require a WSL2/Linux/macOS runner.
+smoke is diagnostic/pipeline-only evidence (underfit, not D-09/A1 evidence).
+Real Colab T4 triage/full v2 workflow commands, including exact checkpoint
+resume, split train/eval and resumable evaluation, are documented in
+`ml/training/COLAB_TRAINING.md`; the full 1.5B winner run and its fresh-session
+evaluation are tracked in `ml/training/results/` and `ml/evaluation/results/`.

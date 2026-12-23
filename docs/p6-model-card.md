@@ -1,17 +1,20 @@
-# P6 — Local model card (Qwen2.5-0.5B-Instruct + LoRA)
+# P6 — Model card (local v10 Qwen2.5-0.5B-Instruct + LoRA; D-21 v2 winner pending full eval)
 
-Status: **Trained locally (v10); passes all D-09 gates on the assistant-authored
-independent diagnostic v1 set; no human-authored held-out evaluation has been
-performed, so A1 remains pending.** D-21 delivered creative datasets
-(`p6-creative-v2` 17,355 records; `p6-creative-independent-v1` 680 prompts),
-Colab tooling/runbook/configs and a separate local 100-step creative pipeline
-smoke on `p6-creative-v1` (underfit; not model-quality/A1 evidence); the full
-Qwen2.5-Instruct cloud bake-off is pending. Adapter weights stay local under
+Status: **Historical local v10 adapter:** trained locally (v10); passes all
+D-09 gates on the assistant-authored independent diagnostic v1 set; no
+human-authored held-out evaluation has been performed, so A1 remains pending.
+D-21 delivered creative datasets (`p6-creative-v2` 17,355 records;
+`p6-creative-independent-v1` 680 prompts), Colab tooling/runbook/configs, a
+separate local 100-step creative pipeline smoke on `p6-creative-v1` (underfit;
+not model-quality/A1 evidence), real Colab T4 v1 smokes and clean 0.5B/1.5B v2
+triage diagnostics. 1.5B was selected as triage winner on quality and its full
+`p6-creative-v2` run is in progress (3B not started); this card will be updated
+with the full winner evaluation when available. Adapter weights stay local under
 ignored `ml/out/`; only configs, metrics and this card are committed. The
 deterministic DesignSpec baseline/emitter/compiler remains the guaranteed
 production path (D-07).
 
-Last updated: 2026-12-21.
+Last updated: 2026-12-23.
 
 ## 1. Base model and license
 
@@ -37,7 +40,7 @@ Last updated: 2026-12-21.
 | Hardware | NVIDIA GeForce GTX 1650 4 GB VRAM, 8 GB RAM, Windows 11, Python 3.12.1, torch 2.4.1+cu121, transformers 4.40.2, PEFT 0.10.0, accelerate 0.29.3 |
 | Measured training | 105,215 tokens / 1,147.05 s (91.73 tokens/s, 0.2694 steps/s); load 4.98 s; peak allocated VRAM 2.187 GB; reserved 3.670 GB via PyTorch/Windows allocator accounting (no OOM); process RSS 0.320 GB; 0 non-finite steps/parameters; final loss 0.0001 |
 | Artifacts | Local adapter `ml/out/p6-qwen05b-lora-v10` (~35.2 MB adapter weights; gitignored); summary `ml/training/results/p6-qwen05b-lora-v10.json` committed; checkpoints at steps 40, 80, 120, 160, 200, 240 and 280 local-only (directory total 281.9 MB) |
-| Cloud compute | None (D-17/Q-19) |
+| Cloud compute | None for this local v10 adapter (historical D-17/Q-19); D-20 now permits optional synthetic-only cloud-assisted runs for the D-21 ladder |
 
 Checkpoint selection used validation metrics, not loss alone, from the frozen
 harness on a 36-case selection subset (`datasets/raw/p6-synthetic-v9/
@@ -149,9 +152,15 @@ model-quality, D-09 or A1 evidence:
   deterministic emitter 1.0, unsupported hallucinations 0/2, creative exact
   0/7, creative field presence 0%, latency mean 4.29 s / p95 8.66 s.
 - Clearly underfit/under-covered (100 steps, tiny slice): it validates the
-  creative training/eval pipeline and provenance only. Full Qwen2.5-Instruct
-  0.5B/1.5B/3B cloud smoke/bake-off using `p6-creative-v2` and
-  `p6-creative-independent-v1` (configs/tooling/runbook delivered, dry-runs
-  verified) remains pending a WSL2/Linux/macOS runner; the Windows host has WSL
-  disabled and `colab` CLI absent. Human data remains 0/300–600 reviewed and
-  0/150–300 held-out, A1 blocked, D-09 thresholds unchanged.
+  creative training/eval pipeline and provenance only. Real Colab T4 v1 smokes
+  and clean 0.5B/1.5B v2 triage diagnostics completed (800 steps, 100 validation
+  cases, `max_new_tokens=384`, 180 s timeout, synthetic diagnostics only):
+  clean 0.5B schema 0.9529 / exact 0.8471 / E2E 0.9412 / creative 55/67 /
+  latency p95 20.308 s (failed exact_match + latency_p95); clean 1.5B schema
+  0.9529 / exact 0.9176 / E2E 0.9529 / creative 61/67 / latency p95 33.48 s
+  (failed latency_p95). Both had 0/3 unsupported hallucinations and
+  deterministic emitter 1.0. 1.5B was selected as triage winner on quality; its
+  full `p6-creative-v2` run is in progress (up to 2,000 steps/one epoch, 400
+  validation, full 680 independent, `max_new_tokens=768`), 3B not started.
+  Human data remains 0/300–600 reviewed and 0/150–300 held-out, A1 blocked,
+  D-09 thresholds unchanged.

@@ -7,7 +7,7 @@ degraded/manual path for natural-language interpretation. See
 gateway contract and [`language-and-ir.md`](language-and-ir.md) for the frozen
 grammar.
 
-Last updated: 2026-12-20.
+Last updated: 2026-12-23.
 
 ## 1. Trust boundary
 
@@ -38,7 +38,11 @@ deterministic DSL emitter from a validated DesignSpec is the guaranteed path
 The local HF adapter also bounds `max_input_tokens` (default 2048),
 `max_new_tokens` (default 192), decoding is greedy (`do_sample: false`) and
 `local_files_only: true` by default. Model-authored DSL is disabled by default
-and, when enabled, goes through bounded compile repair.
+and, when enabled, goes through bounded compile repair. The evaluation harness
+passes an explicit `timeout_seconds` to the gateway (default 180 s, validated
+1..900) and records it in `evaluation_controls` and resumable state so long
+generations are not cancelled by the 15 s gateway default; D-09 latency
+measurement is unchanged.
 
 ## 3. Prompt injection and malformed output
 
@@ -70,8 +74,13 @@ never execute, mutate canonical artifacts or bypass validation. Tests live in
   local/controlled. Colab tooling/runbook/configs are delivered with a hard
   synthetic-only guard, deterministic bundle/hash verification, dry-run and
   session stop in `finally`; dry-runs succeeded for the v1 smoke configs and v2
-  0.5B config. A real Colab CLI run is pending (Windows host: WSL disabled,
-  `colab` CLI absent), so no cloud adapter/results exist yet.
+  0.5B config. Real Colab T4 v1 smokes and clean 0.5B/1.5B v2 triage diagnostics
+  have run via the isolated native-Windows Colab CLI (T4 only on the current
+  account); 1.5B selected triage winner and its full winner run is in progress.
+  Synthetic-only training/evaluation reports, provenance and run logs are
+  archived locally and in committed metrics; adapters and checkpoints remain
+  gitignored. Human-authored held-out prompts remain 0/150–300 and are never
+  uploaded.
 - P8 durable storage should retain only the provenance records, diagnostics and
   hashes needed for audit; raw prompts/model runs retention is opt-in and local.
 

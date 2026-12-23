@@ -221,7 +221,8 @@ From SRS §19.2, plus planning assumptions marked explicitly:
 - Local training must fit the measured 4 GB VRAM / 8 GB RAM envelope (D-17) and
   remains the default/fallback. Optional cloud-assisted LoRA/QLoRA training and
   synthetic-only evaluation sweeps via Google Colab CLI / cloud GPU (e.g.
-  T4/L4/A100/H100; Linux/macOS, Windows via WSL2 or Linux runner) are approved
+  T4/L4/A100/H100, current account T4 only; Linux/macOS, native Windows via
+  isolated CLI, or WSL2/Linux runner) are approved
   under D-20 (2026-12-21) for synthetic/curriculum data only. Human-authored
   held-out prompts, human-reviewed seeds, private/user data and secrets must
   never be uploaded; human-authored held-out evaluation stays local/controlled.
@@ -355,8 +356,9 @@ the project owner on 2026-12-15; the normative record is `decisions.md`.
   resume/sync, split train/eval and resumable evaluation delivered. Historical
   `p6-synthetic-v9` (3,647) and `p6-creative-v1` (3,959) preserved;
   human-reviewed 300–600 and human-authored held-out 150–300 unchanged (0
-  today, A1 blocked); local suite 879 tests passed (38 targeted timeout tests
-  passed after `e61ed18`), mypy/Ruff/docs clean.
+  today, A1 blocked); local suite 880 tests passed (including the sync-path
+  regression test in `c0b27bb`; 38 targeted timeout tests passed after
+  `e61ed18`), mypy 80 files/Ruff/docs/`pnpm build` clean.
 
 Textile formulas and golden matrices still require domain-review evidence. That
 is an evidence obligation, not an unresolved decision.

@@ -1,5 +1,18 @@
 # Phase 6 — Natural-Language Intelligence and SLM
 
+> **Decision update (D-20/D-21, 2026-12-21):** This plan was originally drafted
+> under the D-17/Q-19 local-only envelope. D-20 amended Q-19 to approve
+> optional cloud-assisted LoRA/QLoRA training and synthetic-only evaluation
+> sweeps via Google Colab CLI / cloud GPU for synthetic/curriculum data only,
+> while local training and local inference remain the default and first-class
+> path. D-21 added the `p6-creative-v2` / `p6-creative-independent-v1` sets and
+> the family-consistent Qwen2.5-Instruct 0.5B/1.5B/3B ladder. All human-data
+> rules (never upload human-authored held-out prompts, human-reviewed seeds,
+> private/user data or secrets), D-09 thresholds, containment and the
+> deterministic offline core are unchanged. Statements below about "no cloud"
+> are historical where they conflict with D-20; see `docs/decisions.md` and
+> `ml/training/COLAB_TRAINING.md`.
+
 ## 1. Objective
 
 Build the natural-language front end: a schema-valid, provenance-aware DesignSpec
@@ -22,8 +35,11 @@ and evaluated on DSL targets.
   `../docs/environment-and-training-profile.md`.
 - DesignSpec schema (SRS §6.4) and clarification/provenance contract.
 - Dataset generation/evaluation plan and held-out human-authored prompts.
-- Compute plan confirmed: local-only 4 GB GPU for 0.5B–1.5B LoRA/QLoRA. No
-  cloud/remote training, full fine-tune or 7B local training (D-17/Q-19).
+- Compute plan confirmed: local-first 4 GB GPU for 0.5B–1.5B LoRA/QLoRA,
+  with optional cloud-assisted synthetic/curriculum LoRA/QLoRA training and
+  synthetic-only evaluation sweeps via Google Colab approved under D-20 (local
+  default/fallback). No full fine-tune, training from scratch or 7B model
+  without separate owner approval (D-17/Q-19 as amended by D-20).
 - A deterministic baseline for comparison (rule/template parser or manual spec).
 
 ## 3. Implementation tasks
@@ -95,8 +111,9 @@ and evaluated on DSL targets.
    model/adapter versions.
 4. Run a 50–100-step smoke test on the 0.5B model first; record peak VRAM/RAM and
    throughput. Only then test 1.5B 4-bit QLoRA. If local memory is insufficient,
-   fall back to the 0.5B model and improve data/emitter; do not move to cloud
-   (D-17/Q-19).
+   fall back to the 0.5B model and improve data/emitter; optional cloud-assisted
+   synthetic-only training is allowed only under D-20 (never human data/secrets;
+   local path remains first-class).
 5. Measure:
    - schema validity;
    - slot precision/recall/F1;
@@ -117,7 +134,8 @@ and evaluated on DSL targets.
    gradient checkpointing, FP16 on the local GTX 1650.
 3. Record peak VRAM/RAM, tokens/s and wall-clock time for every run. If the local
    run OOMs, reduce sequence length/accumulation or fall back to the 0.5B model;
-   do not move to cloud or shrink evaluation/features.
+   do not shrink evaluation/features or upload human data/secrets. Optional
+   cloud-assisted synthetic/curriculum runs are allowed only under D-20.
 4. Evaluate after each checkpoint on validation; select by the agreed metrics, not
    loss alone.
 5. Record model card: base model/license, adapter, dataset version/hash, config,
@@ -164,8 +182,9 @@ and evaluated on DSL targets.
    supported; no fabricated repeat without provenance/default.
 4. Compare to baseline and prior checkpoints; record dataset/model versions.
 5. Gate P6 on the confirmed D-09 thresholds; if not met, improve data/model
-   within the local envelope, fall back to the 0.5B model, or narrow the supported
-   vocabulary—do not weaken validation, lower thresholds or use cloud training.
+   within the local envelope or approved synthetic-only cloud path (D-20), fall
+   back to the 0.5B model, or narrow the supported vocabulary—do not weaken
+   validation or lower thresholds.
 6. Document model latency/hardware/quantization separately (NFR-PERF-08).
 7. Record peak VRAM/RAM, training time, dataset hash and adapter version; a local
    OOM is a compute blocker, not an acceptance pass.
@@ -242,8 +261,9 @@ and evaluated on DSL targets.
   unsupported hallucination is zero-accepted. A documented temporary fallback does
   not count as passing the model gate.
 - Training config, dataset hash, adapter, peak memory/RAM, hardware and model card
-  are recorded; training is local-only, with no cloud/remote run, full fine-tune or
-  7B local run claimed.
+  are recorded; training is local-first, any optional cloud run is synthetic-only
+  curriculum data under D-20 (never human data/secrets), and no full fine-tune,
+  training from scratch or 7B run without owner approval is claimed.
 - Inference adapter is contained, bounded, timeout-safe and provenance-recording.
 - DesignSpec → DSL → IR path works end-to-end; invalid output never bypasses
   validation.
@@ -256,8 +276,8 @@ and evaluated on DSL targets.
 |---|---|---|
 | Synthetic data teaches templates, not language | High | Human-authored held-out set; varied templates; grouped splits; error analysis. |
 | Model quality below threshold | High | Narrow vocabulary; deterministic emitter; LoRA/few-shot; improve data; do not weaken validation. |
-| No GPU / model too large | Medium | 0.5B first; 1.5B QLoRA smoke test; fall back to 0.5B and GGUF CPU inference; benchmark before commit (D-17/Q-19). |
-| Local RAM/VRAM insufficient | High for local training | Clean session, 16 GB RAM upgrade if possible, batch 1/checkpointing; fall back to the 0.5B model; do not cut R1 scope or use cloud training. |
+| No GPU / model too large | Medium | 0.5B first; 1.5B QLoRA smoke test; fall back to 0.5B and GGUF CPU inference; benchmark before commit; optional synthetic-only cloud path under D-20 (D-17/Q-19 as amended). |
+| Local RAM/VRAM insufficient | High for local training | Clean session, 16 GB RAM upgrade if possible, batch 1/checkpointing; fall back to the 0.5B model; do not cut R1 scope; optional cloud-assisted synthetic-only training under D-20 (never human data/secrets). |
 | Circular dataset/spec generation | High | Generate synthetic prompts from valid specs, but keep human prompts/test separate; no leakage. |
 | Grammar changes invalidate data | High | Freeze D-06 before dataset generation; version records. |
 | Hallucinated structures/params | High | Registry/schema/semantic gates; hard zero-accepted; explicit unsupported list. |

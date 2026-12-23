@@ -44,7 +44,7 @@ stratified worksheet to ignored `datasets/raw/p6-review-packet-v1/` with blank
 `reviewer_decision`/`reviewer_name`/`reviewer_notes` fields. It is explicitly
 marked `pending_human_review` and is not evidence until a human reviewer records
 decisions and the reviewed rows are imported with reviewer metadata. Separate
-human-authored held-out prompts (150?300) must be authored independently.
+human-authored held-out prompts (150–300) must be authored independently.
 
 ## Workflow
 

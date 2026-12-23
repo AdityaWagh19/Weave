@@ -202,9 +202,12 @@ Also required:
   and synthetic-only eval sweeps are approved under D-20 for synthetic/curriculum
   data only (never human data/secrets), with local inference first-class and
   7B+ requiring a separate explicit owner decision. Colab tooling/runbook/configs
-  and dry-runs are delivered; real cloud smoke/full bake-off remains pending
-  WSL2/Linux/macOS runner access; tests pass locally including v2 dataset, Colab
-  tooling and creative layer.
+  and dry-runs are delivered; real Colab T4 v1 smokes and clean 0.5B/1.5B v2
+  triage diagnostics completed (1.5B selected winner on quality; full 1.5B
+  winner run in progress; 3B not started; both triage runs fail T4 latency;
+  synthetic diagnostics only); tests pass locally including v2 dataset, Colab
+  tooling and creative layer. Evaluation tests explicitly cover the 180 s
+  timeout control and resumable evaluation state.
 
 ## 8. End-to-end acceptance scenarios
 

@@ -95,11 +95,14 @@ gate status are recorded in
 [`p6-model-card.md`](p6-model-card.md) and
 [`p6-operations-privacy.md`](p6-operations-privacy.md). D-20 optional
 cloud-assisted synthetic/curriculum training has delivered Colab
-tooling/runbook/configs and dry-run verification (real Colab run pending WSL2/
-Linux/macOS runner); D-21 delivered `p6-creative-v2` (17,355 records),
-`p6-creative-independent-v1` (680 diagnostic prompts), smoke/full configs and a
-local 100-step pipeline smoke (underfit, not quality/A1 evidence), with real
-cloud smoke/full bake-off pending.
+tooling/runbook/configs and dry-run verification; real Colab T4 v1 smokes and
+clean 0.5B/1.5B v2 triage diagnostics completed via the isolated native-Windows
+Colab CLI. D-21 delivered `p6-creative-v2` (17,355 records),
+`p6-creative-independent-v1` (680 diagnostic prompts), smoke/full configs, a
+local 100-step pipeline smoke (underfit, not quality/A1 evidence) and split
+train/eval with resumable evaluation. 1.5B was selected triage winner on quality
+and its full winner run is in progress; both triage runs fail T4 latency and are
+synthetic diagnostics only; 3B not started.
 
 ## 3. Compilation workflow
 
@@ -107,7 +110,7 @@ cloud smoke/full bake-off pending.
 source → tokens → AST → semantic model → IR
 ```
 
-- Parse errors stop before semantic analysis; the first lexical/syntax error is reported with a source span (documented single-error v1.0 parser scope; see [`p1-compiler-ir.md`](p1-compiler-ir.md) ?7).
+- Parse errors stop before semantic analysis; the first lexical/syntax error is reported with a source span (documented single-error v1.0 parser scope; see [`p1-compiler-ir.md`](p1-compiler-ir.md) §7).
 - Semantic errors stop before IR creation.
 - Warning-only programs may compile; warnings are attached to the IR/report.
 - IR is immutable and content-addressed; the generated matrix is not part of it

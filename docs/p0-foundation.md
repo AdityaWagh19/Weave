@@ -6,7 +6,16 @@ domain review remains an evidence obligation owned for P2/P3 exit (see
 [`domain-review-checklist.md`](domain-review-checklist.md)), not an open
 software task. This page records what exists, where it lives and what remains.
 
-Last updated: 2026-12-17.
+Last updated: 2026-12-23.
+
+> **Historical policy note (D-20, 2026-12-21):** P0 was executed under the
+> D-17/Q-19 local-only envelope recorded below. D-20 subsequently approved
+> optional cloud-assisted LoRA/QLoRA training and synthetic-only evaluation
+> sweeps via Google Colab for synthetic/curriculum data only, with local
+> training and inference remaining default/fallback, R1 guardrails and
+> human-data rules unchanged, and D-09 thresholds unchanged. Statements below
+> about "no cloud" describe the P0 baseline and are superseded only for
+> synthetic/curriculum P6 runs; see [`decisions.md`](decisions.md).
 
 ## 1. Decision baseline (T0.1)
 
@@ -129,4 +138,4 @@ set live in `ml/spike/`; measurements and failure analysis are in
 | No candidate yet meets D-09 thresholds | ML workstream (P6) | A1 quality gate; requires larger held-out corpus and adaptation |
 | 1.5B QLoRA lacks memory margin; 0.5B is primary training target | ML workstream | Full 1.5B training on this workstation |
 | Frontend/API integration paused pending user design MD | Application workstream | P7/P8 |
-| Single-error syntax recovery documented as accepted v1.0 scope (`p1-compiler-ir.md` ?7) | DSL workstream | ? (not an open P1 blocker) |
+| Single-error syntax recovery documented as accepted v1.0 scope (`p1-compiler-ir.md` §7) | DSL workstream | — (not an open P1 blocker) |

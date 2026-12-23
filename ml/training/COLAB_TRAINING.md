@@ -66,10 +66,14 @@ supported. On Windows:
 - Real cloud runs work on **WSL2** (Ubuntu, repo mounted at e.g. `/mnt/d/weave`),
   on Linux/macOS, and on **native Windows** when the CLI is invoked with
   `--allow-unsupported-platform --colab-bin <path-to-colab.exe>`. Native
-  Windows was verified end-to-end for the Qwen2.5-0.5B LoRA and 1.5B QLoRA
-  smoke runs (OAuth via the CLI's copy/paste authorization-code flow; token
-  stored in Windows Credential Manager). Without the explicit flag, a real run
-  on native Windows fails with a clear error before touching any session.
+  Windows has been verified end-to-end for the Qwen2.5-0.5B LoRA / 1.5B QLoRA
+  v1 smokes, clean 0.5B/1.5B v2 triage runs and the in-progress full 1.5B run
+  (OAuth via the CLI's copy/paste authorization-code flow; token stored in
+  Windows Credential Manager, never in the repo). The current local install is
+  `D:\WSL\tmp\colab-win-venv\Scripts\colab.exe`; a dedicated venv outside the
+  repo is shown below. Without the explicit flag, a real run on native Windows
+  fails with a clear error before touching any session. This Colab account
+  currently allows only T4 (L4/A100/H100 allocations are rejected).
 
 ```bash
 # Inside WSL2 / Linux / macOS (once)
@@ -83,9 +87,10 @@ colab sessions
 
 ```powershell
 # Native Windows (once), in a dedicated venv outside the repo:
-uv venv D:\colab-cli-venv
-uv pip install --python D:\colab-cli-venv\Scripts\python.exe google-colab-cli
-D:\colab-cli-venv\Scripts\colab.exe sessions   # triggers one-time OAuth
+# (current local install uses D:\WSL\tmp\colab-win-venv; any outside-repo path works)
+uv venv D:\WSL\tmp\colab-win-venv
+uv pip install --python D:\WSL\tmp\colab-win-venv\Scripts\python.exe google-colab-cli
+D:\WSL\tmp\colab-win-venv\Scripts\colab.exe sessions   # triggers one-time OAuth
 ```
 
 From the repository root, `colab_train.py` is pure standard-library Python 3.11+;
@@ -183,10 +188,10 @@ python3 ml/training/colab_train.py \
 # Native Windows
 .venv\Scripts\python.exe ml\training\colab_train.py `
   --config ml\training\configs\p6-creative-qwen05b-lora-smoke-v1.json `
-  --colab-bin D:\colab-cli-venv\Scripts\colab.exe --allow-unsupported-platform
+  --colab-bin D:\WSL\tmp\colab-win-venv\Scripts\colab.exe --allow-unsupported-platform
 .venv\Scripts\python.exe ml\training\colab_train.py `
   --config ml\training\configs\p6-creative-qwen15b-qlora-smoke-v1.json `
-  --colab-bin D:\colab-cli-venv\Scripts\colab.exe --allow-unsupported-platform
+  --colab-bin D:\WSL\tmp\colab-win-venv\Scripts\colab.exe --allow-unsupported-platform
 ```
 
 Optional cloud overrides: `--gpu T4|L4|A100` (config default `T4`; `G4`/`H100`
@@ -263,7 +268,11 @@ with an explicit 180 s gateway timeout (the D-09 latency gates remain 8 s for
 | 1.5B NF4 QLoRA | 0.003815 | 0.9529 | 0.9176 | 0.9529 | 61/67 | 1.0 / 0.9167 | 18.377 s / 33.48 s | latency_p95 |
 
 1.5B is the quality winner (both have 0/3 unsupported hallucinations and
-deterministic emitter 1.0; both are synthetic diagnostics only).
+deterministic emitter 1.0; both are synthetic diagnostics only). Its full
+`p6-creative-v2` winner run (up to 2000 steps/one epoch, 400 validation cases,
+full 680 independent cases, `max_new_tokens=768`) is the only full run in
+progress; 3B is not started and is trained only if both 0.5B and 1.5B fail the
+quality gates.
 `evaluate.py --timeout-seconds` and config `evaluation.timeout_seconds` default
 to 180 s and are recorded in the report/resume state; this prevents the
 gateway's old 15 s default from cancelling long generations without relaxing
@@ -300,32 +309,27 @@ at the same state file: the Colab CLI's local session state is a single JSON
 store.
 
 ```bash
-# Sequential
-python3 ml/training/colab_train.py \
-  --config ml/training/configs/p6-creative-qwen05b-lora-v2.json
-python3 ml/training/colab_train.py \
-  --config ml/training/configs/p6-creative-qwen15b-qlora-v2.json
-python3 ml/training/colab_train.py \
-  --config ml/training/configs/p6-creative-qwen3b-qlora-v2.json
-
-# Parallel (only if the account allows multiple concurrent GPU sessions)
-python3 ml/training/colab_train.py \
-  --config ml/training/configs/p6-creative-qwen05b-lora-v2.json \
-  --colab-config ml/out/colab/p6-creative-qwen05b-lora-v2/colab-state.json &
+# Winner only (1.5B selected on triage quality); split train/eval recommended
 python3 ml/training/colab_train.py \
   --config ml/training/configs/p6-creative-qwen15b-qlora-v2.json \
-  --colab-config ml/out/colab/p6-creative-qwen15b-qlora-v2/colab-state.json &
-python3 ml/training/colab_train.py \
-  --config ml/training/configs/p6-creative-qwen3b-qlora-v2.json \
-  --colab-config ml/out/colab/p6-creative-qwen3b-qlora-v2/colab-state.json &
-wait
+  --skip-eval --colab-config ml/out/colab/p6-creative-qwen15b-qlora-v2/colab-state.json
+python3 ml/training/colab_eval.py \
+  --config ml/training/configs/p6-creative-qwen15b-qlora-v2.json
+
+# 3B fallback only if both 0.5B and 1.5B fail the quality gates
+# python3 ml/training/colab_train.py \
+#   --config ml/training/configs/p6-creative-qwen3b-qlora-v2.json
 ```
 
-On native Windows use the `.venv\Scripts\python.exe` / `--colab-bin
-D:\colab-cli-venv\Scripts\colab.exe --allow-unsupported-platform` form and
-start each run as a separate PowerShell background job or terminal.
+Use a distinct `--colab-config <state.json>` when running separate jobs (the
+Colab CLI's local session state is a single JSON store; do not point parallel
+runs at the same file). This account permits only one active T4 assignment, so
+runs are sequential in practice. On native Windows use the
+`.venv\Scripts\python.exe` / `--colab-bin
+D:\WSL\tmp\colab-win-venv\Scripts\colab.exe --allow-unsupported-platform` form
+and start long runs as a PowerShell background job.
 
-All three full configs use the same seed/data order, up to 2000 steps/one
+All full configs use the same seed/data order, up to 2000 steps/one
 epoch (covering the full 15,587-record train split with effective batch 8:
 `train_batch_size=1`, `grad_accum=8`), validation-loss evaluation every 100
 steps on a fixed deterministic 128-example validation subset, early stopping
@@ -351,10 +355,14 @@ Colab session disappears, rerun with the latest synced checkpoint:
 
 ```bash
 python3 ml/training/colab_train.py \
-  --config ml/training/configs/p6-creative-qwen15b-qlora-triage-v2.json \
+  --config ml/training/configs/p6-creative-qwen15b-qlora-v2.json \
   --skip-eval \
-  --resume-checkpoint ml/out/colab/p6-creative-qwen15b-qlora-triage-v2/synced/checkpoints/step-200
+  --resume-checkpoint ml/out/colab/p6-creative-qwen15b-qlora-v2/synced/checkpoints/step-200
 ```
+
+(For the completed 1.5B triage the equivalent checkpoint was
+`ml/out/colab/p6-creative-qwen15b-qlora-triage-v2/synced/checkpoints/step-N`;
+the full winner run uses the same mechanism.)
 
 `best/` beside `synced/checkpoints` is packed automatically (or pass
 `--resume-best-dir`). The archive is uploaded, SHA-256 verified by the
@@ -478,7 +486,8 @@ synthetic-guarded bundle and the local trained adapter archive are uploaded.
   If no synced checkpoint exists, restart from the base model. Use
   `--keep-session` only for debugging a live session, then stop it manually.
 - Early stopping (patience 2, min delta 0) limits wasted steps when validation
-  loss plateaus. Keep full runs within a single session; 3B QLoRA on T4 is the
+  loss plateaus. Full runs can resume from the latest synced checkpoint if a
+  session disappears; 3B QLoRA on T4 is the
   slowest/most memory-constrained candidate and may take substantially longer
   than 0.5B/1.5B, so train 3B only if both smaller candidates fail. Prefer
   L4/A100 only when budget/entitlement allow (this account currently rejects

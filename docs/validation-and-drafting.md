@@ -324,23 +324,23 @@ or claiming validity. `ensure_draft_valid` and the generation pipeline raise
 
 ### 7.1 Reference checks (implemented)
 
-- `VAL-DRF-001` ? every shaft reference exists. Checks `threading`,
+- `VAL-DRF-001` — every shaft reference exists. Checks `threading`,
   `lift_plan` and `tie_up` shaft IDs against `1..shaft_count` (declared
   `draft.shaft_count`, or derived from the maximum positive shaft reference when
   omitted). Non-positive, out-of-range or malformed `shaft_count` values are
   findings with bounded samples and counts.
-- `VAL-DRF-002` ? every treadle reference exists. `tie_up` and `treadling` must
+- `VAL-DRF-002` — every treadle reference exists. `tie_up` and `treadling` must
   be supplied together or both absent (direct-only). When used, `tie_up` must
   be a non-empty mapping with canonical contiguous 1-based treadle keys
   (`"1".."N"`), every `treadling` entry must reference a tie-up treadle, and
   every tie-up treadle must be referenced. Missing/incomplete/malformed pairs
   and unused treadles are findings.
-- `VAL-DRF-003` ? every warp end has exactly one threading. `threading` must be
+- `VAL-DRF-003` — every warp end has exactly one threading. `threading` must be
   a sequence of integers with length exactly `pattern.columns`; missing or extra
   ends are reported with bounded end-index samples and counts, and malformed
   threading is an error. The R1 representation is a dense per-end list, so a
   missing or extra entry is an unthreaded or duplicated end slot.
-- `VAL-DRF-004` ? every pick resolves to a legal lift set. `lift_plan` must
+- `VAL-DRF-004` — every pick resolves to a legal lift set. `lift_plan` must
   contain exactly `pattern.rows` lift sets, each with unique shaft IDs in
   ascending canonical order. An empty lift set is illegal unless the draft's
   `loom_profile.supports_empty_lift_sets` is `true`. When treadle realization is
@@ -366,23 +366,23 @@ Cell comparison is row-major over `(pick, end)`. A mismatch finding records up
 to `max_coordinates` (default 64) coordinates, `total_occurrences =
 mismatch_count`, `evidence.mismatch_count`, `evidence.omitted_coordinates`,
 `evidence.source`, and `evidence.first_mismatch = {pick, end, expected,
-actual}`. Any mismatch is an error and blocks simulation (SRS ?10.6); no visual
+actual}`. Any mismatch is an error and blocks simulation (SRS §10.6); no visual
 check substitutes for the comparison.
 
 ### 7.3 Capability checks (implemented)
 
-- `VAL-LOOM-001` ? shaft count (declared or derived from references) must lie
+- `VAL-LOOM-001` — shaft count (declared or derived from references) must lie
   within `loom_profile.min_shafts..max_shafts`.
-- `VAL-LOOM-002` ? treadle count must lie within
+- `VAL-LOOM-002` — treadle count must lie within
   `min_treadles..max_treadles` when a treadle realization is used. A direct-only
   draft passes even when `max_treadles = 0`. Used treadle realization with zero
   capacity, declared count/tie-up size mismatch, or out-of-bounds counts is a
   finding.
-- `VAL-LOOM-003` ? required mechanism: a direct-only draft requires
+- `VAL-LOOM-003` — required mechanism: a direct-only draft requires
   `supports_direct_lift_plan`; a draft with tie-up/treadling requires
   `supports_treadle_tie_up`; incomplete tie-up/treadling pairs are findings;
   empty lift sets require `supports_empty_lift_sets = true`.
-- `VAL-LOOM-004` ? configured limits: pick count (`max_picks`, taking the
+- `VAL-LOOM-004` — configured limits: pick count (`max_picks`, taking the
   larger of pattern rows and lift-plan length), repeat dimensions
   (`max_repeat_warp`/`max_repeat_weft`), heddle load per shaft when
   `heddle_capacity` is configured, and draft `reed.reed_width_mm` against
@@ -443,7 +443,7 @@ Implemented in `packages/drafts` (`weave_drafts`):
 | `generation.py` | `generate_draft` / `build_draft` orchestration and capability preflight |
 | `verification.py` | Draft-scope `ValidationReport` verification via P3 rules |
 | `errors.py` | Draft error hierarchy and machine-readable capability errors |
-| `cli.py` | `weave-draft` CLI: source/pattern + profile ? draft + verification report |
+| `cli.py` | `weave-draft` CLI: source/pattern + profile → draft + verification report |
 
 ### 8.1 Inputs, outputs and options
 
@@ -592,7 +592,7 @@ software bounds for tests/demo, not hardware claims:
 
 | Profile ID | Version | Shafts | Treadles | Realizations | Other limits |
 |---|---|---|---|---|---|
-| `r1-default` | `1.0` | 2..24 | 0..24 | direct + treadle | max 4096 picks, 256?256 repeat |
+| `r1-default` | `1.0` | 2..24 | 0..24 | direct + treadle | max 4096 picks, 256×256 repeat |
 | `dobby-4` | `1.0` | 2..4 | 0..4 | direct + treadle | same |
 | `dobby-8` | `1.0` | 2..8 | 0..8 | direct + treadle | same |
 | `dobby-16` | `1.0` | 2..16 | 0..16 | direct + treadle | same |
@@ -631,7 +631,7 @@ no solver is required.
 
 ## 9. Worked example
 
-Source 2/2 twill 4?4:
+Source 2/2 twill 4×4:
 
 ```text
 1100
@@ -647,8 +647,8 @@ Canonical lift plan (ascending shaft sets): `[[1,2], [2,3], [3,4], [1,4]]`.
 Distinct lift sets = 4, so a treadle-capable profile realizes tie-up
 `{"1": [1,2], "2": [2,3], "3": [3,4], "4": [1,4]}` and treadling
 `[1, 2, 3, 4]` (one treadle per pick). Reconstruction equals the source. For an
-8?8 generated region (4?4 declared repeat), the same 4 shafts/treadles suffice;
-the lift plan/treadling repeat every 4 picks and the pattern reports a 4?4
+8×8 generated region (4×4 declared repeat), the same 4 shafts/treadles suffice;
+the lift plan/treadling repeat every 4 picks and the pattern reports a 4×4
 fundamental repeat. With `auto`, the smallest fitting seeded profile is
 `dobby-4`; without a treadle realization the direct lift plan is the canonical
 execution form. The P3 reference record `tests/golden/drafts.json` lists the same

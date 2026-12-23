@@ -599,7 +599,7 @@ LoomProfile {
 At least one realization must be supported. Seeded R1 profiles (version `1.0`)
 are `r1-default` (2..24 shafts, 0..24 treadles), `dobby-4` (2..4, 0..4),
 `dobby-8` (2..8, 0..8) and `dobby-16` (2..16, 0..16); all have up to 4096 picks,
-256?256 repeat, both realization flags true, no heddle/reed limit and no empty
+256×256 repeat, both realization flags true, no heddle/reed limit and no empty
 lift support. These are software capability bounds for tests/demo, not claims
 about specific hardware.
 
@@ -637,9 +637,9 @@ only in R1), and optional positive integer `reed_width_mm`. Generated drafts
 default to `ReedMetadata()`; R1 does not model physical beat-up mechanics, reed
 width geometry or warp tension.
 
-## 8. Draft worked example ? 2/2 twill
+## 8. Draft worked example — 2/2 twill
 
-Source matrix (4?4):
+Source matrix (4×4):
 
 ```text
 1100
@@ -651,10 +651,10 @@ Source matrix (4?4):
 Column signatures (first occurrence order):
 
 ```text
-end0: 1001  ? shaft 1
-end1: 1100  ? shaft 2
-end2: 0110  ? shaft 3
-end3: 0011  ? shaft 4
+end0: 1001  → shaft 1
+end1: 1100  → shaft 2
+end2: 0110  → shaft 3
+end3: 0011  → shaft 4
 ```
 
 Threading: `[1, 2, 3, 4]` (one end per shaft in this example).
@@ -674,9 +674,9 @@ Distinct lift sets = 4; a 4-treadle profile can realize them with tie-up
 reference record `tests/golden/drafts.json` writes the same fourth set as
 `[4, 1]`; P4 serializes all sets in ascending order.
 
-For an 8?8 generated region, the same 4 shafts and 4 treadles suffice; the lift
-plan and treadling repeat every 4 picks, and the artifact reports a 4?4
-fundamental repeat inside the 8?8 expansion of the 4?4 declared repeat.
+For an 8×8 generated region, the same 4 shafts and 4 treadles suffice; the lift
+plan and treadling repeat every 4 picks, and the artifact reports a 4×4
+fundamental repeat inside the 8×8 expansion of the 4×4 declared repeat.
 
 If a profile has only 2 shafts, this matrix is not realizable; the draft compiler
 must return a capability error stating that 4 shafts are required (4 distinct
