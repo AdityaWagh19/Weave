@@ -1511,6 +1511,8 @@ def _sync_remote_artifacts(
     sync_root = work_dir / "synced"
     checkpoints_root = sync_root / "checkpoints"
     best_root = sync_root / "best"
+    with contextlib.suppress(OSError):
+        sync_root.mkdir(parents=True, exist_ok=True)
     sync_log_path = work_dir / "sync.log"
     probe_log_path = work_dir / "sync-run.log"
     seen_steps: set[int] = set()
@@ -1632,6 +1634,7 @@ def _sync_remote_artifacts(
                         complete = False
                         break
                 if complete:
+                    best_root.parent.mkdir(parents=True, exist_ok=True)
                     if best_root.exists():
                         shutil.rmtree(best_root, ignore_errors=True)
                     temp_dir.rename(best_root)

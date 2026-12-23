@@ -4,6 +4,7 @@ import copy
 import io
 import json
 import shutil
+import subprocess
 import sys
 import tarfile
 from pathlib import Path
@@ -545,6 +546,55 @@ def test_resume_archive_and_plan_uploads_checkpoint_for_exact_resume(
     assert "resume_checkpoint_path" in bootstrap_text
     assert "--resume-checkpoint" in bootstrap_text
     assert "--skip-eval" in bootstrap_text
+
+
+def test_sync_monitor_creates_synced_root_before_persisting_best(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    work_dir = tmp_path / "work"
+    work_dir.mkdir()
+    state = work_dir / "colab-state.json"
+    state.write_text("{}", encoding="utf-8")
+    plan = {
+        "colab_config": str(state),
+        "colab_prefix": ["colab", "--config", str(state)],
+        "session_name": "test-session",
+        "remote_out_dir": "/content/test/out",
+        "remote_output_dir": "/content/test/bundle/out",
+    }
+    best_event = json.dumps({"best_checkpoint": {"step": 100, "val_loss": 0.05}})
+
+    def fake_run(argv: list[str]) -> subprocess.CompletedProcess[str]:
+        source = argv[-2]
+        destination = Path(argv[-1])
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        if source.endswith("/run.log"):
+            destination.write_text(best_event + "\n", encoding="utf-8")
+        elif source.endswith("adapter_config.json"):
+            destination.write_text('{"r": 16}\n', encoding="utf-8")
+        elif source.endswith("adapter_model.safetensors"):
+            destination.write_bytes(b"best weights\n")
+        else:
+            return subprocess.CompletedProcess(argv, 1)
+        return subprocess.CompletedProcess(argv, 0)
+
+    class _StopAfterOnePoll:
+        def __init__(self) -> None:
+            self.polls = 0
+
+        def wait(self, _timeout: float) -> bool:
+            self.polls += 1
+            return self.polls > 1
+
+    monkeypatch.setattr(colab_train, "_run_silent", fake_run)
+    colab_train._sync_remote_artifacts(
+        plan=plan, work_dir=work_dir, stop_event=_StopAfterOnePoll()  # type: ignore[arg-type]
+    )
+    synced = work_dir / "synced"
+    assert (synced / "best" / "adapter_config.json").is_file()
+    assert (synced / "best" / "adapter_model.safetensors").is_file()
+    assert (synced / "best_meta.json").is_file()
+    assert not (work_dir / "synced_best_tmp_step-100").exists()
 
 
 def test_train_lora_config_compatibility_preserves_old_and_accepts_new() -> None:
