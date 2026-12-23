@@ -56,6 +56,7 @@ from weave_language import (  # noqa: E402
     BaselineAdapter,
     DesignSpec,
     DesignSpecStatus,
+    GatewayOptions,
     LanguageGateway,
     emit_dsl,
 )
@@ -779,6 +780,9 @@ def evaluate(args: argparse.Namespace) -> dict[str, Any]:
         rows = rows[: args.limit]
     if not rows:
         raise SystemExit("dataset is empty")
+    timeout_seconds = float(getattr(args, "timeout_seconds", 180.0))
+    if timeout_seconds <= 0:
+        raise SystemExit("timeout_seconds must be positive")
     eval_started = time.perf_counter()
     print(
         json.dumps(
@@ -789,6 +793,7 @@ def evaluate(args: argparse.Namespace) -> dict[str, Any]:
                     "max_new_tokens": args.max_new_tokens,
                     "dtype": args.dtype,
                     "load_in_4bit": args.load_in_4bit,
+                    "timeout_seconds": timeout_seconds,
                 }
             }
         ),
@@ -808,7 +813,7 @@ def evaluate(args: argparse.Namespace) -> dict[str, Any]:
         ),
         flush=True,
     )
-    gateway = LanguageGateway()
+    gateway = LanguageGateway(GatewayOptions(timeout_seconds=timeout_seconds))
     deterministic = _deterministic_emitter_validation(rows)
     creative_accumulator = _new_creative_accumulator()
     dataset_identity = _dataset_identity(rows)
@@ -829,6 +834,10 @@ def evaluate(args: argparse.Namespace) -> dict[str, Any]:
             raise SystemExit("evaluation resume state row count does not match")
         if int(payload.get("max_new_tokens", -1)) != int(args.max_new_tokens):
             raise SystemExit("evaluation resume state max_new_tokens does not match")
+        if "timeout_seconds" not in payload or abs(
+            float(payload.get("timeout_seconds", 0.0)) - timeout_seconds
+        ) > 1e-9:
+            raise SystemExit("evaluation resume state timeout_seconds does not match")
         start_index = int(payload.get("next_index", 0))
         loaded_cases = list(payload.get("cases", []))
         if start_index < 0 or start_index > len(rows) or len(loaded_cases) != start_index:
@@ -862,6 +871,7 @@ def evaluate(args: argparse.Namespace) -> dict[str, Any]:
             "dataset_identity": dataset_identity,
             "total_rows": len(rows),
             "max_new_tokens": int(args.max_new_tokens),
+            "timeout_seconds": timeout_seconds,
             "next_index": completed,
             "cases": cases,
             "creative_accumulator": _serialize_creative_accumulator(
@@ -1127,6 +1137,7 @@ def evaluate(args: argparse.Namespace) -> dict[str, Any]:
             "prompt_hashes": sha256_hex({"prompts": [r["prompt"] for r in rows]}),
         },
         "adapter": adapter_meta,
+        "evaluation_controls": {"timeout_seconds": timeout_seconds},
         "prompt_template_version": MODEL_PROMPT_TEMPLATE_VERSION,
         "environment": {
             "platform": platform.platform(),
@@ -1184,6 +1195,7 @@ def main() -> int:
     parser.add_argument("--dtype", default="float16")
     parser.add_argument("--load-in-4bit", action="store_true")
     parser.add_argument("--max-new-tokens", type=int, default=192)
+    parser.add_argument("--timeout-seconds", type=float, default=180.0)
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--resume-state", type=Path, default=None)
     parser.add_argument("--save-state", type=Path, default=None)

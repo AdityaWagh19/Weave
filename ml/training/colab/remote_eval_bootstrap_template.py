@@ -238,6 +238,8 @@ def run_eval(spec: dict[str, Any]) -> int:
                 eval_dtype,
                 "--max-new-tokens",
                 str(max_new_tokens),
+                "--timeout-seconds",
+                str(evaluation_cfg["timeout_seconds"]),
             ]
             if limit > 0:
                 command.extend(["--limit", str(limit)])

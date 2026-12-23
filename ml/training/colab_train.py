@@ -284,6 +284,7 @@ def shared_recipe(config: dict[str, Any]) -> dict[str, Any]:
             "validation_limit": evaluation.get("validation_limit", 0),
             "independent_eval_limit": evaluation.get("independent_eval_limit", 0),
             "max_new_tokens": evaluation.get("max_new_tokens", 192),
+            "timeout_seconds": evaluation.get("timeout_seconds", 180.0),
             "dtype": evaluation.get("dtype", "auto"),
         },
     }
@@ -537,6 +538,15 @@ def validate_cloud_config(
     ):
         raise ConfigValidationError("evaluation.load_in_4bit must be a boolean")
     eval_load_in_4bit = bool(evaluation_cfg.get("load_in_4bit", False))
+    timeout_seconds = evaluation_cfg.get("timeout_seconds", 180.0)
+    if (
+        isinstance(timeout_seconds, bool)
+        or not isinstance(timeout_seconds, (int, float))
+        or not 1.0 <= float(timeout_seconds) <= 900.0
+    ):
+        raise ConfigValidationError(
+            "evaluation.timeout_seconds must be between 1 and 900"
+        )
     if eval_load_in_4bit and model == "Qwen/Qwen2.5-0.5B-Instruct":
         raise ConfigValidationError(
             "evaluation.load_in_4bit must be false for Qwen2.5-0.5B-Instruct"
@@ -645,6 +655,7 @@ def validate_cloud_config(
             "validation_limit": validation_limit,
             "independent_eval_limit": independent_eval_limit,
             "max_new_tokens": max_new_tokens,
+            "timeout_seconds": float(timeout_seconds),
             "load_in_4bit": eval_load_in_4bit,
             "dtype": eval_dtype,
             "dataset": eval_dataset_rel,

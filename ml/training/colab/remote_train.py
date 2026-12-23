@@ -543,6 +543,8 @@ def run_remote(args: argparse.Namespace) -> int:
                     eval_dtype,
                     "--max-new-tokens",
                     str(evaluation_cfg["max_new_tokens"]),
+                    "--timeout-seconds",
+                    str(evaluation_cfg["timeout_seconds"]),
                 ]
                 if limit > 0:
                     command.extend(["--limit", str(limit)])

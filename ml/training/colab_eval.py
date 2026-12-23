@@ -341,6 +341,7 @@ def main(argv: list[str] | None = None) -> int:
             "adapter_sha256": adapter_info["sha256"],
             "bundle_sha256": bundle.bundle_sha256,
             "max_new_tokens": evaluation_cfg["max_new_tokens"],
+            "timeout_seconds": evaluation_cfg["timeout_seconds"],
             "jobs": job_names,
         }
         existing_context: object = None

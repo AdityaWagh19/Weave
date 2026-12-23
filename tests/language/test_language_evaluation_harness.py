@@ -369,19 +369,35 @@ def test_evaluation_harness_resumes_from_saved_partial_state(
     with pytest.raises(_Interrupt):
         evaluate_harness.evaluate(
             SimpleNamespace(
-                **common, save_state=partial_path, resume_state=None
+                **common,
+                save_state=partial_path,
+                resume_state=None,
+                timeout_seconds=180.0,
             )
         )
     partial = json.loads(partial_path.read_text(encoding="utf-8"))
     assert partial["next_index"] == 1
     assert partial["total_rows"] == 2
+    assert partial["timeout_seconds"] == 180.0
     assert len(partial["cases"]) == 1
+    with pytest.raises(SystemExit, match="timeout_seconds does not match"):
+        evaluate_harness.evaluate(
+            SimpleNamespace(
+                **common,
+                save_state=partial_path,
+                resume_state=partial_path,
+                timeout_seconds=181.0,
+            )
+        )
     monkeypatch.setattr(
         evaluate_harness.LanguageGateway, "interpret_and_compile", original
     )
     report = evaluate_harness.evaluate(
         SimpleNamespace(
-            **common, save_state=partial_path, resume_state=partial_path
+            **common,
+            save_state=partial_path,
+            resume_state=partial_path,
+            timeout_seconds=180.0,
         )
     )
     assert [case["record_id"] for case in report["cases"]] == [
@@ -390,5 +406,6 @@ def test_evaluation_harness_resumes_from_saved_partial_state(
     ]
     assert report["metrics"]["cases"] == 2
     assert report["metrics"]["exact_match_supported"] == 1.0
+    assert report["evaluation_controls"]["timeout_seconds"] == 180.0
     final_state = json.loads(partial_path.read_text(encoding="utf-8"))
     assert final_state["next_index"] == 2
