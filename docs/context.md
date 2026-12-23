@@ -9,7 +9,7 @@
 | System type | Software-only AIML + computational weaving system |
 | Primary execution target | Software-simulated shaft-based dobby loom |
 | First release | R1 (bounded vertical workflow) |
-| Status | P0–P5 deterministic core implemented; P6 NL layer/training diagnostic in progress; creative weaving layer implemented and tested (commit `a53bf53`); optional cloud-assisted training approved under D-20, tooling/configs/runbook plus split train/eval, exact checkpoint resume/sync and resumable evaluation delivered and committed (`e2c6d84`, `0ba9069`, `d0896a3`); D-21 v2 dataset/independent diagnostics delivered; real Colab 0.5B/1.5B v1 smokes and 0.5B v2 triage completed (0.5B triage: 800 steps, best val loss 0.00571; schema 0.7412, exact 0.6941, E2E 0.7412, creative exact 42/67; D-09 quality gates not met, synthetic diagnostic only); 1.5B v2 triage, full winner and 3B not run because Colab T4 allocation returned HTTP 503 across >4h of retries on 2026-12-23 (L4/H100 entitlement rejected); human data (0/300–600, 0/150–300) and A1 remain blocked; domain review pending |
+| Status | P0–P5 deterministic core implemented; P6 NL layer/training diagnostic in progress; creative weaving layer implemented and tested (commit `a53bf53`); optional cloud-assisted training approved under D-20, tooling/configs/runbook plus split train/eval, exact checkpoint resume/sync and resumable evaluation delivered and committed (`e2c6d84`, `0ba9069`, `d0896a3`); D-21 v2 dataset/independent diagnostics delivered; real Colab 0.5B/1.5B v1 smokes and 0.5B v2 triage completed (0.5B triage: 800 steps, best val loss 0.00571; schema 0.7412, exact 0.6941, E2E 0.7412, creative exact 42/67; D-09 quality gates not met, synthetic diagnostic only); 1.5B v2 triage, full winner and 3B not run because Colab T4 allocation returned HTTP 503 across >8h of retries through 08:39 local on 2026-12-23 (L4/H100 entitlement rejected; no active sessions); human data (0/300–600, 0/150–300) and A1 remain blocked; domain review pending |
 
 WEAVE is a deep, weaving-specific creative design system. It translates a
 natural-language creative weaving request into a rich DesignSpec, emits a
@@ -344,8 +344,9 @@ the project owner on 2026-12-15; the normative record is `decisions.md`.
   records committed in `ml/training/results/` and `ml/evaluation/results/`).
   Exact cross-session checkpoint resume/sync, split train/eval and resumable
   evaluation delivered; 1.5B v2 triage, full winner and 3B remain pending because
-  Colab T4 allocation returned HTTP 503 across repeated retry windows on
-  2026-12-23 (L4/H100 entitlement rejected; no active sessions). Historical
+  Colab T4 allocation returned HTTP 503 across repeated retry windows >8h
+  through 08:39 local on 2026-12-23 (L4/H100 entitlement rejected; no active
+  sessions). Historical
   `p6-synthetic-v9` (3,647) and `p6-creative-v1` (3,959) preserved;
   human-reviewed 300–600 and human-authored held-out 150–300 unchanged (0
   today, A1 blocked); local suite 879 tests passed, mypy/Ruff/docs clean.
