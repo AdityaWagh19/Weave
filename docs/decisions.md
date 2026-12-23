@@ -1249,8 +1249,9 @@ and human-authored held-out (150–300) budgets are unchanged.
   no local optimizer state, so exact resume impossible). After exact
   cross-session resume/sync was implemented and tested, Colab `new --gpu T4`
   returned HTTP 503 ("capacity for this runtime may be temporarily
-  unavailable") for repeated allocation attempts across >4h (12-attempt and
-  two 24-attempt backoff windows, ~01:50 and ~03:59 local, plus spot checks);
+  unavailable") for repeated allocation attempts across >8h (12-attempt and
+  two 24-attempt backoff windows, ~01:50 and ~03:59 local, plus spot checks
+  through 08:39 local after a server restart);
   `colab sessions` reports no active sessions, `colab usage` balance 0.00 /
   active assignments 0, and L4/H100 allocation probes were rejected for
   entitlement. T4 is the only approved accelerator available on this account,
