@@ -1,0 +1,553 @@
+{
+  "schema_version": "1.0",
+  "provenance_type": "weave_colab_run_provenance",
+  "mode": "real",
+  "status": "succeeded",
+  "run_id": "p6-creative-qwen15b-qlora-triage-v2",
+  "config_path": "ml/training/configs/p6-creative-qwen15b-qlora-triage-v2.json",
+  "config_sha256": "e003460a9ec6478404d074b4eb86ec1d7121fd2438b91be576ec3d47617ef4d8",
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "dataset_version": "p6-creative-v2",
+  "dataset_hash": "8d76df1a115a37bec33ca7992a22188aaa64a1f14032325a40c4894c18501567",
+  "dataset_manifest": "ml/data_generation/manifests/p6-creative-v2.manifest.json",
+  "dataset_manifest_sha256": "2114375ffbfb4a216b823a6c867ee72639440a08f9088e4f236869dca0f68b6f",
+  "dataset_files": {
+    "datasets/raw/p6-creative-v2/train.jsonl": {
+      "role": "train",
+      "path": "datasets/raw/p6-creative-v2/train.jsonl",
+      "sha256": "791f2f0651a5368ede07b11b7509c5edc8dbb5b49e82b2798fe914166afa57ad",
+      "canonical_sha256": "165730fe810d1d9c2c355d900fdabbecdaf705bc6801dfad67318c0e037a1a00",
+      "bytes": 65183768,
+      "records": 15587,
+      "manifest_file_key": "train.jsonl"
+    },
+    "datasets/raw/p6-creative-v2/validation.jsonl": {
+      "role": "validation",
+      "path": "datasets/raw/p6-creative-v2/validation.jsonl",
+      "sha256": "326520b824d4c38a438e9931d234a55a31882fa0cd542cd0668da8f05c87d9c7",
+      "canonical_sha256": "8f21c407c721aa04320c6695754ef5c581e3a6f79175d3ffe6dd83dea7cec099",
+      "bytes": 7792054,
+      "records": 1768,
+      "manifest_file_key": "validation.jsonl"
+    }
+  },
+  "prompt_template_version": "p6-designspec-extract-1.5",
+  "safety": {
+    "synthetic_only": true,
+    "human_authored_records": 0,
+    "human_reviewed_records": 0,
+    "record_counts": {
+      "train": 15587,
+      "validation": 1768,
+      "independent_eval": 0
+    },
+    "group_leakage": false,
+    "checks": [
+      "no human_authored/human_reviewed true flags in any selected record",
+      "all selected records carry synthetic/curriculum provenance",
+      "no forbidden human/held-out/private tokens in dataset/manifest paths/versions",
+      "manifest file content hashes and record counts verified",
+      "manifest leakage_check passed and train/validation groups disjoint"
+    ]
+  },
+  "bundle_path": "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\bundle.tar.gz",
+  "bundle_sha256": "8c5a1843af6df5d648083b8b296336491ede2f18194d1c5ebb73fa5d56972c71",
+  "bundle_bytes": 8218597,
+  "skip_eval": true,
+  "bundle_manifest_path": "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\bundle_manifest.json",
+  "bundle_manifest_sha256": "27e16eca0c61eada6968948c267c7d6d21d5f96c3bb7da8dca506daa96c5b2c4",
+  "prepare_remote_path": "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\remote_prepare.py",
+  "prepare_remote_sha256": "ff49eee47755e3c550728f2299f5f879b5aeb866c967cc57e1ac96d41887a0b2",
+  "bootstrap_path": "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\remote_bootstrap.py",
+  "bootstrap_sha256": "d4d055c45fffe68b29150eb5a01b231895fb9230b68debc005721092f7bdebf6",
+  "session_name": "weave-p6-creative-qwen15b-qlora-triage-v2-8c5a1843",
+  "gpu": "T4",
+  "high_mem": false,
+  "keep_session": false,
+  "remote_work_dir": "/content/weave_colab/p6-creative-qwen15b-qlora-triage-v2",
+  "remote_bundle_path": "/content/weave_colab/p6-creative-qwen15b-qlora-triage-v2/bundle.tar.gz",
+  "remote_out_dir": "/content/weave_colab/p6-creative-qwen15b-qlora-triage-v2/out",
+  "commands": [
+    {
+      "step": "new",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\colab-state.json",
+        "new",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-triage-v2-8c5a1843",
+        "--gpu",
+        "T4"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\colab-state.json' new -s weave-p6-creative-qwen15b-qlora-triage-v2-8c5a1843 --gpu T4",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "install",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\colab-state.json",
+        "install",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-triage-v2-8c5a1843",
+        "torch==2.6.0",
+        "torchvision==0.21.0",
+        "transformers==4.46.3",
+        "accelerate==1.1.1",
+        "peft==0.13.2",
+        "bitsandbytes==0.45.5",
+        "datasets==3.1.0",
+        "psutil==6.1.0",
+        "lark==1.3.1"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\colab-state.json' install -s weave-p6-creative-qwen15b-qlora-triage-v2-8c5a1843 torch==2.6.0 torchvision==0.21.0 transformers==4.46.3 accelerate==1.1.1 peft==0.13.2 bitsandbytes==0.45.5 datasets==3.1.0 psutil==6.1.0 lark==1.3.1",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "prepare_remote",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\colab-state.json",
+        "exec",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-triage-v2-8c5a1843",
+        "-f",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\remote_prepare.py"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\colab-state.json' exec -s weave-p6-creative-qwen15b-qlora-triage-v2-8c5a1843 -f 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\remote_prepare.py'",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "upload_bundle",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-triage-v2-8c5a1843",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\bundle.tar.gz",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-triage-v2/bundle.tar.gz"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\colab-state.json' upload -s weave-p6-creative-qwen15b-qlora-triage-v2-8c5a1843 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\bundle.tar.gz' /content/weave_colab/p6-creative-qwen15b-qlora-triage-v2/bundle.tar.gz",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "exec_remote",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\colab-state.json",
+        "exec",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-triage-v2-8c5a1843",
+        "--timeout",
+        "0",
+        "-f",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\remote_bootstrap.py"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\colab-state.json' exec -s weave-p6-creative-qwen15b-qlora-triage-v2-8c5a1843 --timeout 0 -f 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\remote_bootstrap.py'",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "download_artifacts",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\colab-state.json",
+        "download",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-triage-v2-8c5a1843",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-triage-v2/out/artifacts.tar.gz",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\artifacts.tar.gz"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\colab-state.json' download -s weave-p6-creative-qwen15b-qlora-triage-v2-8c5a1843 /content/weave_colab/p6-creative-qwen15b-qlora-triage-v2/out/artifacts.tar.gz 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\artifacts.tar.gz'",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "download_summary",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\colab-state.json",
+        "download",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-triage-v2-8c5a1843",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-triage-v2/out/remote_summary.json",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\remote_summary.json"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\colab-state.json' download -s weave-p6-creative-qwen15b-qlora-triage-v2-8c5a1843 /content/weave_colab/p6-creative-qwen15b-qlora-triage-v2/out/remote_summary.json 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\remote_summary.json'",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "download_log",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\colab-state.json",
+        "download",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-triage-v2-8c5a1843",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-triage-v2/out/run.log",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\run.log"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\colab-state.json' download -s weave-p6-creative-qwen15b-qlora-triage-v2-8c5a1843 /content/weave_colab/p6-creative-qwen15b-qlora-triage-v2/out/run.log 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\run.log'",
+      "required": false,
+      "finally": false
+    },
+    {
+      "step": "export_session_log",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\colab-state.json",
+        "log",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-triage-v2-8c5a1843",
+        "-o",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\colab-session.md"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\colab-state.json' log -s weave-p6-creative-qwen15b-qlora-triage-v2-8c5a1843 -o 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\colab-session.md'",
+      "required": false,
+      "finally": false
+    },
+    {
+      "step": "stop",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\colab-state.json",
+        "stop",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-triage-v2-8c5a1843"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\colab-state.json' stop -s weave-p6-creative-qwen15b-qlora-triage-v2-8c5a1843",
+      "required": true,
+      "finally": true
+    }
+  ],
+  "colab_state_path": "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\colab-state.json",
+  "started_at": "2026-12-23T03:41:55Z",
+  "finished_at": "2026-12-23T05:01:16Z",
+  "step_results": [
+    {
+      "step": "new",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\colab-state.json",
+        "new",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-triage-v2-8c5a1843",
+        "--gpu",
+        "T4"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "install",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\colab-state.json",
+        "install",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-triage-v2-8c5a1843",
+        "torch==2.6.0",
+        "torchvision==0.21.0",
+        "transformers==4.46.3",
+        "accelerate==1.1.1",
+        "peft==0.13.2",
+        "bitsandbytes==0.45.5",
+        "datasets==3.1.0",
+        "psutil==6.1.0",
+        "lark==1.3.1"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "prepare_remote",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\colab-state.json",
+        "exec",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-triage-v2-8c5a1843",
+        "-f",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\remote_prepare.py"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "upload_bundle",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-triage-v2-8c5a1843",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\bundle.tar.gz",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-triage-v2/bundle.tar.gz"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "exec_remote",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\colab-state.json",
+        "exec",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-triage-v2-8c5a1843",
+        "--timeout",
+        "0",
+        "-f",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\remote_bootstrap.py"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "download_artifacts",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\colab-state.json",
+        "download",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-triage-v2-8c5a1843",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-triage-v2/out/artifacts.tar.gz",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\artifacts.tar.gz"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "download_summary",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\colab-state.json",
+        "download",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-triage-v2-8c5a1843",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-triage-v2/out/remote_summary.json",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\remote_summary.json"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "download_log",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\colab-state.json",
+        "download",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-triage-v2-8c5a1843",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-triage-v2/out/run.log",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\run.log"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "export_session_log",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\colab-state.json",
+        "log",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-triage-v2-8c5a1843",
+        "-o",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\colab-session.md"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "stop",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\colab-state.json",
+        "stop",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-triage-v2-8c5a1843"
+      ],
+      "returncode": 0
+    }
+  ],
+  "local_selected_adapter_dir": "D:\\weave\\ml\\out\\p6-creative-qwen15b-qlora-triage-v2\\best",
+  "remote_summary": {
+    "artifacts": {
+      "bytes": 615528022,
+      "filename": "artifacts.tar.gz",
+      "files": [
+        "README.md",
+        "adapter_config.json",
+        "adapter_model.safetensors",
+        "best/README.md",
+        "best/adapter_config.json",
+        "best/adapter_model.safetensors",
+        "checkpoints/step-100/README.md",
+        "checkpoints/step-100/adapter_config.json",
+        "checkpoints/step-100/adapter_model.safetensors",
+        "checkpoints/step-200/README.md",
+        "checkpoints/step-200/adapter_config.json",
+        "checkpoints/step-200/adapter_model.safetensors",
+        "checkpoints/step-300/README.md",
+        "checkpoints/step-300/adapter_config.json",
+        "checkpoints/step-300/adapter_model.safetensors",
+        "checkpoints/step-400/README.md",
+        "checkpoints/step-400/adapter_config.json",
+        "checkpoints/step-400/adapter_model.safetensors",
+        "checkpoints/step-500/README.md",
+        "checkpoints/step-500/adapter_config.json",
+        "checkpoints/step-500/adapter_model.safetensors",
+        "checkpoints/step-600/README.md",
+        "checkpoints/step-600/adapter_config.json",
+        "checkpoints/step-600/adapter_model.safetensors",
+        "checkpoints/step-700/README.md",
+        "checkpoints/step-700/adapter_config.json",
+        "checkpoints/step-700/adapter_model.safetensors",
+        "remote_context.json",
+        "run.log",
+        "training_result.json"
+      ],
+      "path": "/content/weave_colab/p6-creative-qwen15b-qlora-triage-v2/out/artifacts.tar.gz",
+      "sha256": "a1dea6415bbd829827718be454499415887f4322e3ec38d646a1b9fc06c5cf7e"
+    },
+    "bundle_manifest_sha256": "3f4433d82cc1069ea2278de71602b4e8948ca1f61682360fe72000390edc6300",
+    "bundle_sha256": "8c5a1843af6df5d648083b8b296336491ede2f18194d1c5ebb73fa5d56972c71",
+    "config_path": "ml/training/configs/p6-creative-qwen15b-qlora-triage-v2.json",
+    "dataset": {
+      "hash": "8d76df1a115a37bec33ca7992a22188aaa64a1f14032325a40c4894c18501567",
+      "manifest_path": "ml/data_generation/manifests/p6-creative-v2.manifest.json",
+      "manifest_sha256": "2114375ffbfb4a216b823a6c867ee72639440a08f9088e4f236869dca0f68b6f",
+      "train_data": "datasets/raw/p6-creative-v2/train.jsonl",
+      "validation_data": "datasets/raw/p6-creative-v2/validation.jsonl",
+      "version": "p6-creative-v2"
+    },
+    "evaluation_data": null,
+    "finished_at": "2026-12-23T04:57:06Z",
+    "gpu": "Tesla T4",
+    "model": "Qwen/Qwen2.5-1.5B-Instruct",
+    "packages": {
+      "accelerate": "1.1.1",
+      "bitsandbytes": "0.45.5",
+      "datasets": "3.1.0",
+      "peft": "0.13.2",
+      "psutil": "6.1.0",
+      "torch": "2.6.0",
+      "torchvision": "0.21.0",
+      "transformers": "4.46.3"
+    },
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "python": "3.13.18",
+    "run_id": "p6-creative-qwen15b-qlora-triage-v2",
+    "safety": {
+      "checks": [
+        "no human_authored/human_reviewed true flags in any selected record",
+        "all selected records carry synthetic/curriculum provenance",
+        "no forbidden human/held-out/private tokens in dataset/manifest paths/versions",
+        "manifest file content hashes and record counts verified",
+        "manifest leakage_check passed and train/validation groups disjoint"
+      ],
+      "group_leakage": false,
+      "human_authored_records": 0,
+      "human_reviewed_records": 0,
+      "record_counts": {
+        "independent_eval": 0,
+        "train": 15587,
+        "validation": 1768
+      },
+      "synthetic_only": true
+    },
+    "selected_adapter_dir": "ml/out/p6-creative-qwen15b-qlora-triage-v2/best",
+    "stage": "complete",
+    "started_at": "2026-12-23T03:43:29Z",
+    "status": "succeeded",
+    "training_artifacts": {
+      "bytes": 136808097,
+      "filename": "training_artifacts.tar.gz",
+      "files": [
+        "README.md",
+        "adapter_config.json",
+        "adapter_model.safetensors",
+        "best/README.md",
+        "best/adapter_config.json",
+        "best/adapter_model.safetensors",
+        "training_result.json"
+      ],
+      "path": "/content/weave_colab/p6-creative-qwen15b-qlora-triage-v2/out/training_artifacts.tar.gz",
+      "sha256": "74bd69578dff1d253a124c00f911a05bc6f117c8d865ed30b8949230685ef693"
+    },
+    "training_result": {
+      "best_step": 800,
+      "best_val_loss": 0.003815,
+      "filename": "training_result.json",
+      "records_used": 15587,
+      "selected_adapter": "best",
+      "selected_adapter_dir": "ml/out/p6-creative-qwen15b-qlora-triage-v2/best",
+      "sha256": "01e28a8f54194a7fba65261bfdfd8e876bfbbd821a33a8c1f9077cf67096ca30",
+      "steps_completed": 800,
+      "stopped_early": false
+    }
+  },
+  "downloaded_artifacts": {
+    "path": "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\artifacts.tar.gz",
+    "sha256": "a1dea6415bbd829827718be454499415887f4322e3ec38d646a1b9fc06c5cf7e",
+    "bytes": 615528022
+  },
+  "extracted_artifacts": {
+    "output_dir": "D:\\weave\\ml\\out\\p6-creative-qwen15b-qlora-triage-v2",
+    "files": [
+      "README.md",
+      "adapter_config.json",
+      "adapter_model.safetensors",
+      "best/README.md",
+      "best/adapter_config.json",
+      "best/adapter_model.safetensors",
+      "checkpoints/step-100/README.md",
+      "checkpoints/step-100/adapter_config.json",
+      "checkpoints/step-100/adapter_model.safetensors",
+      "checkpoints/step-200/README.md",
+      "checkpoints/step-200/adapter_config.json",
+      "checkpoints/step-200/adapter_model.safetensors",
+      "checkpoints/step-300/README.md",
+      "checkpoints/step-300/adapter_config.json",
+      "checkpoints/step-300/adapter_model.safetensors",
+      "checkpoints/step-400/README.md",
+      "checkpoints/step-400/adapter_config.json",
+      "checkpoints/step-400/adapter_model.safetensors",
+      "checkpoints/step-500/README.md",
+      "checkpoints/step-500/adapter_config.json",
+      "checkpoints/step-500/adapter_model.safetensors",
+      "checkpoints/step-600/README.md",
+      "checkpoints/step-600/adapter_config.json",
+      "checkpoints/step-600/adapter_model.safetensors",
+      "checkpoints/step-700/README.md",
+      "checkpoints/step-700/adapter_config.json",
+      "checkpoints/step-700/adapter_model.safetensors",
+      "remote_context.json",
+      "run.log",
+      "training_result.json"
+    ]
+  },
+  "result_path": "D:\\weave\\ml\\training\\results\\p6-creative-qwen15b-qlora-triage-v2.json",
+  "result_sha256": "01e28a8f54194a7fba65261bfdfd8e876bfbbd821a33a8c1f9077cf67096ca30",
+  "error": null,
+  "provenance_path": "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-triage-v2\\run_provenance.json",
+  "provenance_archive_path": "D:\\weave\\ml\\training\\results\\p6-creative-qwen15b-qlora-triage-v2.provenance.json"
+}
