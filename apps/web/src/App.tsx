@@ -1,9 +1,13 @@
 const phases = [
-  { id: "P0", label: "Domain contract and foundation", status: "in progress" },
-  { id: "P1", label: "DSL compiler and IR", status: "planned" },
-  { id: "P2", label: "Pattern engine", status: "planned" },
-  { id: "P3", label: "Validation engine", status: "planned" },
-  { id: "P4", label: "Draft generation", status: "planned" },
+  { id: "P0", label: "Domain contract and foundation", status: "done" },
+  { id: "P1", label: "DSL compiler and IR", status: "done" },
+  { id: "P2", label: "Pattern engine", status: "done" },
+  { id: "P3", label: "Validation engine", status: "done" },
+  { id: "P4", label: "Draft generation", status: "done" },
+  { id: "P5", label: "Digital loom simulator", status: "done" },
+  { id: "P6", label: "NL intelligence and SLM", status: "in progress" },
+  { id: "P7", label: "Visualization", status: "planned" },
+  { id: "P8", label: "Integration", status: "planned" },
 ];
 
 export function App() {
@@ -33,7 +37,9 @@ export function App() {
       </section>
 
       <footer>
-        The UI is a vertical-slice shell until the P7 workspace lands.
+        The deterministic core (P0–P5), creative weaving layer and P6 language
+        layer are implemented; the full P7 workspace is paused until the
+        design MD lands.
       </footer>
     </main>
   );
