@@ -8,6 +8,8 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import threading
+import time
 from pathlib import Path
 from typing import Any
 
@@ -617,6 +619,71 @@ def test_upload_retry_classifier_matches_transient_transport_errors() -> None:
     assert not colab_train._is_transient_upload_error(
         "[colab] Upload failed: File or directory not found"
     )
+
+
+def test_eval_sync_survives_transient_replace_permission_error(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    work_dir = tmp_path / "eval_sync"
+    work_dir.mkdir()
+    colab_config = work_dir / "colab-state.json"
+    colab_config.write_text("{}", encoding="utf-8")
+    payloads = iter(
+        [
+            json.dumps({"next_index": 1, "total_rows": 4}),
+            json.dumps({"next_index": 2, "total_rows": 4}),
+            json.dumps({"next_index": 3, "total_rows": 4}),
+        ]
+    )
+
+    def fake_run(argv: list[str]) -> subprocess.CompletedProcess[str]:
+        destination = Path(argv[-1])
+        destination.write_text(next(payloads), encoding="utf-8")
+        return subprocess.CompletedProcess(argv, 0, "")
+
+    original_replace = Path.replace
+    replace_calls = {"count": 0}
+
+    def flaky_replace(self: Path, target: Path) -> Path:
+        replace_calls["count"] += 1
+        if replace_calls["count"] == 1:
+            raise PermissionError("locked by reader")
+        return original_replace(self, target)
+
+    monkeypatch.setattr(colab_eval, "EVAL_SYNC_POLL_SECONDS", 0.01)
+    monkeypatch.setattr(colab_train, "_run_silent", fake_run)
+    monkeypatch.setattr(Path, "replace", flaky_replace)
+    stop = threading.Event()
+    thread = threading.Thread(
+        target=colab_eval._sync_eval_partials,
+        kwargs={
+            "base_prefix": ["colab"],
+            "colab_config": colab_config,
+            "session_name": "session",
+            "remote_work_dir": "/content/run",
+            "job_names": ["validation"],
+            "local_work_dir": work_dir,
+            "stop_event": stop,
+        },
+        daemon=True,
+    )
+    thread.start()
+    deadline = time.time() + 3.0
+    local_partial = work_dir / "partial_validation.json"
+    while time.time() < deadline:
+        if local_partial.is_file():
+            try:
+                payload = json.loads(local_partial.read_text(encoding="utf-8"))
+                if int(payload.get("next_index", 0)) >= 2:
+                    break
+            except (OSError, json.JSONDecodeError):
+                pass
+        time.sleep(0.01)
+    stop.set()
+    thread.join(timeout=2.0)
+    assert not thread.is_alive()
+    assert json.loads(local_partial.read_text(encoding="utf-8"))["next_index"] >= 2
 
 
 def test_sync_monitor_creates_synced_root_before_persisting_best(

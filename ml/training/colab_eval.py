@@ -98,35 +98,51 @@ def _sync_eval_partials(
 
     seen: dict[str, int] = {}
     while not stop_event.wait(EVAL_SYNC_POLL_SECONDS):
-        for name in job_names:
-            local = local_work_dir / f"partial_{name}.json"
-            temp = local_work_dir / f"partial_{name}.download.json"
-            result = colab_train._run_silent(
-                [
-                    *prefix,
-                    "download",
-                    "-s",
-                    session_name,
-                    f"{remote_work_dir}/partial_{name}.json",
-                    str(temp.resolve()),
-                ]
-            )
-            if result.returncode != 0 or not temp.is_file():
-                with contextlib.suppress(OSError):
-                    temp.unlink()
-                continue
-            try:
-                payload = json.loads(temp.read_text(encoding="utf-8"))
-                next_index = int(payload.get("next_index", 0))
-                total_rows = int(payload.get("total_rows", 0))
-            except (OSError, ValueError, json.JSONDecodeError):
-                with contextlib.suppress(OSError):
-                    temp.unlink()
-                continue
-            temp.replace(local)
-            if seen.get(name) != next_index:
-                seen[name] = next_index
-                sync_log(f"{name}: {next_index}/{total_rows} cases saved")
+        try:
+            for name in job_names:
+                local = local_work_dir / f"partial_{name}.json"
+                temp = local_work_dir / f"partial_{name}.download.json"
+                result = colab_train._run_silent(
+                    [
+                        *prefix,
+                        "download",
+                        "-s",
+                        session_name,
+                        f"{remote_work_dir}/partial_{name}.json",
+                        str(temp.resolve()),
+                    ]
+                )
+                if result.returncode != 0 or not temp.is_file():
+                    with contextlib.suppress(OSError):
+                        temp.unlink()
+                    continue
+                try:
+                    payload = json.loads(temp.read_text(encoding="utf-8"))
+                    next_index = int(payload.get("next_index", 0))
+                    total_rows = int(payload.get("total_rows", 0))
+                except (OSError, ValueError, json.JSONDecodeError):
+                    with contextlib.suppress(OSError):
+                        temp.unlink()
+                    continue
+                replaced = False
+                for attempt in range(5):
+                    try:
+                        temp.replace(local)
+                        replaced = True
+                        break
+                    except OSError:
+                        if attempt < 4:
+                            time.sleep(0.2)
+                if not replaced:
+                    with contextlib.suppress(OSError):
+                        temp.unlink()
+                    continue
+                if seen.get(name) != next_index:
+                    seen[name] = next_index
+                    sync_log(f"{name}: {next_index}/{total_rows} cases saved")
+        except Exception as error:
+            sync_log(f"sync error: {type(error).__name__}: {error}")
+            continue
 
 
 def build_adapter_archive(adapter_dir: Path, archive_path: Path) -> dict[str, Any]:
