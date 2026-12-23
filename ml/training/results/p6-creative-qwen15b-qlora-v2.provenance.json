@@ -1,0 +1,1088 @@
+{
+  "schema_version": "1.0",
+  "provenance_type": "weave_colab_run_provenance",
+  "mode": "real",
+  "status": "succeeded",
+  "run_id": "p6-creative-qwen15b-qlora-v2",
+  "config_path": "ml/training/configs/p6-creative-qwen15b-qlora-v2.json",
+  "config_sha256": "25938c519b887188641e2de8da880669b269c395721e11325eebe7b4fcd18893",
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "dataset_version": "p6-creative-v2",
+  "dataset_hash": "8d76df1a115a37bec33ca7992a22188aaa64a1f14032325a40c4894c18501567",
+  "dataset_manifest": "ml/data_generation/manifests/p6-creative-v2.manifest.json",
+  "dataset_manifest_sha256": "2114375ffbfb4a216b823a6c867ee72639440a08f9088e4f236869dca0f68b6f",
+  "dataset_files": {
+    "datasets/raw/p6-creative-v2/train.jsonl": {
+      "role": "train",
+      "path": "datasets/raw/p6-creative-v2/train.jsonl",
+      "sha256": "791f2f0651a5368ede07b11b7509c5edc8dbb5b49e82b2798fe914166afa57ad",
+      "canonical_sha256": "165730fe810d1d9c2c355d900fdabbecdaf705bc6801dfad67318c0e037a1a00",
+      "bytes": 65183768,
+      "records": 15587,
+      "manifest_file_key": "train.jsonl"
+    },
+    "datasets/raw/p6-creative-v2/validation.jsonl": {
+      "role": "validation",
+      "path": "datasets/raw/p6-creative-v2/validation.jsonl",
+      "sha256": "326520b824d4c38a438e9931d234a55a31882fa0cd542cd0668da8f05c87d9c7",
+      "canonical_sha256": "8f21c407c721aa04320c6695754ef5c581e3a6f79175d3ffe6dd83dea7cec099",
+      "bytes": 7792054,
+      "records": 1768,
+      "manifest_file_key": "validation.jsonl"
+    },
+    "datasets/raw/p6-creative-independent-v1.jsonl": {
+      "role": "independent_eval",
+      "path": "datasets/raw/p6-creative-independent-v1.jsonl",
+      "sha256": "730e5b159b315a6635b7ac4745027729380438201c91b8ba46acb286d18aa5bc",
+      "canonical_sha256": "b71c68a04f6c95dea3d0b3b2fd9e5a1b962878f090bb683cc328ca7d51504213",
+      "bytes": 3534334,
+      "records": 680,
+      "manifest_file_key": "datasets/raw/p6-creative-independent-v1.jsonl"
+    }
+  },
+  "prompt_template_version": "p6-designspec-extract-1.5",
+  "safety": {
+    "synthetic_only": true,
+    "human_authored_records": 0,
+    "human_reviewed_records": 0,
+    "record_counts": {
+      "train": 15587,
+      "validation": 1768,
+      "independent_eval": 680
+    },
+    "group_leakage": false,
+    "checks": [
+      "no human_authored/human_reviewed true flags in any selected record",
+      "all selected records carry synthetic/curriculum provenance",
+      "no forbidden human/held-out/private tokens in dataset/manifest paths/versions",
+      "manifest file content hashes and record counts verified",
+      "manifest leakage_check passed and train/validation groups disjoint"
+    ]
+  },
+  "bundle_path": "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\bundle.tar.gz",
+  "bundle_sha256": "aa04d9f96ce4528d061c5d3a615adf99140ef71d6a2f84778a60d83a4aa91432",
+  "bundle_bytes": 8576721,
+  "skip_eval": true,
+  "bundle_manifest_path": "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\bundle_manifest.json",
+  "bundle_manifest_sha256": "f4e9b3b8dbaca151ddf7126e96c8d38f5b5764f370cfd8ce0aa8f524baee10e2",
+  "prepare_remote_path": "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\remote_prepare.py",
+  "prepare_remote_sha256": "b84e17df18f1415c68c498fe68f50b5a2f695262c1c88e0869957d5deab2441b",
+  "bootstrap_path": "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\remote_bootstrap.py",
+  "bootstrap_sha256": "56baff81f607a3787e63f4aaa02329c48772cc49222b0a9fb4b0bafcc1c895ef",
+  "session_name": "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+  "gpu": "T4",
+  "high_mem": false,
+  "keep_session": false,
+  "remote_work_dir": "/content/weave_colab/p6-creative-qwen15b-qlora-v2",
+  "remote_bundle_path": "/content/weave_colab/p6-creative-qwen15b-qlora-v2/bundle.tar.gz",
+  "remote_out_dir": "/content/weave_colab/p6-creative-qwen15b-qlora-v2/out",
+  "commands": [
+    {
+      "step": "new",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "new",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "--gpu",
+        "T4"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json' new -s weave-p6-creative-qwen15b-qlora-v2-aa04d9f9 --gpu T4",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "install",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "install",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "torch==2.6.0",
+        "torchvision==0.21.0",
+        "transformers==4.46.3",
+        "accelerate==1.1.1",
+        "peft==0.13.2",
+        "bitsandbytes==0.45.5",
+        "datasets==3.1.0",
+        "psutil==6.1.0",
+        "lark==1.3.1"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json' install -s weave-p6-creative-qwen15b-qlora-v2-aa04d9f9 torch==2.6.0 torchvision==0.21.0 transformers==4.46.3 accelerate==1.1.1 peft==0.13.2 bitsandbytes==0.45.5 datasets==3.1.0 psutil==6.1.0 lark==1.3.1",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "prepare_remote",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "exec",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "-f",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\remote_prepare.py"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json' exec -s weave-p6-creative-qwen15b-qlora-v2-aa04d9f9 -f 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\remote_prepare.py'",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "upload_bundle",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\bundle.tar.gz",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/bundle.tar.gz"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json' upload -s weave-p6-creative-qwen15b-qlora-v2-aa04d9f9 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\bundle.tar.gz' /content/weave_colab/p6-creative-qwen15b-qlora-v2/bundle.tar.gz",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "upload_resume_part_000",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part000",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part000"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json' upload -s weave-p6-creative-qwen15b-qlora-v2-aa04d9f9 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part000' /content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part000",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "upload_resume_part_001",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part001",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part001"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json' upload -s weave-p6-creative-qwen15b-qlora-v2-aa04d9f9 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part001' /content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part001",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "upload_resume_part_002",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part002",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part002"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json' upload -s weave-p6-creative-qwen15b-qlora-v2-aa04d9f9 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part002' /content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part002",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "upload_resume_part_003",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part003",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part003"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json' upload -s weave-p6-creative-qwen15b-qlora-v2-aa04d9f9 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part003' /content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part003",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "upload_resume_part_004",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part004",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part004"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json' upload -s weave-p6-creative-qwen15b-qlora-v2-aa04d9f9 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part004' /content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part004",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "upload_resume_part_005",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part005",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part005"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json' upload -s weave-p6-creative-qwen15b-qlora-v2-aa04d9f9 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part005' /content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part005",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "upload_resume_part_006",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part006",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part006"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json' upload -s weave-p6-creative-qwen15b-qlora-v2-aa04d9f9 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part006' /content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part006",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "upload_resume_part_007",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part007",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part007"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json' upload -s weave-p6-creative-qwen15b-qlora-v2-aa04d9f9 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part007' /content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part007",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "upload_resume_part_008",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part008",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part008"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json' upload -s weave-p6-creative-qwen15b-qlora-v2-aa04d9f9 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part008' /content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part008",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "upload_resume_part_009",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part009",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part009"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json' upload -s weave-p6-creative-qwen15b-qlora-v2-aa04d9f9 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part009' /content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part009",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "upload_resume_part_010",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part010",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part010"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json' upload -s weave-p6-creative-qwen15b-qlora-v2-aa04d9f9 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part010' /content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part010",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "upload_resume_part_011",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part011",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part011"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json' upload -s weave-p6-creative-qwen15b-qlora-v2-aa04d9f9 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part011' /content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part011",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "upload_resume_part_012",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part012",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part012"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json' upload -s weave-p6-creative-qwen15b-qlora-v2-aa04d9f9 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part012' /content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part012",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "upload_resume_part_013",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part013",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part013"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json' upload -s weave-p6-creative-qwen15b-qlora-v2-aa04d9f9 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part013' /content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part013",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "upload_resume_part_014",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part014",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part014"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json' upload -s weave-p6-creative-qwen15b-qlora-v2-aa04d9f9 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part014' /content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part014",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "upload_resume_part_015",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part015",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part015"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json' upload -s weave-p6-creative-qwen15b-qlora-v2-aa04d9f9 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part015' /content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part015",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "upload_resume_part_016",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part016",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part016"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json' upload -s weave-p6-creative-qwen15b-qlora-v2-aa04d9f9 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part016' /content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part016",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "assemble_resume",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "exec",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "-f",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\remote_assemble_resume.py"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json' exec -s weave-p6-creative-qwen15b-qlora-v2-aa04d9f9 -f 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\remote_assemble_resume.py'",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "exec_remote",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "exec",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "--timeout",
+        "0",
+        "-f",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\remote_bootstrap.py"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json' exec -s weave-p6-creative-qwen15b-qlora-v2-aa04d9f9 --timeout 0 -f 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\remote_bootstrap.py'",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "download_artifacts",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "download",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/out/artifacts.tar.gz",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\artifacts.tar.gz"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json' download -s weave-p6-creative-qwen15b-qlora-v2-aa04d9f9 /content/weave_colab/p6-creative-qwen15b-qlora-v2/out/artifacts.tar.gz 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\artifacts.tar.gz'",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "download_summary",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "download",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/out/remote_summary.json",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\remote_summary.json"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json' download -s weave-p6-creative-qwen15b-qlora-v2-aa04d9f9 /content/weave_colab/p6-creative-qwen15b-qlora-v2/out/remote_summary.json 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\remote_summary.json'",
+      "required": true,
+      "finally": false
+    },
+    {
+      "step": "download_log",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "download",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/out/run.log",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\run.log"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json' download -s weave-p6-creative-qwen15b-qlora-v2-aa04d9f9 /content/weave_colab/p6-creative-qwen15b-qlora-v2/out/run.log 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\run.log'",
+      "required": false,
+      "finally": false
+    },
+    {
+      "step": "export_session_log",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "log",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "-o",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-session.md"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json' log -s weave-p6-creative-qwen15b-qlora-v2-aa04d9f9 -o 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-session.md'",
+      "required": false,
+      "finally": false
+    },
+    {
+      "step": "stop",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "stop",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9"
+      ],
+      "rendered": "'D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe' --config 'D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json' stop -s weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+      "required": true,
+      "finally": true
+    }
+  ],
+  "colab_state_path": "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+  "resume_archive_path": "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz",
+  "resume_archive_sha256": "493d328633589d21e2d603f931af977256a506fccf8f269becac121ed235aafb",
+  "resume_checkpoint_step": "step-1000",
+  "resume_checkpoint_path": "/content/weave_colab/p6-creative-qwen15b-qlora-v2/bundle/ml/out/p6-creative-qwen15b-qlora-v2/checkpoints/step-1000",
+  "resume_extract_dir": "/content/weave_colab/p6-creative-qwen15b-qlora-v2/bundle/ml/out/p6-creative-qwen15b-qlora-v2",
+  "resume_upload_mode": "chunked",
+  "resume_upload_chunk_count": 17,
+  "resume_upload_chunk_bytes": 272555731,
+  "resume_assemble_path": "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\remote_assemble_resume.py",
+  "resume_assemble_sha256": "3b7200e5bff0e5669683d90cf44b2baa6ec014f6a6b76ba9f8f62d6d8b0e4b70",
+  "started_at": "2026-12-23T11:45:20Z",
+  "finished_at": "2026-12-23T12:13:22Z",
+  "step_results": [
+    {
+      "step": "new",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "new",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "--gpu",
+        "T4"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "install",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "install",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "torch==2.6.0",
+        "torchvision==0.21.0",
+        "transformers==4.46.3",
+        "accelerate==1.1.1",
+        "peft==0.13.2",
+        "bitsandbytes==0.45.5",
+        "datasets==3.1.0",
+        "psutil==6.1.0",
+        "lark==1.3.1"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "prepare_remote",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "exec",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "-f",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\remote_prepare.py"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "upload_bundle",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\bundle.tar.gz",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/bundle.tar.gz"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "upload_resume_part_000",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part000",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part000"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "upload_resume_part_001",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part001",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part001"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "upload_resume_part_002",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part002",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part002"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "upload_resume_part_003",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part003",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part003"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "upload_resume_part_004",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part004",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part004"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "upload_resume_part_005",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part005",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part005"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "upload_resume_part_006",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part006",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part006"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "upload_resume_part_007",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part007",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part007"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "upload_resume_part_008",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part008",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part008"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "upload_resume_part_009",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part009",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part009"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "upload_resume_part_010",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part010",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part010"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "upload_resume_part_011",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part011",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part011"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "upload_resume_part_012",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part012",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part012"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "upload_resume_part_013",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part013",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part013"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "upload_resume_part_014",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part014",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part014"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "upload_resume_part_015",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part015",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part015"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "upload_resume_part_016",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "upload",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\resume.tar.gz.part016",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/resume.tar.gz.part016"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "assemble_resume",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "exec",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "-f",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\remote_assemble_resume.py"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "exec_remote",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "exec",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "--timeout",
+        "0",
+        "-f",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\remote_bootstrap.py"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "download_artifacts",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "download",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/out/artifacts.tar.gz",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\artifacts.tar.gz"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "download_summary",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "download",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/out/remote_summary.json",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\remote_summary.json"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "download_log",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "download",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "/content/weave_colab/p6-creative-qwen15b-qlora-v2/out/run.log",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\run.log"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "export_session_log",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "log",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9",
+        "-o",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-session.md"
+      ],
+      "returncode": 0
+    },
+    {
+      "step": "stop",
+      "argv": [
+        "D:\\WSL\\tmp\\colab-win-venv\\Scripts\\colab.exe",
+        "--config",
+        "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\colab-state.json",
+        "stop",
+        "-s",
+        "weave-p6-creative-qwen15b-qlora-v2-aa04d9f9"
+      ],
+      "returncode": 0
+    }
+  ],
+  "local_selected_adapter_dir": "D:\\weave\\ml\\out\\p6-creative-qwen15b-qlora-v2\\best",
+  "remote_summary": {
+    "artifacts": {
+      "bytes": 273613130,
+      "filename": "artifacts.tar.gz",
+      "files": [
+        "README.md",
+        "adapter_config.json",
+        "adapter_model.safetensors",
+        "best/adapter_config.json",
+        "best/adapter_model.safetensors",
+        "checkpoints/step-1000/adapter_config.json",
+        "checkpoints/step-1000/adapter_model.safetensors",
+        "checkpoints/step-1200/README.md",
+        "checkpoints/step-1200/adapter_config.json",
+        "checkpoints/step-1200/adapter_model.safetensors",
+        "remote_context.json",
+        "run.log",
+        "training_result.json"
+      ],
+      "path": "/content/weave_colab/p6-creative-qwen15b-qlora-v2/out/artifacts.tar.gz",
+      "sha256": "7b6071d3256a51b85ad07456df30aaa26bd0a1f7adb09cd00d67dfe76914e107"
+    },
+    "bundle_manifest_sha256": "20d533194338a949d8e19202f55918bbab62c8096be9131c89497866423b1987",
+    "bundle_sha256": "aa04d9f96ce4528d061c5d3a615adf99140ef71d6a2f84778a60d83a4aa91432",
+    "config_path": "ml/training/configs/p6-creative-qwen15b-qlora-v2.json",
+    "dataset": {
+      "hash": "8d76df1a115a37bec33ca7992a22188aaa64a1f14032325a40c4894c18501567",
+      "manifest_path": "ml/data_generation/manifests/p6-creative-v2.manifest.json",
+      "manifest_sha256": "2114375ffbfb4a216b823a6c867ee72639440a08f9088e4f236869dca0f68b6f",
+      "train_data": "datasets/raw/p6-creative-v2/train.jsonl",
+      "validation_data": "datasets/raw/p6-creative-v2/validation.jsonl",
+      "version": "p6-creative-v2"
+    },
+    "evaluation_data": {
+      "bytes": 3534334,
+      "canonical_sha256": "b71c68a04f6c95dea3d0b3b2fd9e5a1b962878f090bb683cc328ca7d51504213",
+      "manifest_dataset_version": "p6-creative-independent-v1",
+      "manifest_path": "ml/data_generation/manifests/p6-creative-independent-v1.manifest.json",
+      "manifest_sha256": "b006be586fe4b3454d9cab938ad817aae4f48373b7fbf47ffa78b0ba80e05177",
+      "path": "datasets/raw/p6-creative-independent-v1.jsonl",
+      "records": 680,
+      "role": "independent_eval",
+      "sha256": "730e5b159b315a6635b7ac4745027729380438201c91b8ba46acb286d18aa5bc"
+    },
+    "finished_at": "2026-12-23T12:11:49Z",
+    "gpu": "Tesla T4",
+    "model": "Qwen/Qwen2.5-1.5B-Instruct",
+    "packages": {
+      "accelerate": "1.1.1",
+      "bitsandbytes": "0.45.5",
+      "datasets": "3.1.0",
+      "peft": "0.13.2",
+      "psutil": "6.1.0",
+      "torch": "2.6.0",
+      "torchvision": "0.21.0",
+      "transformers": "4.46.3"
+    },
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "python": "3.13.18",
+    "resume_checkpoint": "/content/weave_colab/p6-creative-qwen15b-qlora-v2/bundle/ml/out/p6-creative-qwen15b-qlora-v2/checkpoints/step-1000",
+    "run_id": "p6-creative-qwen15b-qlora-v2",
+    "safety": {
+      "checks": [
+        "no human_authored/human_reviewed true flags in any selected record",
+        "all selected records carry synthetic/curriculum provenance",
+        "no forbidden human/held-out/private tokens in dataset/manifest paths/versions",
+        "manifest file content hashes and record counts verified",
+        "manifest leakage_check passed and train/validation groups disjoint"
+      ],
+      "group_leakage": false,
+      "human_authored_records": 0,
+      "human_reviewed_records": 0,
+      "record_counts": {
+        "independent_eval": 680,
+        "train": 15587,
+        "validation": 1768
+      },
+      "synthetic_only": true
+    },
+    "selected_adapter_dir": "ml/out/p6-creative-qwen15b-qlora-v2/best",
+    "stage": "complete",
+    "started_at": "2026-12-23T11:50:49Z",
+    "status": "succeeded",
+    "training_artifacts": {
+      "bytes": 136809142,
+      "filename": "training_artifacts.tar.gz",
+      "files": [
+        "README.md",
+        "adapter_config.json",
+        "adapter_model.safetensors",
+        "best/adapter_config.json",
+        "best/adapter_model.safetensors",
+        "training_result.json"
+      ],
+      "path": "/content/weave_colab/p6-creative-qwen15b-qlora-v2/out/training_artifacts.tar.gz",
+      "sha256": "e90991768199eb7a69c4c7e825dfdb468cac88ab26b8f9692e54e262096bbf44"
+    },
+    "training_result": {
+      "best_step": 900,
+      "best_val_loss": 0.002287,
+      "filename": "training_result.json",
+      "records_used": 15587,
+      "selected_adapter": "best",
+      "selected_adapter_dir": "ml/out/p6-creative-qwen15b-qlora-v2/best",
+      "sha256": "b1fead742e9b90ba6124fe390a96620ce831ffc1b834ef311a7d150920c62523",
+      "steps_completed": 1200,
+      "stopped_early": true
+    }
+  },
+  "downloaded_artifacts": {
+    "path": "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\artifacts.tar.gz",
+    "sha256": "7b6071d3256a51b85ad07456df30aaa26bd0a1f7adb09cd00d67dfe76914e107",
+    "bytes": 273613130
+  },
+  "extracted_artifacts": {
+    "output_dir": "D:\\weave\\ml\\out\\p6-creative-qwen15b-qlora-v2",
+    "files": [
+      "README.md",
+      "adapter_config.json",
+      "adapter_model.safetensors",
+      "best/adapter_config.json",
+      "best/adapter_model.safetensors",
+      "checkpoints/step-1000/adapter_config.json",
+      "checkpoints/step-1000/adapter_model.safetensors",
+      "checkpoints/step-1200/README.md",
+      "checkpoints/step-1200/adapter_config.json",
+      "checkpoints/step-1200/adapter_model.safetensors",
+      "remote_context.json",
+      "run.log",
+      "training_result.json"
+    ]
+  },
+  "result_path": "D:\\weave\\ml\\training\\results\\p6-creative-qwen15b-qlora-v2.json",
+  "result_sha256": "b1fead742e9b90ba6124fe390a96620ce831ffc1b834ef311a7d150920c62523",
+  "error": null,
+  "provenance_path": "D:\\weave\\ml\\out\\colab\\p6-creative-qwen15b-qlora-v2\\run_provenance.json",
+  "provenance_archive_path": "D:\\weave\\ml\\training\\results\\p6-creative-qwen15b-qlora-v2.provenance.json"
+}
