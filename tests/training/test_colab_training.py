@@ -1344,6 +1344,8 @@ def test_eval_bootstrap_render_and_adapter_archive(tmp_path: Path) -> None:
     assert "__EVAL_RUN_SPEC_JSON__" not in text
     assert info_a["sha256"] in text
     assert "WEAVE_EVAL_STATUS=succeeded" in text
+    assert "snapshot_download(repo_id=model_id)" in text
+    assert "caching base model files for offline evaluation" in text
     empty_dir = tmp_path / "empty_adapter"
     empty_dir.mkdir()
     with pytest.raises(colab_train.ConfigValidationError, match="adapter_config"):

@@ -154,6 +154,23 @@ def run_eval(spec: dict[str, Any]) -> int:
             f"records={json.dumps(dataset_info['safety']['record_counts'], sort_keys=True)}"
         )
 
+        model_id = str(normalized["model"])
+        log_line(f"caching base model files for offline evaluation: {model_id}")
+        try:
+            from huggingface_hub import snapshot_download  # type: ignore[import-not-found]
+        except ImportError as error:
+            raise EvalStageError(
+                "model_cache", "huggingface_hub is unavailable in the eval runtime"
+            ) from error
+        try:
+            snapshot_download(repo_id=model_id)
+        except Exception as error:
+            raise EvalStageError(
+                "model_cache",
+                f"could not cache base model {model_id!r}: {error}",
+            ) from error
+        log_line(f"base model cache ready: {model_id}")
+
         evaluation_cfg = normalized["evaluation"]
         jobs: list[tuple[str, str, Path, int]] = []
         if evaluation_cfg["run_validation"]:
