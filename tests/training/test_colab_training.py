@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import io
 import json
 import shutil
@@ -546,6 +547,76 @@ def test_resume_archive_and_plan_uploads_checkpoint_for_exact_resume(
     assert "resume_checkpoint_path" in bootstrap_text
     assert "--resume-checkpoint" in bootstrap_text
     assert "--skip-eval" in bootstrap_text
+
+
+def test_large_resume_archive_uses_chunked_upload_and_remote_assembly(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    repo = _make_fixture_repo(tmp_path)
+    config_path = _config_path(repo, "p6-creative-qwen15b-qlora-triage-v2.json")
+    work_dir = tmp_path / "run_resume_chunked"
+    bundle = colab_train.build_bundle(repo, config_path, work_dir)
+    checkpoint_dir = tmp_path / "synced" / "checkpoints" / "step-100"
+    checkpoint_dir.mkdir(parents=True)
+    for filename, content in (
+        ("adapter_config.json", b'{"r":16}\n'),
+        ("adapter_model.safetensors", b"weights\n"),
+        ("checkpoint_state.pt", b"state\n"),
+    ):
+        (checkpoint_dir / filename).write_bytes(content)
+    best_dir = tmp_path / "synced" / "best"
+    best_dir.mkdir(parents=True)
+    (best_dir / "adapter_config.json").write_text('{"r":16}\n', encoding="utf-8")
+    (best_dir / "adapter_model.safetensors").write_bytes(b"best\n")
+    archive = tmp_path / "resume_archive.tar.gz"
+    info = colab_train.write_resume_archive(checkpoint_dir, best_dir, archive)
+    monkeypatch.setattr(
+        colab_train,
+        "RESUME_UPLOAD_CHUNK_BYTES",
+        max(1, int(info["bytes"]) // 4),
+    )
+    plan = colab_train.build_plan(
+        bundle,
+        repo,
+        work_dir,
+        colab_bin="colab",
+        skip_eval=True,
+        resume_checkpoint=checkpoint_dir,
+        resume_best_dir=best_dir,
+    )
+    steps = [command["step"] for command in plan["commands"]]
+    part_steps = [step for step in steps if step.startswith("upload_resume_part_")]
+    assert len(part_steps) >= 4
+    assert "upload_resume" not in steps
+    assert (
+        steps.index(part_steps[-1])
+        < steps.index("assemble_resume")
+        < steps.index("exec_remote")
+    )
+    chunks = plan["resume_upload_chunks"]
+    assert len(chunks) == len(part_steps)
+    assert sum(int(chunk["bytes"]) for chunk in chunks) == info["bytes"]
+    reassembled = b"".join(Path(chunk["path"]).read_bytes() for chunk in chunks)
+    assert hashlib.sha256(reassembled).hexdigest() == info["sha256"]
+    assert plan["resume_upload_mode"] == "chunked"
+    assemble_path = Path(plan["resume_assemble_path"])
+    assemble_text = assemble_path.read_text(encoding="utf-8")
+    compile(assemble_text, "remote_assemble_resume.py", "exec")
+    assert info["sha256"] in assemble_text
+    for chunk in chunks:
+        assert str(chunk["name"]) in assemble_text
+
+
+def test_upload_retry_classifier_matches_transient_transport_errors() -> None:
+    assert colab_train._is_transient_upload_error(
+        "[colab] Upload failed: ('Connection aborted.', "
+        "TimeoutError('The write operation timed out'))"
+    )
+    assert colab_train._is_transient_upload_error("[colab] Upload failed: HTTP 503")
+    assert not colab_train._is_transient_upload_error(
+        "[colab] Upload failed: File or directory not found"
+    )
 
 
 def test_sync_monitor_creates_synced_root_before_persisting_best(

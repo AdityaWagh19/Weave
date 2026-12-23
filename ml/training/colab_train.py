@@ -65,6 +65,9 @@ REMOTE_TRAIN_SCRIPT = "ml/training/colab/remote_train.py"
 DEFAULT_REMOTE_ROOT = "/content/weave_colab"
 REMOTE_RECOVERY_POLL_SECONDS = 30.0
 REMOTE_RECOVERY_TIMEOUT_SECONDS = 48 * 60 * 60
+RESUME_UPLOAD_CHUNK_BYTES = 16 * 1024 * 1024
+UPLOAD_RETRY_ATTEMPTS = 5
+UPLOAD_RETRY_BASE_SECONDS = 10.0
 
 ALLOWED_CLOUD_MODELS = (
     "Qwen/Qwen2.5-0.5B-Instruct",
@@ -1484,6 +1487,102 @@ def write_resume_archive(
     }
 
 
+def write_resume_chunks(
+    archive_path: Path,
+    *,
+    chunk_size: int | None = None,
+) -> list[dict[str, Any]]:
+    """Split a large resume archive into deterministic upload-sized chunks."""
+    archive_path = archive_path.resolve()
+    if chunk_size is None:
+        chunk_size = RESUME_UPLOAD_CHUNK_BYTES
+    if chunk_size <= 0:
+        raise ConfigValidationError("resume chunk_size must be positive")
+    for old in sorted(archive_path.parent.glob(f"{archive_path.name}.part*")):
+        if old.is_file():
+            old.unlink()
+    chunks: list[dict[str, Any]] = []
+    with archive_path.open("rb") as handle:
+        index = 0
+        while True:
+            data = handle.read(chunk_size)
+            if not data:
+                break
+            name = f"{archive_path.name}.part{index:03d}"
+            part = archive_path.parent / name
+            part.write_bytes(data)
+            chunks.append(
+                {
+                    "name": name,
+                    "path": str(part.resolve()),
+                    "bytes": len(data),
+                    "sha256": hashlib.sha256(data).hexdigest(),
+                }
+            )
+            index += 1
+    if not chunks:
+        raise ConfigValidationError(f"resume archive is empty: {archive_path}")
+    return chunks
+
+
+def write_resume_assemble_script(
+    work_dir: Path,
+    *,
+    remote_work_dir: str,
+    remote_resume_path: str,
+    part_names: list[str],
+    expected_sha256: str,
+) -> Path:
+    """Write the remote script that reassembles chunked resume uploads."""
+    work_dir.mkdir(parents=True, exist_ok=True)
+    assemble_path = work_dir / "remote_assemble_resume.py"
+    lines = [
+        '"""Generated per-run Colab resume archive assembly (template)."""',
+        "from __future__ import annotations",
+        "import hashlib",
+        "from pathlib import Path",
+        "",
+        f"REMOTE_WORK_DIR = Path({remote_work_dir!r})",
+        f"REMOTE_RESUME_PATH = Path({remote_resume_path!r})",
+        f"PART_NAMES = {part_names!r}",
+        f"EXPECTED_SHA256 = {expected_sha256!r}",
+        "",
+        "",
+        "def main() -> int:",
+        "    digest = hashlib.sha256()",
+        "    with REMOTE_RESUME_PATH.open(\"wb\") as out:",
+        "        for name in PART_NAMES:",
+        "            part = REMOTE_WORK_DIR / name",
+        "            if not part.is_file():",
+        "                raise SystemExit(f\"missing resume chunk: {part}\")",
+        "            with part.open(\"rb\") as handle:",
+        "                while True:",
+        "                    block = handle.read(1024 * 1024)",
+        "                    if not block:",
+        "                        break",
+        "                    out.write(block)",
+        "                    digest.update(block)",
+        "    actual = digest.hexdigest()",
+        "    if actual != EXPECTED_SHA256:",
+        "        raise SystemExit(",
+        "            \"resume archive sha256 mismatch after assembly: \"",
+        "            f\"expected {EXPECTED_SHA256}, got {actual}\"",
+        "        )",
+        "    for name in PART_NAMES:",
+        "        (REMOTE_WORK_DIR / name).unlink(missing_ok=True)",
+        "    print(f\"WEAVE_RESUME_ASSEMBLED_SHA256={actual}\", flush=True)",
+        "    return 0",
+        "",
+        "",
+        "if __name__ == \"__main__\":",
+        "    raise SystemExit(main())",
+    ]
+    assemble_path.write_text(
+        "\n".join(lines) + "\n", encoding="utf-8", newline="\n"
+    )
+    return assemble_path
+
+
 SYNC_POLL_SECONDS = 15.0
 
 
@@ -1736,6 +1835,8 @@ def build_plan(
     resume_remote_path: str | None = None
     resume_extract_dir: str | None = None
     resume_checkpoint_path: str | None = None
+    resume_chunks: list[dict[str, Any]] = []
+    resume_assemble_path: Path | None = None
     if resume_checkpoint is not None:
         resume_info = write_resume_archive(
             resume_checkpoint, resume_best_dir, work_dir / "resume.tar.gz"
@@ -1745,6 +1846,16 @@ def build_plan(
         resume_checkpoint_path = (
             f"{resume_extract_dir}/{resume_info['checkpoint_rel']}"
         )
+        resume_archive_path = Path(str(resume_info["path"]))
+        if resume_archive_path.stat().st_size > RESUME_UPLOAD_CHUNK_BYTES:
+            resume_chunks = write_resume_chunks(resume_archive_path)
+            resume_assemble_path = write_resume_assemble_script(
+                work_dir,
+                remote_work_dir=remote_work_dir,
+                remote_resume_path=resume_remote_path,
+                part_names=[str(chunk["name"]) for chunk in resume_chunks],
+                expected_sha256=str(resume_info["sha256"]),
+            )
     bootstrap_path = write_bootstrap_script(
         repo_root,
         work_dir,
@@ -1875,24 +1986,57 @@ def build_plan(
         ]
     )
     if resume_info is not None and resume_remote_path is not None:
-        upload_resume = {
-            "step": "upload_resume",
-            "argv": [
-                *prefix,
-                "upload",
-                "-s",
-                chosen_session,
-                str((work_dir / "resume.tar.gz").resolve()),
-                resume_remote_path,
-            ],
-            "required": True,
-        }
         exec_index = next(
             index
             for index, command in enumerate(commands)
             if command["step"] == "exec_remote"
         )
-        commands.insert(exec_index, upload_resume)
+        if resume_chunks:
+            assert resume_assemble_path is not None
+            resume_commands = [
+                {
+                    "step": f"upload_resume_part_{index:03d}",
+                    "argv": [
+                        *prefix,
+                        "upload",
+                        "-s",
+                        chosen_session,
+                        str(chunk["path"]),
+                        f"{remote_work_dir}/{chunk['name']}",
+                    ],
+                    "required": True,
+                }
+                for index, chunk in enumerate(resume_chunks)
+            ]
+            resume_commands.append(
+                {
+                    "step": "assemble_resume",
+                    "argv": [
+                        *prefix,
+                        "exec",
+                        "-s",
+                        chosen_session,
+                        "-f",
+                        str(resume_assemble_path.resolve()),
+                    ],
+                    "required": True,
+                }
+            )
+            commands[exec_index:exec_index] = resume_commands
+        else:
+            upload_resume = {
+                "step": "upload_resume",
+                "argv": [
+                    *prefix,
+                    "upload",
+                    "-s",
+                    chosen_session,
+                    str((work_dir / "resume.tar.gz").resolve()),
+                    resume_remote_path,
+                ],
+                "required": True,
+            }
+            commands.insert(exec_index, upload_resume)
     if not chosen_keep:
         commands.append(
             {
@@ -1917,6 +2061,22 @@ def build_plan(
         "resume_remote_path": resume_remote_path,
         "resume_extract_dir": resume_extract_dir,
         "resume_checkpoint_path": resume_checkpoint_path,
+        "resume_upload_mode": (
+            "chunked"
+            if resume_chunks
+            else ("single" if resume_info is not None else None)
+        ),
+        "resume_upload_chunks": resume_chunks,
+        "resume_assemble_path": (
+            str(resume_assemble_path.resolve())
+            if resume_assemble_path is not None
+            else None
+        ),
+        "resume_assemble_sha256": (
+            _sha256_file(resume_assemble_path)
+            if resume_assemble_path is not None
+            else None
+        ),
         "prepare_remote_path": str(prepare_path.resolve()),
         "prepare_remote_sha256": _sha256_file(prepare_path),
         "bootstrap_path": str(bootstrap_path.resolve()),
@@ -2028,6 +2188,19 @@ def make_provenance(
         provenance["resume_checkpoint_step"] = resume_archive["step"]
         provenance["resume_checkpoint_path"] = plan.get("resume_checkpoint_path")
         provenance["resume_extract_dir"] = plan.get("resume_extract_dir")
+        provenance["resume_upload_mode"] = plan.get(
+            "resume_upload_mode", "single"
+        )
+        resume_chunks = plan.get("resume_upload_chunks") or []
+        if resume_chunks:
+            provenance["resume_upload_chunk_count"] = len(resume_chunks)
+            provenance["resume_upload_chunk_bytes"] = sum(
+                int(chunk["bytes"]) for chunk in resume_chunks
+            )
+            provenance["resume_assemble_path"] = plan.get("resume_assemble_path")
+            provenance["resume_assemble_sha256"] = plan.get(
+                "resume_assemble_sha256"
+            )
     if started_at is not None or finished_at is not None:
         provenance["started_at"] = started_at
         provenance["finished_at"] = finished_at
@@ -2127,6 +2300,24 @@ def _is_transient_new_error(output: str) -> bool:
             "capacity for this runtime may be temporarily unavailable",
             "allocation refused",
             "temporarily unavailable",
+        )
+    )
+
+
+def _is_transient_upload_error(output: str) -> bool:
+    lowered = output.lower()
+    return any(
+        token in lowered
+        for token in (
+            "timed out",
+            "timeout",
+            "connection aborted",
+            "connection reset",
+            "broken pipe",
+            "http 500",
+            "http 502",
+            "http 503",
+            "http 504",
         )
     )
 
@@ -2399,6 +2590,30 @@ def execute_plan(
                     print(
                         "[retry] colab new failed transiently "
                         f"(attempt {new_attempts}/{NEW_RETRY_ATTEMPTS}); "
+                        f"retrying in {wait_seconds:.0f}s",
+                        flush=True,
+                    )
+                    time.sleep(wait_seconds)
+            elif command["step"].startswith("upload_"):
+                upload_attempts = 0
+                while True:
+                    completed = _execute_command(
+                        command["argv"], transcript_path=transcript_path
+                    )
+                    if (
+                        completed.returncode == 0
+                        or not _is_transient_upload_error(completed.stdout or "")
+                    ):
+                        break
+                    upload_attempts += 1
+                    if upload_attempts >= UPLOAD_RETRY_ATTEMPTS:
+                        break
+                    wait_seconds = min(
+                        60.0, UPLOAD_RETRY_BASE_SECONDS * upload_attempts
+                    )
+                    print(
+                        f"[retry] colab {command['step']} failed transiently "
+                        f"(attempt {upload_attempts}/{UPLOAD_RETRY_ATTEMPTS}); "
                         f"retrying in {wait_seconds:.0f}s",
                         flush=True,
                     )
