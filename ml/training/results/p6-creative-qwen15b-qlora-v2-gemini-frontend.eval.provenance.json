@@ -1,0 +1,333 @@
+{
+  "provenance_type": "kaggle_eval",
+  "status": "succeeded",
+  "run_id": "p6-creative-qwen15b-qlora-v2-gemini-frontend",
+  "started_at": "2026-12-24T09:19:40Z",
+  "finished_at": "2026-12-24T14:05:48Z",
+  "asset_manifest": {
+    "schema_version": 1,
+    "run_id": "p6-creative-qwen15b-qlora-v2-gemini-frontend",
+    "model": "Qwen/Qwen2.5-1.5B-Instruct",
+    "dataset_version": "p6-creative-v2",
+    "frontend_model": "gemini-3.5-flash-lite",
+    "frontend_prompt_version": "weave-groq-query-normalizer-1.0",
+    "frontend_records": 1080,
+    "max_new_tokens": 768,
+    "timeout_seconds": 180.0,
+    "bundle_file": "eval_bundle.tar.gz.bin",
+    "bundle_sha256": "d5327ec5e61c816b6abbce59c6e89c53fc999cedace446f0917de60de504a39c",
+    "bundle_bytes": 8577940,
+    "adapter_file": "adapter.tar.gz.bin",
+    "adapter_sha256": "4428c0620e8fc4ad76c9de43101a6d23635f663702d4e0aaf6db81b01007cbc2",
+    "adapter_bytes": 68400300,
+    "frontend_file": "frontend_prompts.json",
+    "frontend_sha256": "fb7c5380af94aac3b16fc6b8753d15e93b8be36a7d170f50ff9f7616748bb5bd",
+    "frontend_bytes": 1336305,
+    "synthetic_only": true
+  },
+  "jobs": {
+    "validation": {
+      "name": "validation",
+      "command": [
+        "/usr/bin/python3",
+        "/kaggle/working/bundle/ml/evaluation/evaluate.py",
+        "--adapter",
+        "local-hf",
+        "--model",
+        "Qwen/Qwen2.5-1.5B-Instruct",
+        "--adapter-path",
+        "/kaggle/working/adapter",
+        "--dataset",
+        "/kaggle/working/bundle/datasets/raw/p6-creative-v2/validation.jsonl",
+        "--output",
+        "/kaggle/working/validation.json",
+        "--device",
+        "cuda",
+        "--dtype",
+        "float16",
+        "--max-new-tokens",
+        "768",
+        "--timeout-seconds",
+        "180.0",
+        "--limit",
+        "400",
+        "--frontend-prompts",
+        "/kaggle/working/frontend_prompts.json",
+        "--load-in-4bit"
+      ],
+      "output_file": "validation.json",
+      "log_file": "validation.log",
+      "started_at": "2026-12-24T09:23:44Z",
+      "limit": 400,
+      "dataset": "datasets/raw/p6-creative-v2/validation.jsonl",
+      "gpu": 0,
+      "returncode": 0,
+      "finished_at": "2026-12-24T11:35:34Z",
+      "report_exists": true,
+      "report_sha256": "3dc286c33610059523cccee5d4abaca5e1a7a6cc419f55e336030e3bdcf63aee",
+      "metrics": {
+        "cases": 400,
+        "top_mismatch_fields": {
+          "motifs": 167,
+          "colourways": 106,
+          "dimensions": 74,
+          "parameters": 71,
+          "repeat": 54,
+          "yarn_systems": 43,
+          "application": 36,
+          "status": 29,
+          "structure": 25,
+          "variant": 25,
+          "construction": 22,
+          "panels": 21
+        },
+        "supported_cases": 333,
+        "creative_cases": 293,
+        "creative_exact_matches": 246,
+        "update_cases": 26,
+        "clarify_expected_cases": 40,
+        "unsupported_cases": 27,
+        "schema_validity_supported": 0.8919,
+        "exact_match_supported": 0.8108,
+        "exact_match_all": 0.7575,
+        "slot_prf_supported": {
+          "correct": 7927,
+          "predicted": 7984,
+          "expected": 8825,
+          "precision": 0.9929,
+          "recall": 0.8982,
+          "f1": 0.9432
+        },
+        "dsl_syntax_validity_supported": 0.8799,
+        "dsl_semantic_validity_supported": 0.8799,
+        "end_to_end_compile_success_supported": 0.8799,
+        "unsupported_cases_count": 27,
+        "unsupported_hallucinations": 0,
+        "unsupported_hallucination_rate": 0.0,
+        "clarification_precision": 0.907,
+        "clarification_recall": 0.975,
+        "latency_mean_s": 20.761,
+        "latency_p95_s": 49.577,
+        "model_latency_mean_s": 17.928,
+        "model_latency_p95_s": 39.886,
+        "repair_attempts_distribution": {
+          "0": 356,
+          "1": 44
+        },
+        "status_confusion": {
+          "clarify": {
+            "clarify": 39,
+            "error": 1
+          },
+          "ok": {
+            "clarify": 4,
+            "error": 36,
+            "ok": 293
+          },
+          "unsupported": {
+            "unsupported": 27
+          }
+        },
+        "repair_success_cases": 2
+      },
+      "gates": {
+        "thresholds": {
+          "schema_validity_min": 0.95,
+          "exact_match_min": 0.85,
+          "unsupported_hallucinations_max": 0,
+          "clarification_precision_min": 0.8,
+          "e2e_compile_success_min": 0.9,
+          "deterministic_emitter_compile_rate_min": 1.0,
+          "latency_p95_s_0_5b_max": 8.0,
+          "latency_p95_s_1_5b_max": 15.0
+        },
+        "checks": {
+          "schema_validity": false,
+          "exact_match": false,
+          "unsupported_hallucinations": true,
+          "clarification_precision": true,
+          "end_to_end_compile": false,
+          "deterministic_emitter_compile": true,
+          "latency_p95": false
+        },
+        "quality_thresholds_met": false,
+        "latency_limit_s": 15.0,
+        "latency_applicable": true,
+        "acceptance_eligible_human_heldout": false,
+        "a1_acceptance_status": "fail"
+      },
+      "frontend": {
+        "schema_version": 1,
+        "frontend_prompt_version": "weave-groq-query-normalizer-1.0",
+        "model": "gemini-3.5-flash-lite",
+        "source_path": "/kaggle/working/frontend_prompts.json",
+        "file_sha256": "fb7c5380af94aac3b16fc6b8753d15e93b8be36a7d170f50ff9f7616748bb5bd",
+        "effective_prompt_hashes": "ce6227ea75781a72d08c08559bbc9bddab83125aa2a2f094cb7d1e013a3ae955",
+        "guardrail_status_counts": {
+          "fallback": 76,
+          "ok": 176,
+          "passthrough": 148
+        },
+        "used_original_prompt_cases": 224
+      }
+    },
+    "independent_eval": {
+      "name": "independent_eval",
+      "command": [
+        "/usr/bin/python3",
+        "/kaggle/working/bundle/ml/evaluation/evaluate.py",
+        "--adapter",
+        "local-hf",
+        "--model",
+        "Qwen/Qwen2.5-1.5B-Instruct",
+        "--adapter-path",
+        "/kaggle/working/adapter",
+        "--dataset",
+        "/kaggle/working/bundle/datasets/raw/p6-creative-independent-v1.jsonl",
+        "--output",
+        "/kaggle/working/independent_eval.json",
+        "--device",
+        "cuda",
+        "--dtype",
+        "float16",
+        "--max-new-tokens",
+        "768",
+        "--timeout-seconds",
+        "180.0",
+        "--limit",
+        "680",
+        "--frontend-prompts",
+        "/kaggle/working/frontend_prompts.json",
+        "--load-in-4bit"
+      ],
+      "output_file": "independent_eval.json",
+      "log_file": "independent_eval.log",
+      "started_at": "2026-12-24T09:23:44Z",
+      "limit": 680,
+      "dataset": "datasets/raw/p6-creative-independent-v1.jsonl",
+      "gpu": 1,
+      "returncode": 0,
+      "finished_at": "2026-12-24T14:05:47Z",
+      "report_exists": true,
+      "report_sha256": "a5f7e4efcc952f6c99ff32ed9adb29aade634313105a4c9f312f0ae9316dcc1c",
+      "metrics": {
+        "cases": 680,
+        "top_mismatch_fields": {
+          "motifs": 430,
+          "application": 409,
+          "colourways": 293,
+          "dimensions": 142,
+          "parameters": 135,
+          "status": 76,
+          "repeat": 56,
+          "construction": 43,
+          "structure": 25,
+          "variant": 23,
+          "panels": 17,
+          "physical_dimensions": 12
+        },
+        "supported_cases": 608,
+        "creative_cases": 680,
+        "creative_exact_matches": 427,
+        "update_cases": 40,
+        "clarify_expected_cases": 44,
+        "unsupported_cases": 28,
+        "schema_validity_supported": 0.9145,
+        "exact_match_supported": 0.5411,
+        "exact_match_all": 0.5118,
+        "slot_prf_supported": {
+          "correct": 16428,
+          "predicted": 16753,
+          "expected": 18956,
+          "precision": 0.9806,
+          "recall": 0.8666,
+          "f1": 0.9201
+        },
+        "dsl_syntax_validity_supported": 0.8487,
+        "dsl_semantic_validity_supported": 0.8487,
+        "end_to_end_compile_success_supported": 0.8487,
+        "unsupported_cases_count": 28,
+        "unsupported_hallucinations": 0,
+        "unsupported_hallucination_rate": 0.0,
+        "clarification_precision": 0.4878,
+        "clarification_recall": 0.9091,
+        "latency_mean_s": 25.505,
+        "latency_p95_s": 58.48,
+        "model_latency_mean_s": 21.738,
+        "model_latency_p95_s": 53.685,
+        "repair_attempts_distribution": {
+          "0": 595,
+          "1": 85
+        },
+        "status_confusion": {
+          "clarify": {
+            "clarify": 40,
+            "error": 4
+          },
+          "ok": {
+            "clarify": 40,
+            "error": 52,
+            "ok": 516
+          },
+          "unsupported": {
+            "clarify": 2,
+            "error": 8,
+            "unsupported": 18
+          }
+        },
+        "repair_success_cases": 7
+      },
+      "gates": {
+        "thresholds": {
+          "schema_validity_min": 0.95,
+          "exact_match_min": 0.85,
+          "unsupported_hallucinations_max": 0,
+          "clarification_precision_min": 0.8,
+          "e2e_compile_success_min": 0.9,
+          "deterministic_emitter_compile_rate_min": 1.0,
+          "latency_p95_s_0_5b_max": 8.0,
+          "latency_p95_s_1_5b_max": 15.0
+        },
+        "checks": {
+          "schema_validity": false,
+          "exact_match": false,
+          "unsupported_hallucinations": true,
+          "clarification_precision": false,
+          "end_to_end_compile": false,
+          "deterministic_emitter_compile": true,
+          "latency_p95": false
+        },
+        "quality_thresholds_met": false,
+        "latency_limit_s": 15.0,
+        "latency_applicable": true,
+        "acceptance_eligible_human_heldout": false,
+        "a1_acceptance_status": "fail"
+      },
+      "frontend": {
+        "schema_version": 1,
+        "frontend_prompt_version": "weave-groq-query-normalizer-1.0",
+        "model": "gemini-3.5-flash-lite",
+        "source_path": "/kaggle/working/frontend_prompts.json",
+        "file_sha256": "fb7c5380af94aac3b16fc6b8753d15e93b8be36a7d170f50ff9f7616748bb5bd",
+        "effective_prompt_hashes": "4fda6fc569af6b5c15661b2096090631cd0d43c3bbe5bca1399864c89ba609c3",
+        "guardrail_status_counts": {
+          "fallback": 32,
+          "ok": 188,
+          "passthrough": 460
+        },
+        "used_original_prompt_cases": 492
+      }
+    }
+  },
+  "environment": {
+    "python": "3.13.16 (main, Oct  1 2026, 15:40:24) [GCC 13.3.0]",
+    "platform": "Linux-6.18.67+-x86_64-with-glibc2.39",
+    "torch": "2.6.0+cu124",
+    "cuda_available": true,
+    "device_count": 2,
+    "gpus": [
+      "Tesla T4",
+      "Tesla T4"
+    ]
+  }
+}

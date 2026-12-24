@@ -116,13 +116,19 @@ latency p95 39.137 s; independent failed exact_match 0.3882 and latency p95
 61.875 s. Both 0.5B and 1.5B fail the quality gates, so 3B fallback training
 started 2026-12-24 and was cleanly paused at the synced step-200 checkpoint
 (`ml/out/colab/p6-creative-qwen3b-qlora-v2/synced/checkpoints/step-200`,
-preserved; resumable; no 3B result yet) to free the T4 for the owner-directed
+preserved; resumable; no 3B result yet; paused pending owner stop/go, no owner
+decision made now) to free the T4 for the owner-directed
 Groq/Gemini front-end diagnostic experiment (two 60-case Groq smokes recorded;
 full 1080-case Gemini normalization artifact completed; Kaggle 2x T4 smoke
-passed; full Kaggle evaluation running with provisional validation-shard metrics
-and independent shard not final; deterministic hybrid router prepared and hybrid
-kernel running concurrently on Kaggle T4 x2 alongside the full Gemini kernel (as
-of 2026-12-24 18:14 local; hybrid results not final); synthetic diagnostic only, not acceptance
+passed; full Kaggle Gemini evaluation completed: final validation schema 0.8919
+/ exact 0.8108 / E2E 0.8799 / creative 246/293 / unsupported 0/27 /
+clarification 0.9070 / emitter 1.0 / p95 49.577 s; final independent schema
+0.9145 / exact 0.5411 / E2E 0.8487 / creative 427/680 / unsupported 0/28 /
+clarification 0.4878 / emitter 1.0 / p95 58.48 s; both
+`quality_thresholds_met=false`, `a1_acceptance_status=fail`, failing D-09 gates
+and 85-90% target; **OFFLINE HEADLINE RECONSTRUCTION PREVIEW ? NOT AN OFFICIAL REPORT** (no slot P/R/F1; per-case slot counts absent) schema 0.9189 / exact 0.8468 / E2E 0.9129 / creative 248/293 /
+clarification 0.95 / p95 49.577 s; official hybrid kernel still RUNNING on
+Kaggle T4 x2, observed 2026-12-24 19:37 local with results not final); synthetic diagnostic only, not acceptance
 evidence; no threshold/acceptance changes).
 Tooling milestones
 `2d984eb` (chunked resume upload), `2039ddd` (chunked adapter upload for eval)

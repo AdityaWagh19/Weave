@@ -46,12 +46,18 @@ Reordering notes:
   D-22 (owner, 2026-12-24) deferred human-reviewed seeds, human-authored held-out
   prompts, A1 acceptance evidence and DR-01..DR-10 domain review to future scope
   (not current-phase blockers; A1 acceptance not claimed/passed). 3B training is
-  paused at the synced step-200 checkpoint; the Groq/Gemini front-end diagnostic
-  is a synthetic diagnostic experiment only, not acceptance evidence (full
-  1080-case Gemini normalization artifact complete; Kaggle evaluation running
-  with provisional validation-shard metrics and independent shard not final;
-  hybrid kernel running concurrently on Kaggle T4 x2 alongside the full Gemini
-  kernel (as of 2026-12-24 18:14 local; hybrid results not final)).
+  paused at the synced step-200 checkpoint pending owner stop/go (no owner
+  decision made now); the Groq/Gemini front-end diagnostic is a synthetic
+  diagnostic experiment only, not acceptance evidence (full 1080-case Gemini
+  normalization artifact complete; full Kaggle Gemini evaluation completed:
+  final validation schema 0.8919 / exact 0.8108 / E2E 0.8799 / creative 246/293
+  / unsupported 0/27 / clarification 0.9070 / emitter 1.0 / p95 49.577 s; final
+  independent schema 0.9145 / exact 0.5411 / E2E 0.8487 / creative 427/680 /
+  unsupported 0/28 / clarification 0.4878 / emitter 1.0 / p95 58.48 s; both
+  `quality_thresholds_met=false`, `a1_acceptance_status=fail`, failing D-09
+  gates and 85-90% target; **OFFLINE HEADLINE RECONSTRUCTION PREVIEW ? NOT AN OFFICIAL REPORT** (no slot P/R/F1; per-case slot counts absent) schema 0.9189 / exact 0.8468 / E2E 0.9129 / creative 248/293 /
+  clarification 0.95 / p95 49.577 s; official hybrid kernel still RUNNING on
+  Kaggle T4 x2, observed 2026-12-24 19:37 local with results not final).
   Do not remove R1 features.
 
 ### 1.1 Phase numbering

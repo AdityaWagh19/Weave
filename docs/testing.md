@@ -242,18 +242,23 @@ Also required:
   `weave-groq-query-normalizer-1.0`, 1080 records: 608 passthrough / 364 ok /
   108 fallback / 0 errors, SHA-256
   `fb7c5380af94aac3b16fc6b8753d15e93b8be36a7d170f50ff9f7616748bb5bd`); the
-  Kaggle 2x T4 smoke passed; the full Kaggle evaluation kernel was running with
-  provisional validation-shard metrics (schema 0.8919, exact supported 0.8108,
-  exact all 0.7575, E2E 0.8799, creative 246/293, unsupported 0/27,
-  clarification precision 0.9070 / recall 0.975, emitter 1.0, latency mean
-  20.761 s / p95 49.577 s [model p95 39.886 s], repairs 0:356 / 1:44, status
-  errors 36 supported, `quality_thresholds_met=false` — schema/exact/E2E/latency
-  fail, unsupported/clarification/emitter pass) and independent shard not final
-  (full report after completion; no mid-run independent claim). The
-  deterministic hybrid router is prepared (1080 records: 291 normalized / 789
-  baseline routes) and the hybrid kernel is running concurrently on Kaggle T4 x2
-  alongside the full Gemini kernel (as of 2026-12-24 18:14 local; hybrid results
-  not final). Human
+  Kaggle 2x T4 smoke passed; the full Kaggle Gemini kernel completed
+  successfully (elapsed 17168.3 s / ~4h46m; both jobs rc=0) with final
+  validation schema 0.8919 / exact supported 0.8108 / exact all 0.7575 / E2E
+  0.8799 / creative 246/293 / unsupported 0/27 / clarification precision 0.9070 /
+  recall 0.975 / emitter 1.0 / latency mean 20.761 s / p95 49.577 s (model p95
+  39.886 s) and final independent schema 0.9145 / exact supported 0.5411 / exact
+  all 0.5118 / E2E 0.8487 / creative 427/680 / unsupported 0/28 /
+  clarification precision 0.4878 / recall 0.9091 / emitter 1.0 / latency mean
+  25.505 s / p95 58.48 s (model p95 53.685 s); both
+  `quality_thresholds_met=false`, `a1_acceptance_status=fail`, failing D-09
+  gates and 85-90% target. The deterministic hybrid router is prepared (1080
+  records: 291 normalized / 789 baseline routes); offline hybrid validation
+  headline preview (OFFLINE HEADLINE RECONSTRUCTION PREVIEW, NOT AN OFFICIAL
+  REPORT; no slot P/R/F1) schema 0.9189 / exact 0.8468 / E2E 0.9129 / creative
+  248/293 / clarification 0.95 / p95 49.577 s; official hybrid kernel still
+  RUNNING on Kaggle T4 x2 (observed 2026-12-24 19:37 local; results not final).
+  Human
   data/A1 acceptance evidence and DR-01..DR-10 domain review are
   Deferred (future scope) per D-22 (not current-phase blockers; A1 acceptance
   not claimed/passed).

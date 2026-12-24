@@ -11,13 +11,16 @@ local 100-step pipeline smoke, real Colab T4 v1 smoke/v2 triage, and full 1.5B
 training (`fd3e838`) and evaluation (`6adc4a0`) complete — validation passed all
 quality checks except latency p95 39.137 s; independent failed exact_match 0.3882
 and latency p95 61.875 s; synthetic diagnostics only; 3B training paused at
-synced step-200 checkpoint, resumable, since 2026-12-24; owner-directed
-Groq/Gemini front-end diagnostic in progress: full 1080-case Gemini normalization
-artifact completed, Kaggle 2x T4 smoke passed, full Kaggle evaluation running
-with provisional validation-shard metrics and independent shard not final,
-deterministic hybrid router prepared and hybrid kernel running concurrently on
-Kaggle T4 x2 alongside the full Gemini kernel (as of 2026-12-24 18:14 local;
-hybrid results not final); synthetic
+synced step-200 checkpoint, resumable, since 2026-12-24 (pending owner stop/go);
+owner-directed Groq/Gemini front-end diagnostic full Kaggle Gemini evaluation
+completed (final validation schema 0.8919 / exact 0.8108 / E2E 0.8799 / creative
+246/293 / unsupported 0/27 / clarification 0.9070 / emitter 1.0 / p95 49.577 s;
+final independent schema 0.9145 / exact 0.5411 / E2E 0.8487 / creative 427/680
+/ unsupported 0/28 / clarification 0.4878 / emitter 1.0 / p95 58.48 s; both
+`quality_thresholds_met=false`, `a1_acceptance_status=fail`, failing D-09 gates
+and 85-90% target), **OFFLINE HEADLINE RECONSTRUCTION PREVIEW ? NOT AN OFFICIAL REPORT** (no slot P/R/F1; per-case slot counts absent) (schema 0.9189 / exact 0.8468 / E2E 0.9129 / creative 248/293 /
+clarification 0.95 / p95 49.577 s), official hybrid kernel still RUNNING on
+Kaggle T4 x2 (observed 2026-12-24 19:37 local; results not final); synthetic
 diagnostic only, not acceptance evidence; human evidence/A1 acceptance and
 DR-01..DR-10 domain review Deferred (future scope) per D-22, not current-phase
 blockers).
@@ -463,10 +466,15 @@ R1 modular monolith (SRS §3.3):
   smoke/v2 triage complete; 1.5B selected triage winner; full 1.5B
   training/evaluation complete but failed exact_match and latency_p95; synthetic
   diagnostics only; 3B training paused at synced step-200 checkpoint, resumable,
-  2026-12-24; Groq/Gemini front-end diagnostic in progress with full Gemini
-  normalization artifact complete, Kaggle evaluation provisional/in-progress,
-  hybrid kernel running concurrently on Kaggle T4 x2 alongside the full Gemini
-  kernel (as of 2026-12-24 18:14 local; hybrid results not final); synthetic diagnostic only) delivered `p6-creative-v2` (17,355 synthetic records:
+  2026-12-24 (pending owner stop/go); Groq/Gemini front-end diagnostic full
+  Kaggle Gemini evaluation completed (final validation schema 0.8919 / exact
+  0.8108 / E2E 0.8799 / creative 246/293 / clarification 0.9070 / emitter 1.0 /
+  p95 49.577 s; final independent schema 0.9145 / exact 0.5411 / E2E 0.8487 /
+  creative 427/680 / clarification 0.4878 / emitter 1.0 / p95 58.48 s; both
+  `quality_thresholds_met=false`, `a1_acceptance_status=fail`, failing D-09
+  gates and 85-90% target), **OFFLINE HEADLINE RECONSTRUCTION PREVIEW ? NOT AN OFFICIAL REPORT** (no slot P/R/F1; per-case slot counts absent) (schema 0.9189 / exact 0.8468 / E2E 0.9129 / creative 248/293
+  / clarification 0.95 / p95 49.577 s), official hybrid kernel still RUNNING on
+  Kaggle T4 x2 (observed 2026-12-24 19:37 local; results not final); synthetic diagnostic only) delivered `p6-creative-v2` (17,355 synthetic records:
   15,587 train / 1,768 validation, 2,890 groups, 0 shared, 2,632 unique specs;
   12,099 creative / 5,256 legacy; manifest
   `ml/data_generation/manifests/p6-creative-v2.manifest.json`) and independent
@@ -506,18 +514,20 @@ R1 modular monolith (SRS §3.3):
   `weave-groq-query-normalizer-1.0`, 1080 records: 608 passthrough / 364 ok /
   108 fallback / 0 errors, SHA-256
   `fb7c5380af94aac3b16fc6b8753d15e93b8be36a7d170f50ff9f7616748bb5bd`); Kaggle 2x
-  T4 smoke passed; full Kaggle evaluation running with provisional
-  validation-shard metrics (schema 0.8919, exact supported 0.8108, exact all
-  0.7575, E2E 0.8799, creative 246/293, unsupported 0/27, clarification
-  precision 0.9070 / recall 0.975, emitter 1.0, latency mean 20.761 s / p95
-  49.577 s [model p95 39.886 s], repairs 0:356 / 1:44, status errors 36
-  supported, `quality_thresholds_met=false` — schema/exact/E2E/latency fail,
-  unsupported/clarification/emitter pass) and independent shard not final;
-  deterministic hybrid router prepared (1080 records: 291 normalized / 789
-  baseline routes; validation 327 identical to Gemini + 73 passthroughs
-  reverted; independent 0 differences) and hybrid kernel running concurrently on
-  Kaggle T4 x2 alongside the full Gemini kernel (as of 2026-12-24 18:14 local;
-  hybrid results not final)). No threshold/acceptance
+  T4 smoke passed; full Kaggle Gemini evaluation completed (elapsed 17168.3 s /
+  ~4h46m; both jobs rc=0): final validation schema 0.8919, exact supported
+  0.8108, exact all 0.7575, E2E 0.8799, creative 246/293, unsupported 0/27,
+  clarification 0.9070 / recall 0.975, emitter 1.0, latency mean 20.761 s / p95
+  49.577 s (model p95 39.886 s), repairs 0:356 / 1:44, status errors 36
+  supported; final independent schema 0.9145, exact supported 0.5411, exact all
+  0.5118, E2E 0.8487, creative 427/680, unsupported 0/28, clarification 0.4878 /
+  recall 0.9091, emitter 1.0, latency mean 25.505 s / p95 58.48 s (model p95
+  53.685 s), repairs 0:595 / 1:85; both `quality_thresholds_met=false`,
+  `a1_acceptance_status=fail`, failing D-09 gates and 85-90% target. Offline
+  hybrid validation headline preview NOT an official report [schema 0.9189 /
+  exact 0.8468 / E2E 0.9129 / creative 248/293 / clarification 0.95 / p95
+  49.577 s]; official hybrid kernel still RUNNING on Kaggle T4 x2 (observed
+  2026-12-24 19:37 local; results not final). No threshold/acceptance
   changes; human evidence/A1 acceptance and DR-01..DR-10 domain review are
   Deferred (future scope) per D-22 (not current-phase blockers; A1 not
   claimed/passed).
@@ -547,7 +557,7 @@ R1 modular monolith (SRS §3.3):
 | Client state/data | TanStack Query + Zustand (or equivalent) | Proposed | Server artifacts vs local view state; avoid overengineering. |
 | Testing | pytest, Hypothesis, Playwright, Vitest | Proposed | Unit/property/E2E/visual. |
 | ML | PyTorch, HF Transformers, PEFT/LoRA, Datasets | SRS (Appendix D) | Fine-tuning/adaptation; training offline. |
-| Training efficiency | QLoRA 4-bit (bitsandbytes), gradient checkpointing, `trl` | Proposed (D-17/D-20/D-21) | Fits the 4 GB local GPU for small models; local-only remains default/fallback. Optional cloud-assisted LoRA/QLoRA training and synthetic-only eval sweeps via Google Colab CLI/cloud GPU (existing tooling/fallback) and, per the dated 2026-12-24 D-20 amendment, Kaggle Notebooks T4 x2 (long synthetic-only runs) are approved for synthetic/curriculum data only; never upload human data/private/secrets/API keys/Kaggle-OAuth tokens; credentials outside repo; private datasets/kernels with manifest/hash verification. Colab tooling/runbook/configs delivered and dry-run verified; real Colab T4 v1 smokes and 0.5B/1.5B v2 triage diagnostics completed (1.5B selected winner; full 1.5B training/evaluation completed but failed exact_match 0.3882 and latency_p95 61.875 s on synthetic independent diagnostics; synthetic diagnostics only; 3B training paused at synced step-200 checkpoint, resumable, 2026-12-24); Groq/Gemini front-end diagnostic in progress (full Gemini normalization artifact complete; Kaggle evaluation running with provisional validation-shard metrics and independent shard not final; hybrid kernel running concurrently on Kaggle T4 x2 alongside the full Gemini kernel (as of 2026-12-24 18:14 local; hybrid results not final); synthetic diagnostic only). |
+| Training efficiency | QLoRA 4-bit (bitsandbytes), gradient checkpointing, `trl` | Proposed (D-17/D-20/D-21) | Fits the 4 GB local GPU for small models; local-only remains default/fallback. Optional cloud-assisted LoRA/QLoRA training and synthetic-only eval sweeps via Google Colab CLI/cloud GPU (existing tooling/fallback) and, per the dated 2026-12-24 D-20 amendment, Kaggle Notebooks T4 x2 (long synthetic-only runs) are approved for synthetic/curriculum data only; never upload human data/private/secrets/API keys/Kaggle-OAuth tokens; credentials outside repo; private datasets/kernels with manifest/hash verification. Colab tooling/runbook/configs delivered and dry-run verified; real Colab T4 v1 smokes and 0.5B/1.5B v2 triage diagnostics completed (1.5B selected winner; full 1.5B training/evaluation completed but failed exact_match 0.3882 and latency_p95 61.875 s on synthetic independent diagnostics; synthetic diagnostics only; 3B training paused at synced step-200 checkpoint, resumable (2026-12-24; pending owner stop/go); Groq/Gemini front-end diagnostic full Kaggle Gemini evaluation completed (final validation schema 0.8919 / exact 0.8108 / E2E 0.8799 / creative 246/293 / clarification 0.9070 / emitter 1.0 / p95 49.577 s; final independent schema 0.9145 / exact 0.5411 / E2E 0.8487 / creative 427/680 / clarification 0.4878 / emitter 1.0 / p95 58.48 s; both `quality_thresholds_met=false`, `a1_acceptance_status=fail`, failing D-09 gates and 85-90% target); **OFFLINE HEADLINE RECONSTRUCTION PREVIEW ? NOT AN OFFICIAL REPORT** (no slot P/R/F1; per-case slot counts absent); official hybrid kernel still RUNNING on Kaggle T4 x2 (observed 2026-12-24 19:37 local; results not final); synthetic diagnostic only). |
 | Inference | HF Transformers or llama.cpp/GGUF behind adapter | Proposed | Candidate set benchmarked per D-08; 0.5B local, 1.5B 4-bit/GGUF, CPU fallback. |
 | Creative design layer | `packages/design` (`weave-design`) | Implemented and tested (D-18/D-19) | Deterministic motif masks, creative lowering/capability limitations, DesignPreview + SVG, DesignSession; reuses pattern/validation/draft/simulator. |
 | Packaging | uv/pyproject, pnpm, Docker Compose | Proposed | Reproducible environments; SRS only requires documented Python env. |
@@ -610,7 +620,7 @@ TLS, rate limiting and a privacy review.
 | Model hallucination | Adapter + schema validation + deterministic DSL emitter option (D-07); no tools. |
 | Creative intent silently lost | Structured `CapabilityLimitation` records + warnings for clipping/out-of-bounds/motif clipping and validation/draft/loom/simulation failures; no silent simplification or rejection (D-19). |
 | Creative extension breaks existing hashes | Optional creative fields/declarations/section omitted when absent; golden regression for non-creative DesignSpec/DSL/IR and P6 v9/v10 fixtures (D-18). |
-| Creative underfitting/coverage gaps and confounded model comparison | Delivered balanced synthetic corpus `p6-creative-v2` (17,355 records) + independent assistant-authored creative diagnostic set `p6-creative-independent-v1` (680 prompts, not acceptance-eligible) + shared-recipe configs/tooling/runbook and family-consistent Qwen2.5-Instruct 0.5B/1.5B/3B smoke/full ladder; local 100-step smoke complete (underfit pipeline-only), real Colab T4 v1 smokes and clean 0.5B/1.5B v2 triage diagnostics complete (1.5B selected winner; both triage runs fail T4 latency); full 1.5B training/evaluation completed but failed exact_match 0.3882 and latency_p95 61.875 s on synthetic independent diagnostics (validation passed all quality checks except latency p95 39.137 s; `acceptance_eligible_human_heldout=false`, `a1_acceptance_status=fail`); 3B training paused at synced step-200 checkpoint (resumable; no result yet); owner-directed Groq/Gemini front-end diagnostic in progress (full 1080-case Gemini normalization artifact completed; Kaggle 2x T4 smoke passed; full Kaggle evaluation running with provisional validation-shard metrics and independent shard not final; deterministic hybrid router prepared and hybrid kernel running concurrently on Kaggle T4 x2 alongside the full Gemini kernel (as of 2026-12-24 18:14 local; hybrid results not final); synthetic diagnostic only, not acceptance evidence); synthetic only, never human data (D-20/D-21; D-20 amendment 2026-12-24 adds Kaggle T4 x2 alongside Colab tooling/fallback); human data/A1 acceptance and DR-01..DR-10 domain review Deferred (future scope) per D-22 (not current-phase blockers). |
+| Creative underfitting/coverage gaps and confounded model comparison | Delivered balanced synthetic corpus `p6-creative-v2` (17,355 records) + independent assistant-authored creative diagnostic set `p6-creative-independent-v1` (680 prompts, not acceptance-eligible) + shared-recipe configs/tooling/runbook and family-consistent Qwen2.5-Instruct 0.5B/1.5B/3B smoke/full ladder; local 100-step smoke complete (underfit pipeline-only), real Colab T4 v1 smokes and clean 0.5B/1.5B v2 triage diagnostics complete (1.5B selected winner; both triage runs fail T4 latency); full 1.5B training/evaluation completed but failed exact_match 0.3882 and latency_p95 61.875 s on synthetic independent diagnostics (validation passed all quality checks except latency p95 39.137 s; `acceptance_eligible_human_heldout=false`, `a1_acceptance_status=fail`); 3B training paused at synced step-200 checkpoint (resumable; no result yet); owner-directed Groq/Gemini front-end diagnostic full Kaggle Gemini evaluation completed (final validation schema 0.8919 / exact 0.8108 / E2E 0.8799 / creative 246/293 / clarification 0.9070 / emitter 1.0 / p95 49.577 s; final independent schema 0.9145 / exact 0.5411 / E2E 0.8487 / creative 427/680 / clarification 0.4878 / emitter 1.0 / p95 58.48 s; both `quality_thresholds_met=false`, `a1_acceptance_status=fail`, failing D-09 gates and 85-90% target); **OFFLINE HEADLINE RECONSTRUCTION PREVIEW ? NOT AN OFFICIAL REPORT** (no slot P/R/F1; per-case slot counts absent); official hybrid kernel still RUNNING on Kaggle T4 x2 (observed 2026-12-24 19:37 local; results not final); synthetic diagnostic only, not acceptance evidence); synthetic only, never human data (D-20/D-21; D-20 amendment 2026-12-24 adds Kaggle T4 x2 alongside Colab tooling/fallback); human data/A1 acceptance and DR-01..DR-10 domain review Deferred (future scope) per D-22 (not current-phase blockers). |
 | Design vs simulator state confusion | Separate DesignSession state machine and P5 simulator state machine; DesignPreview separate from loom 2D/3D views (D-19). |
 | Simulation state loss | Event-sourced run + snapshots + last-committed-state rule; single-worker R1. |
 | 3D schedule/perf | Simplified geometry/textured fabric + LOD + 2D fallback (D-12). |
@@ -686,13 +696,16 @@ training/evaluation completed but failed quality gates (`exact_match` 0.3882 and
 all quality checks except latency p95 39.137 s; `acceptance_eligible_human_heldout=false`,
 `a1_acceptance_status=fail`), 3B training is paused at the synced step-200
 checkpoint (preserved; resumable; no 3B result yet) and the owner-directed
-Groq/Gemini front-end diagnostic is in progress (full 1080-case Gemini
-normalization artifact complete; Kaggle 2x T4 smoke passed; full Kaggle
-evaluation running with provisional validation-shard metrics and independent
-shard not final; deterministic hybrid router prepared and hybrid kernel running
-concurrently on Kaggle T4 x2 alongside the full Gemini kernel (as of 2026-12-24
-18:14 local; hybrid results not final); synthetic diagnostic only, not
-acceptance evidence).
+Groq/Gemini front-end diagnostic full Kaggle Gemini evaluation completed; final
+validation schema 0.8919 / exact 0.8108 / E2E 0.8799 / creative 246/293 /
+clarification 0.9070 / emitter 1.0 / p95 49.577 s and final independent schema
+0.9145 / exact 0.5411 / E2E 0.8487 / creative 427/680 / clarification 0.4878 /
+emitter 1.0 / p95 58.48 s; both `quality_thresholds_met=false`,
+`a1_acceptance_status=fail`, failing D-09 gates and 85-90% target; offline
+hybrid validation headline preview NOT an official report; official hybrid
+kernel still RUNNING on Kaggle T4 x2 (observed 2026-12-24 19:37 local; results
+not final); synthetic
+diagnostic only, not acceptance evidence).
 Generator/validator extensions (`generate_creative_v2.py`, `validate_dataset.py`)
 and tests pass locally including v2 dataset, Colab tooling, creative layer and
 normalizer/hybrid/eval-harness tests; the full local suite passes (893 passed,
@@ -710,12 +723,15 @@ and tested, commit `a53bf53`). D-22 (owner, 2026-12-24) defers human-reviewed
 seeds, human-authored held-out prompts, A1 acceptance evidence and DR-01..DR-10
 domain review to future scope (not current-phase blockers; A1 acceptance not
 claimed/passed; budgets and never-upload/never-fabricate rules unchanged), and
-records the 3B pause and synthetic-only Groq/Gemini front-end diagnostic
-experiment (full 1080-case Gemini normalization artifact complete; Kaggle
-evaluation running with provisional validation-shard metrics and independent
-shard not final; deterministic hybrid router prepared and hybrid kernel running
-concurrently on Kaggle T4 x2 alongside the full Gemini kernel (as of 2026-12-24
-18:14 local; hybrid results not final).
+records the 3B pause (pending owner stop/go) and synthetic-only Groq/Gemini front-end diagnostic
+experiment (full Gemini normalization artifact complete; full Kaggle Gemini
+evaluation completed with final validation schema 0.8919 / exact 0.8108 / E2E
+0.8799 / creative 246/293 / clarification 0.9070 / emitter 1.0 / p95 49.577 s
+and final independent schema 0.9145 / exact 0.5411 / E2E 0.8487 / creative
+427/680 / clarification 0.4878 / emitter 1.0 / p95 58.48 s; both
+`quality_thresholds_met=false`, `a1_acceptance_status=fail`, failing D-09 gates
+and 85-90% target; **OFFLINE HEADLINE RECONSTRUCTION PREVIEW ? NOT AN OFFICIAL REPORT** (no slot P/R/F1; per-case slot counts absent); official hybrid kernel still RUNNING on Kaggle T4 x2, observed
+2026-12-24 19:37 local with results not final).
 D-20 confirms optional cloud-assisted LoRA/QLoRA
 training and synthetic-only evaluation sweeps for synthetic/curriculum data only
 (amending D-17/Q-19 with guardrails; local-first fallback, local inference,
@@ -727,10 +743,11 @@ synthetic dataset and consistent Qwen2.5-Instruct 0.5B/1.5B/3B strategy
 local pipeline smoke and real Colab T4 v1 smoke/v2 triage complete; full 1.5B
 training/evaluation complete but failed exact_match and latency_p95 (synthetic
 diagnostics only); 3B training paused at synced step-200 checkpoint, resumable,
-2026-12-24; Groq/Gemini front-end diagnostic in progress, with full Gemini
-normalization artifact complete, Kaggle evaluation provisional/in-progress and
-hybrid kernel running concurrently on Kaggle T4 x2 alongside the full Gemini
-kernel (as of 2026-12-24 18:14 local; hybrid results not final); synthetic
+2026-12-24 (pending owner stop/go); Groq/Gemini front-end diagnostic full Kaggle
+Gemini evaluation completed (failed D-09 gates and 85-90% target), offline
+hybrid validation headline preview NOT an official report, official hybrid
+kernel still RUNNING on Kaggle T4 x2 (observed 2026-12-24 19:37 local; results
+not final); synthetic
 diagnostic only;
 P6 in progress; human data/A1 acceptance and DR-01..DR-10 domain review
 Deferred (future scope) per D-22 (not current-phase blockers; A1 acceptance not

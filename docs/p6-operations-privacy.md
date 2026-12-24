@@ -89,7 +89,8 @@ never execute, mutate canonical artifacts or bypass validation. Tests live in
   the quality gates, so 3B fallback training started 2026-12-24 and was then
   cleanly paused at the synced step-200 checkpoint
   (`ml/out/colab/p6-creative-qwen3b-qlora-v2/synced/checkpoints/step-200`,
-  preserved; resumable; no 3B result yet) to free the T4 for the owner-directed
+  preserved; resumable; pending owner stop/go; no 3B result; no owner decision
+  made now) to free the T4 for the owner-directed
   Groq/Gemini front-end diagnostic experiment (synthetic diagnostic only, not
   acceptance evidence; no threshold/acceptance changes). The host-side
   provider-configurable OpenAI-compatible normalizer
@@ -103,23 +104,32 @@ never execute, mutate canonical artifacts or bypass validation. Tests live in
   2x T4 smoke passed (validation and independent jobs rc=0; torch 2.6.0+cu124;
   `cuda_available=true`; 2x Tesla T4; pinned requirements, model cache and
   frontend SHA verified; private assets dataset
-  `adityawagh1904/weave-p6-15b-gemini-eval-assets`); the full Kaggle evaluation
-  kernel `adityawagh1904/weave-p6-gemini-eval-full` was running with provisional
-  validation-shard metrics and independent shard not final (schema 0.8919, exact
-  supported 0.8108, exact all 0.7575, E2E 0.8799, creative 246/293, unsupported
-  0/27, clarification precision 0.9070 / recall 0.975, emitter 1.0, latency mean
-  20.761 s / p95 49.577 s [model p95 39.886 s], repairs 0:356 / 1:44, status
-  errors 36 supported, `quality_thresholds_met=false` — schema/exact/E2E/latency
-  fail, unsupported/clarification/emitter pass; no mid-run independent claim;
-  full report after completion). The deterministic hybrid router
+  `adityawagh1904/weave-p6-15b-gemini-eval-assets`); the full Kaggle kernel
+  `adityawagh1904/weave-p6-gemini-eval-full` **COMPLETED successfully** (elapsed
+  17168.3 s / ~4h46m; 2x Tesla T4; torch 2.6.0+cu124; `cuda_available=true`;
+  both validation 400 and independent 680 jobs rc=0): final validation schema
+  0.8919, exact supported 0.8108, exact all 0.7575, E2E 0.8799, creative
+  246/293, unsupported 0/27, clarification precision 0.9070 / recall 0.975,
+  emitter 1.0, latency mean 20.761 s / p95 49.577 s (model p95 39.886 s),
+  repairs 0:356 / 1:44, status errors 36 supported; final independent schema
+  0.9145, exact supported 0.5411, exact all 0.5118, E2E 0.8487, creative
+  427/680, unsupported 0/28, clarification precision 0.4878 / recall 0.9091,
+  emitter 1.0, latency mean 25.505 s / p95 58.48 s (model p95 53.685 s), repairs
+  0:595 / 1:85; both `quality_thresholds_met=false`,
+  `a1_acceptance_status=fail`, failing D-09 gates and owner's 85-90% target.
+  The deterministic hybrid router
   (`ml/inference/hybrid_frontend.py`, `ROUTER_VERSION =
   weave-hybrid-router-1.0`) is prepared (hybrid artifact 1080 records: 291
   normalized / 789 baseline routes; validation 327 identical to Gemini + 73
-  passthroughs reverted; independent 0 differences) and the hybrid kernel
-  `adityawagh1904/weave-p6-hybrid-frontend-eval` is running concurrently on
-  Kaggle T4 x2 alongside the full Gemini kernel
-  `adityawagh1904/weave-p6-gemini-eval-full` (as of 2026-12-24 18:14 local;
-  hybrid results not final). Tooling milestones `2d984eb` (chunked resume
+  passthroughs reverted; independent 0 differences); offline hybrid validation
+  headline preview (OFFLINE HEADLINE RECONSTRUCTION PREVIEW, NOT AN OFFICIAL
+  REPORT; no slot P/R/F1) schema 0.9189 / exact 0.8468 / E2E 0.9129 / creative
+  248/293 / clarification 0.95 / p95 49.577 s, still fails gates and below
+  baseline; the official hybrid kernel
+  `adityawagh1904/weave-p6-hybrid-frontend-eval` is still RUNNING on Kaggle T4
+  x2 (started 2026-12-24 18:14 local; observed RUNNING again 19:37 local; logs
+  not yet stored; GPU quota 6.50 h used / 23.50 h remaining at 19:37 local;
+  official hybrid results not final and will be recorded separately). Tooling milestones `2d984eb` (chunked resume
   upload), `2039ddd` (chunked adapter upload for eval) and `15128f9` (eval sync
   Windows lock resilience) are committed; the full local suite passes (893
   passed, 2026-12-24); Ruff, strict mypy (80 source files) and docs checks are
