@@ -42,15 +42,21 @@ creative 427/680 / unsupported 0/28 / clarification precision 0.4878 / recall
 53.685 s); both `quality_thresholds_met=false`, `a1_acceptance_status=fail`
 (fails D-09 gates and owner's 85-90% target). The deterministic hybrid-router
 artifact is prepared (1080 records: 291 normalized / 789 baseline routes; 0
-prompt differences on independent cases); offline hybrid validation headline
-reconstruction preview (OFFLINE HEADLINE RECONSTRUCTION PREVIEW, NOT AN
-OFFICIAL REPORT; no slot P/R/F1) schema 0.9189 / exact 0.8468 / E2E 0.9129 /
-creative 248/293 / clarification 0.95 / p95 49.577 s, still failing gates and
-below baseline; the official hybrid kernel `adityawagh1904/weave-p6-hybrid-frontend-eval`
-remains RUNNING on Kaggle T4 x2 (started 2026-12-24 18:14 local; observed
-RUNNING again 19:37 local; logs not yet stored; GPU quota 6.50 h used / 23.50 h
-remaining at 19:37 local; official hybrid results not final and will be recorded
-separately; synthetic diagnostic only). Human
+prompt differences on independent cases); the official hybrid Kaggle kernel
+`adityawagh1904/weave-p6-hybrid-frontend-eval` **COMPLETED successfully**
+(elapsed 16468.98 s / ~4h35m, 2026-12-24T12:32:00Z to 17:06:29Z, 2x Tesla T4,
+both validation 400 and independent 680 jobs rc=0; reports/provenance recorded):
+final validation schema 0.9189 / exact supported 0.8468 / exact all 0.8000 /
+E2E 0.9129 / creative 248/293 / unsupported 0/27 / clarification precision
+0.95 / recall 0.95 / emitter 1.0 / latency mean 19.480 s / p95 48.465 s (model
+p95 38.850 s); final independent schema 0.9145 / exact supported 0.5411 / exact
+all 0.5118 / E2E 0.8487 / creative 427/680 / unsupported 0/28 / clarification
+precision 0.4878 / recall 0.9091 / emitter 1.0 / latency mean 24.520 s / p95
+56.269 s (model p95 52.313 s); both `quality_thresholds_met=false`,
+`a1_acceptance_status=fail` (fails D-09 gates and owner's 85-90% target; hybrid
+independent accuracy identical to full Gemini; no active Kaggle runs remain;
+last observed GPU quota 9.48 h used / 20.52 h remaining at 2026-12-24 ~22:40
+local, refresh 2026-12-26T00:00:00Z); synthetic diagnostic only). Human
 evidence/A1 acceptance and DR-01..DR-10 domain review
 are Deferred (future scope) per D-22 (owner, 2026-12-24; not current-phase
 blockers; A1 acceptance not claimed/passed; human data remains 0/300–600

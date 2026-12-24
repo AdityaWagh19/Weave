@@ -126,9 +126,7 @@ clarification 0.9070 / emitter 1.0 / p95 49.577 s; final independent schema
 0.9145 / exact 0.5411 / E2E 0.8487 / creative 427/680 / unsupported 0/28 /
 clarification 0.4878 / emitter 1.0 / p95 58.48 s; both
 `quality_thresholds_met=false`, `a1_acceptance_status=fail`, failing D-09 gates
-and 85-90% target; **OFFLINE HEADLINE RECONSTRUCTION PREVIEW ? NOT AN OFFICIAL REPORT** (no slot P/R/F1; per-case slot counts absent) schema 0.9189 / exact 0.8468 / E2E 0.9129 / creative 248/293 /
-clarification 0.95 / p95 49.577 s; official hybrid kernel still RUNNING on
-Kaggle T4 x2, observed 2026-12-24 19:37 local with results not final); synthetic diagnostic only, not acceptance
+and 85-90% target; **Official hybrid evaluation COMPLETED** (`adityawagh1904/weave-p6-hybrid-frontend-eval`, elapsed 16468.98 s / ~4h35m, 2x Tesla T4, both validation 400 and independent 680 jobs rc=0; reports/provenance recorded): final validation schema 0.9189 / exact 0.8468 / E2E 0.9129 / creative 248/293 / clarification 0.95 / p95 48.465 s; final independent schema 0.9145 / exact 0.5411 / E2E 0.8487 / creative 427/680 / clarification 0.4878 / p95 56.269 s; both `quality_thresholds_met=false`, `a1_acceptance_status=fail` (fails D-09 gates and 85-90% target; hybrid validation below baseline, independent accuracy identical to full Gemini; no active Kaggle runs remain)); synthetic diagnostic only, not acceptance
 evidence; no threshold/acceptance changes).
 Tooling milestones
 `2d984eb` (chunked resume upload), `2039ddd` (chunked adapter upload for eval)

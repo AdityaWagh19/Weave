@@ -42,13 +42,14 @@ COMPLETED successfully (elapsed 17168.3 s / ~4h46m; 2x Tesla T4; both validation
 E2E 0.8487 / creative 427/680 / unsupported 0/28 / clarification 0.4878 / emitter
 1.0 / p95 58.48 s; both `quality_thresholds_met=false`,
 `a1_acceptance_status=fail`, and full Gemini does not meet D-09 gates or the
-owner's 85-90% target. The deterministic hybrid router artifact is prepared;
-an OFFLINE HEADLINE RECONSTRUCTION PREVIEW (NOT AN OFFICIAL REPORT; no slot
-P/R/F1) gives hybrid validation schema 0.9189 / exact 0.8468 / E2E 0.9129 /
-creative 248/293 / clarification 0.95 / p95 49.577 s (still fails gates and
-below baseline); the official hybrid kernel remains RUNNING on Kaggle T4 x2
-(started 2026-12-24 18:14 local; observed RUNNING again 19:37 local; results not
-final; see §4.6). Both triage candidates also fail the T4 latency p95 gate;
+owner's 85-90% target. The deterministic hybrid router artifact is prepared; the official
+hybrid Kaggle kernel `adityawagh1904/weave-p6-hybrid-frontend-eval` COMPLETED
+successfully (~4h35m, 2x T4, both validation 400 and independent 680 jobs rc=0):
+official validation schema 0.9189 / exact 0.8468 / E2E 0.9129 / creative 248/293
+/ clarification 0.95 / p95 48.465 s; official independent schema 0.9145 / exact
+0.5411 / E2E 0.8487 / creative 427/680 / clarification 0.4878 / p95 56.269 s;
+both `quality_thresholds_met=false`, `a1_acceptance_status=fail`, failing D-09
+gates and 85-90% target (see §4.6). Both triage candidates also fail the T4 latency p95 gate;
 synthetic/diagnostic evidence is never relabelled as human-authored and
 thresholds are **not** lowered. See
 [`p6-language-gateway.md`](p6-language-gateway.md) for the DesignSpec/emitter/
@@ -341,12 +342,13 @@ evaluation completed with final validation schema 0.8919 / exact 0.8108 / E2E
 1.0 / p95 49.577 s and final independent schema 0.9145 / exact 0.5411 / E2E
 0.8487 / creative 427/680 / unsupported 0/28 / clarification 0.4878 / emitter
 1.0 / p95 58.48 s; both `quality_thresholds_met=false`,
-`a1_acceptance_status=fail`, failing D-09 gates and the owner's 85-90% target;
-**OFFLINE HEADLINE RECONSTRUCTION PREVIEW ? NOT AN OFFICIAL REPORT** (no slot P/R/F1; per-case slot counts absent) schema 0.9189
-/ exact 0.8468 / E2E 0.9129 / creative 248/293 / clarification 0.95 / p95
-49.577 s, still below baseline; official hybrid kernel still RUNNING observed
-2026-12-24 19:37 local with results not final); synthetic diagnostic only, not
-acceptance evidence; see §4.6). The dated D-20 amendment (2026-12-24) adds Kaggle Notebooks T4 x2
+`a1_acceptance_status=fail`, failing D-09 gates and the owner's 85-90% target; **official hybrid evaluation completed** (reports/provenance recorded):
+final validation schema 0.9189 / exact 0.8468 / E2E 0.9129 / creative 248/293 /
+clarification 0.95 / p95 48.465 s; final independent schema 0.9145 / exact 0.5411
+/ E2E 0.8487 / creative 427/680 / clarification 0.4878 / p95 56.269 s; both
+`quality_thresholds_met=false`, `a1_acceptance_status=fail`, failing D-09 gates
+and 85-90% target, still below baseline on validation and unchanged on
+independent); synthetic diagnostic only, not acceptance evidence; see §4.6). The dated D-20 amendment (2026-12-24) adds Kaggle Notebooks T4 x2
 alongside existing Colab tooling/fallback under the same synthetic-only
 guardrails. No full fine-tune/from-scratch training is allowed and 7B+ requires a
 separate explicit owner decision, and no threshold is weakened.
@@ -415,13 +417,12 @@ separate explicit owner decision, and no threshold is weakened.
   emitter 1.0 / p95 49.577 s; final independent schema 0.9145 / exact 0.5411 /
   E2E 0.8487 / creative 427/680 / unsupported 0/28 / clarification 0.4878 /
   emitter 1.0 / p95 58.48 s; both `quality_thresholds_met=false`,
-  `a1_acceptance_status=fail`, failing D-09 gates and 85-90% target), with an
-  offline hybrid validation headline preview (OFFLINE HEADLINE RECONSTRUCTION
-  PREVIEW, NOT AN OFFICIAL REPORT; no slot P/R/F1; schema 0.9189 / exact 0.8468
-  / E2E 0.9129 / creative 248/293 / clarification 0.95 / p95 49.577 s) and the
-  official hybrid kernel still RUNNING on Kaggle T4 x2 (observed 2026-12-24
-  19:37 local; results not final); synthetic diagnostic only, not acceptance
-  evidence; §4.6). Human data
+  `a1_acceptance_status=fail`, failing D-09 gates and 85-90% target), with the official hybrid evaluation completed (official validation schema
+0.9189 / exact 0.8468 / E2E 0.9129 / creative 248/293 / clarification 0.95 / p95
+48.465 s; official independent schema 0.9145 / exact 0.5411 / E2E 0.8487 /
+creative 427/680 / clarification 0.4878 / p95 56.269 s; both
+`quality_thresholds_met=false`, `a1_acceptance_status=fail`); synthetic diagnostic
+only, not acceptance evidence; §4.6). Human data
   remains 0/300–600 reviewed and 0/150–300 held-out, A1 acceptance is not
   claimed/passed, DR-01..DR-10 domain review is unvalidated, and all three are
   Deferred (future scope) per D-22 (not current-phase blockers); D-09 thresholds
@@ -580,7 +581,7 @@ creative 276/680 -> 427/680 (+151), but schema 0.9605 -> 0.9145, E2E 0.9589 ->
 s. Full Gemini does **not** meet D-09 gates or the owner's 85-90% target
 (independent exact 54.11%, clarification precision 48.78%).
 
-**Deterministic hybrid router (prepared) and offline preview:**
+**Deterministic hybrid router and official hybrid evaluation:**
 `ml/inference/hybrid_frontend.py`
 (`ROUTER_VERSION = weave-hybrid-router-1.0`) routes only guardrail-ok +
 unstructured (not field list, <6 key=values, <=2000 chars) + creative-cue
@@ -588,33 +589,71 @@ prompts to normalized prompts; everything else keeps the original. Hybrid
 artifact `frontend_prompts_full_hybrid_v1.json` has 1080 records (291 normalized
 routes / 789 baseline routes); validation 400: 327 prompts identical to the
 Gemini artifact and 73 `router_passthrough` cases revert to baseline; independent
-680: 0 prompt differences (so hybrid independent is identical to full Gemini
-with the same final metrics above). Config
+680: 0 prompt differences (hybrid independent accuracy is identical to full
+Gemini). Config
 `ml/training/configs/p6-creative-qwen15b-qlora-v2-hybrid-frontend.json`; tests
 `tests/language/test_hybrid_frontend.py`; `evaluate.py` records optional
 `router_version`. Hybrid private Kaggle assets dataset
-`adityawagh1904/weave-p6-15b-hybrid-eval-assets` is ready.
+`adityawagh1904/weave-p6-15b-hybrid-eval-assets` was used.
 
-**OFFLINE HEADLINE RECONSTRUCTION PREVIEW — NOT AN OFFICIAL REPORT:** no slot
-P/R/F1 is reported because per-case slot counts are absent. Offline hybrid
-validation headline: schema 0.9189, exact supported 0.8468, exact all 0.8000,
-E2E 0.9129, creative 248/293, unsupported hallucinations 0/27, clarification
-precision 0.9500 / recall 0.9500, deterministic emitter 1.0, latency mean
-20.102 s / p95 49.577 s, status errors supported 27;
-`quality_thresholds_met=false` (FAIL schema 0.9189 < 0.95, exact 0.8468 < 0.85,
-latency p95 49.577 > 15; PASS E2E, clarification, unsupported, emitter).
-Baseline validation for comparison: schema 0.991, exact 0.9369, E2E 0.991,
-creative 276/293, clarification 1.0, p95 39.137 s. Hybrid recovers some
-validation versus full Gemini but remains worse than baseline on validation and
-unchanged (with schema/E2E/clarification/latency failures) on independent; there
-is no evidence it meets the 85-90% target.
+The official hybrid kernel `adityawagh1904/weave-p6-hybrid-frontend-eval`
+**COMPLETED successfully**: elapsed 16468.98 s (~4h35m), started
+2026-12-24T12:32:00Z, finished 2026-12-24T17:06:29Z, 2x Tesla T4, torch
+2.6.0+cu124, `cuda_available=true`; both validation (400) and independent_eval
+(680) jobs returned rc=0. Frontend model `gemini-3.5-flash-lite`, prompt version
+`weave-groq-query-normalizer-1.0`, router version `weave-hybrid-router-1.0`.
+Report SHA-256: validation
+`2be1a3f9283a6c64e3f4c85a814be57c4f2ec45a5e99d6ab8f6ea93f3271e5d3`;
+independent `52f0f469b800c51f7607c0c9f38c7bb01791d0f9280103be77f773c5b86f7acc`;
+asset hashes: frontend
+`53e1b80a2ef032856e9883ddeaa475d1cb06c02f4f473086a4a01e7d596a8156`,
+bundle `4204489283a557cec0ece8ee99dd2aacb18cfd60aff6b52cf0b435f80d1b0351`, adapter
+`4428c0620e8fc4ad76c9de43101a6d23635f663702d4e0aaf6db81b01007cbc2`. Provenance:
+`ml/training/results/p6-creative-qwen15b-qlora-v2-hybrid-frontend.eval.provenance.json`;
+reports:
+`ml/evaluation/results/p6-creative-qwen15b-qlora-v2-hybrid-frontend-validation.json`
+and `ml/evaluation/results/p6-creative-qwen15b-qlora-v2-hybrid-frontend-independent-eval.json`. The official reports replace the
+earlier offline reconstruction (whose validation accuracy matched official hybrid
+exactly) as the authoritative hybrid result.
 
-**Official hybrid kernel still RUNNING:** `adityawagh1904/weave-p6-hybrid-frontend-eval`
-is still RUNNING on Kaggle T4 x2 (started 2026-12-24 18:14 local concurrently
-with the full Gemini kernel; observed RUNNING again 19:37 local; logs not yet
-stored; GPU quota 6.50 h used / 23.50 h remaining at 19:37 local). Official
-hybrid results are not final and must not be invented; once complete, official
-hybrid reports will be recorded separately.
+**Final official hybrid validation (400 cases, 333 supported, 293 creative):**
+schema validity supported 0.9189, exact match supported 0.8468, exact all
+0.8000, E2E compile 0.9129, creative exact 248/293, slot P/R/F1
+8041/8095/8825 -> precision 0.9933 / recall 0.9112 / F1 0.9505, unsupported
+hallucinations 0/27, clarification precision 0.9500 / recall 0.9500,
+deterministic emitter 1.0, latency mean 19.480 s / p95 48.465 s (model p95
+38.850 s), repair attempts 0:368 / 1:32, status confusion clarify: clarify 38 /
+error 2; ok: clarify 2 / error 27 / ok 304; unsupported: unsupported 27;
+frontend guardrail counts fallback 76 / ok 103 / passthrough 148 / router
+passthrough 73; `used_original_prompt_cases` 297;
+`quality_thresholds_met=false`, `a1_acceptance_status=fail` (PASS
+unsupported/clarification/E2E/emitter; FAIL schema 0.9189 < 0.95, exact 0.8468 <
+0.85, latency p95 48.465 > 15).
+
+**Final official hybrid independent (680 cases, 608 supported, 680 creative):**
+schema validity supported 0.9145, exact match supported 0.5411, exact all
+0.5118, E2E compile 0.8487, creative exact 427/680, slot P/R/F1
+16428/16753/18956 -> precision 0.9806 / recall 0.8666 / F1 0.9201, unsupported
+hallucinations 0/28, clarification precision 0.4878 / recall 0.9091,
+deterministic emitter 1.0, latency mean 24.520 s / p95 56.269 s (model p95
+52.313 s), repair attempts 0:595 / 1:85, status confusion same as full Gemini
+(ok: clarify 40 / error 52 / ok 516; clarify: clarify 40 / error 4;
+unsupported: clarify 2 / error 8 / unsupported 18); frontend guardrail counts
+fallback 32 / ok 188 / passthrough 460; `used_original_prompt_cases` 492;
+`quality_thresholds_met=false`, `a1_acceptance_status=fail` (PASS
+unsupported/emitter; FAIL schema/exact/E2E/clarification precision/latency).
+
+**Comparison:** Hybrid validation improves over full Gemini (schema 0.8919 ->
+0.9189, exact supported 0.8108 -> 0.8468, E2E 0.8799 -> 0.9129, creative
+246/293 -> 248/293, clarification precision 0.9070 -> 0.9500) but remains below
+the baseline validation report (schema 0.991, exact 0.9369, E2E 0.991, creative
+276/293, clarification 1.0, p95 39.137 s). Hybrid independent equals full Gemini
+accuracy (0 prompt differences; exact supported 0.5411 vs baseline 0.3882,
+creative 427/680 vs 276/680, but schema 0.9145 vs 0.9605, E2E 0.8487 vs 0.9589,
+clarification precision 0.4878 vs 0.9318, latency p95 56.269 s vs 61.875 s).
+Neither full Gemini nor hybrid meets D-09 gates or the owner's 85-90% target.
+No active Kaggle runs remain. Last observed GPU quota was 9.48 h used / 20.52 h
+remaining (refresh 2026-12-26T00:00:00Z) at 2026-12-24 ~22:40 local.
 
 The experiment is synthetic diagnostic only, does not meet D-09 gates or the
 owner's 85-90% target, and must not be cited as acceptance evidence. 3B remains
@@ -699,9 +738,10 @@ unsupported 0/27 / clarification 0.9070 / emitter 1.0 / p95 49.577 s; final
 independent schema 0.9145 / exact 0.5411 / E2E 0.8487 / creative 427/680 /
 unsupported 0/28 / clarification 0.4878 / emitter 1.0 / p95 58.48 s; both
 `quality_thresholds_met=false`, `a1_acceptance_status=fail`, fails D-09 gates
-and 85-90% target), with an explicitly offline hybrid validation headline
-reconstruction preview (NOT an official report; no slot P/R/F1; schema 0.9189 /
-exact 0.8468 / E2E 0.9129 / creative 248/293 / clarification 0.95 / p95
-49.577 s) and the official hybrid kernel still RUNNING (observed 2026-12-24
-19:37 local; results not final); synthetic diagnostic only, not acceptance
-evidence; see §4.6).
+and 85-90% target), with the official hybrid evaluation completed (official validation
+schema 0.9189 / exact 0.8468 / E2E 0.9129 / creative 248/293 / clarification 0.95
+/ p95 48.465 s; official independent schema 0.9145 / exact 0.5411 / E2E 0.8487 /
+creative 427/680 / clarification 0.4878 / p95 56.269 s; both
+`quality_thresholds_met=false`, `a1_acceptance_status=fail`, fails D-09 gates
+and 85-90% target); synthetic diagnostic only, not acceptance evidence; see
+§4.6).
