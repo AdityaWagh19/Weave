@@ -1,5 +1,19 @@
 # WEAVE — Testing and Validation Strategy
 
+Status (2026-12-24): P0–P6 Done; P6 deterministic language path is
+authoritative and the SLM/front-end diagnostic is closed as synthetic
+diagnostic only and not selected for product/default/authority. P7
+visualization and P8 integration are In progress (started 2026-12-24; not
+complete yet); P9 is pending. A1 acceptance is not claimed/passed;
+human-reviewed seeds (0/300–600), human-authored held-out prompts (0/150–300),
+A1 acceptance evidence and DR-01..DR-10 domain review are Deferred (future
+scope) per D-22 (not current-phase blockers); D-09 thresholds unchanged;
+synthetic diagnostics are not acceptance-eligible. Last verified full Python
+suite: 893 passed (2026-12-24, before P7/P8 changes); no new total or P7/P8
+test/build pass is claimed. Canonical P6 evidence:
+[`p6-dataset-and-evaluation.md`](p6-dataset-and-evaluation.md),
+[`p6-model-card.md`](p6-model-card.md).
+
 Derived from SRS §17–18 and the acceptance gates in `requirements.md`. Tests are
 the evidence that WEAVE's deterministic claims hold; a passing happy path is not
 sufficient. Textile expected values require domain review before they are treated
@@ -204,67 +218,30 @@ Also required:
 - No quality threshold is lowered to fit the local or cloud GPU. If a candidate
   misses the gate, improve the data/recipe, select the smallest passing model, or
   keep the deterministic emitter fallback without claiming the model gate passed.
-  Local-only remains default/fallback; optional cloud-assisted LoRA/QLoRA training
-  and synthetic-only eval sweeps are approved under D-20 for synthetic/curriculum
-  data only (never human data/secrets) via Google Colab CLI/cloud GPU (existing
-  tooling/fallback), and under the dated **D-20 amendment (owner, 2026-12-24)**
-  via Kaggle Notebooks T4 x2 (approx. 30 GPU-h/week, 12h sessions) for long
-  synthetic-only runs; Kaggle credentials/API keys stay outside the repo and
-  datasets/kernels stay private with manifest/hash verification;
-  never upload human-authored held-out prompts, human-reviewed seeds,
-  private/user data, secrets, API keys or Kaggle/OAuth tokens; local inference is
-  first-class, LoRA/QLoRA only, the deterministic core stays offline and
-  7B+ requires a separate explicit owner decision; D-09 thresholds unchanged.
-  Colab tooling/runbook/configs
-  and dry-runs are delivered; real Colab T4 v1 smokes and clean 0.5B/1.5B v2
-  triage diagnostics completed (1.5B selected winner on quality; both triage
-  runs fail T4 latency p95 gate; synthetic diagnostics only). Full 1.5B
-  training (`fd3e838`) and evaluation (`6adc4a0`) completed on synthetic
-  diagnostics (`acceptance_eligible_human_heldout=false`,
-  `a1_acceptance_status=fail`, D-09 thresholds unchanged): validation (400
-  cases, 333 supported) schema 0.991, exact 0.9369 (exact all 0.885), E2E 0.991,
-  creative 276/293, 0 unsupported hallucinations, clarification 1.0/0.975,
-  deterministic emitter 1.0, latency mean 19.196 s / p95 39.137 s — quality
-  checks PASS except `latency_p95` (> 15 s), `quality_thresholds_met=false`;
-  independent (680 cases, 608 supported, 680 creative) schema 0.9605, exact
-  0.3882 (exact all 0.3691), E2E 0.9589, creative 276/680, 0 unsupported
-  hallucinations, clarification 0.9318/0.9318, deterministic emitter 1.0,
-  latency mean 24.78 s / p95 61.875 s (model p95 57.822 s) — failed
-  `exact_match` (< 0.85) and `latency_p95` (> 15 s),
-  `quality_thresholds_met=false`. Both 0.5B and 1.5B fail quality gates, so 3B
-  fallback training started 2026-12-24 and was cleanly paused at the synced
-  step-200 checkpoint (preserved; resumable; no 3B result yet) to free the T4 for
-  the owner-directed Groq/Gemini front-end diagnostic experiment (optional
-  host-side query normalizer before the 1.5B SLM, not UI; synthetic diagnostic
-  only, not acceptance evidence; no threshold/acceptance changes). Two 60-case
-  Groq smokes are recorded; the full 1080-case Gemini normalization artifact
-  completed (`gemini-3.5-flash-lite`, prompt version
-  `weave-groq-query-normalizer-1.0`, 1080 records: 608 passthrough / 364 ok /
-  108 fallback / 0 errors, SHA-256
-  `fb7c5380af94aac3b16fc6b8753d15e93b8be36a7d170f50ff9f7616748bb5bd`); the
-  Kaggle 2x T4 smoke passed; the full Kaggle Gemini kernel completed
-  successfully (elapsed 17168.3 s / ~4h46m; both jobs rc=0) with final
-  validation schema 0.8919 / exact supported 0.8108 / exact all 0.7575 / E2E
-  0.8799 / creative 246/293 / unsupported 0/27 / clarification precision 0.9070 /
-  recall 0.975 / emitter 1.0 / latency mean 20.761 s / p95 49.577 s (model p95
-  39.886 s) and final independent schema 0.9145 / exact supported 0.5411 / exact
-  all 0.5118 / E2E 0.8487 / creative 427/680 / unsupported 0/28 /
-  clarification precision 0.4878 / recall 0.9091 / emitter 1.0 / latency mean
-  25.505 s / p95 58.48 s (model p95 53.685 s); both
-  `quality_thresholds_met=false`, `a1_acceptance_status=fail`, failing D-09
-  gates and 85-90% target. The deterministic hybrid router is prepared (1080
-  records: 291 normalized / 789 baseline routes); **Official hybrid evaluation COMPLETED** (`adityawagh1904/weave-p6-hybrid-frontend-eval`, elapsed 16468.98 s / ~4h35m, 2x Tesla T4, both validation 400 and independent 680 jobs rc=0; reports/provenance recorded): final validation schema 0.9189 / exact 0.8468 / E2E 0.9129 / creative 248/293 / clarification 0.95 / p95 48.465 s; final independent schema 0.9145 / exact 0.5411 / E2E 0.8487 / creative 427/680 / clarification 0.4878 / p95 56.269 s; both `quality_thresholds_met=false`, `a1_acceptance_status=fail` (fails D-09 gates and 85-90% target; hybrid validation below baseline, independent accuracy identical to full Gemini; no active Kaggle runs remain).
-  Human
-  data/A1 acceptance evidence and DR-01..DR-10 domain review are
-  Deferred (future scope) per D-22 (not current-phase blockers; A1 acceptance
-  not claimed/passed).
-  Tests pass locally including v2 dataset, Colab tooling, creative layer and
-  normalizer/hybrid/eval-harness tests;
-  tooling milestones `2d984eb` (chunked resume upload), `2039ddd` (chunked
-  adapter upload for eval) and `15128f9` (eval sync Windows lock resilience) are
-  committed; the full local suite passes (893 passed, 2026-12-24); Ruff, strict mypy (80 source files) and docs checks are clean. Evaluation tests explicitly cover the 180 s
-  timeout control, resumable evaluation state, optional `--frontend-prompts`/
-  `router_version` metadata and Kaggle eval plumbing (`ml/training/kaggle_eval_kernel_template.py`).
+  Local-only remains default/fallback; D-20 permits optional cloud-assisted
+  LoRA/QLoRA training and synthetic-only evaluation sweeps for synthetic/
+  curriculum data only via Google Colab CLI/cloud GPU (existing
+  tooling/fallback), and per the dated **D-20 amendment (owner, 2026-12-24)** via
+  Kaggle Notebooks T4 x2 (approx. 30 GPU-h/week, 12h sessions) for long
+  synthetic-only runs. Guardrails: never upload human-authored held-out prompts,
+  human-reviewed seeds, private/user data, secrets, API keys or Kaggle/OAuth
+  tokens; Kaggle credentials/API keys stay outside the repo; datasets/kernels
+  private with manifest/hash verification; local inference first-class;
+  LoRA/QLoRA only; deterministic core offline; 7B+ separate explicit owner
+  decision; D-09 thresholds unchanged. D-21 datasets, Colab tooling/configs/
+  runbook, local smoke, real Colab T4 v1 smokes/v2 triage, full 1.5B training/
+  evaluation, paused 3B checkpoint, and the owner-directed Groq/Gemini front-end
+  diagnostic and official hybrid evaluation are complete as synthetic diagnostic
+  only (the deterministic language path is authoritative; the SLM/front-end
+  experiment is not selected). Exact metrics, hashes and provenance are in
+  [`p6-dataset-and-evaluation.md`](p6-dataset-and-evaluation.md) §4.5–4.6 and
+  [`p6-model-card.md`](p6-model-card.md) §7–8.
+- Evaluation tests explicitly cover the 180 s timeout control, resumable
+  evaluation state, optional `--frontend-prompts`/`router_version` metadata and
+  Kaggle eval plumbing (`ml/training/kaggle_eval_kernel_template.py`). Last
+  verified full local suite was 893 passed (2026-12-24, before P7/P8 changes);
+  Ruff, strict mypy (80 source files) and docs checks were clean at that
+  snapshot. No new total or P7/P8 test/build claim is made here.
 
 ## 8. End-to-end acceptance scenarios
 

@@ -1,8 +1,12 @@
 # WEAVE — Engineering Instructions
 
-This is the contributor/agent guide for implementing WEAVE after the planning
-phase. The repository currently contains the proposal and documentation only; do
-not treat these instructions as evidence that application code exists.
+This is the contributor/agent guide for implementing and maintaining WEAVE.
+The repository contains the implemented P0–P6 deterministic core, language and
+creative layers. P7 visualization (`apps/web`) and P8 integration/API/
+persistence (`apps/api`) are **In progress** (started 2026-12-24; not complete
+until verified); P9 hardening/acceptance is pending. Use
+[`progress.md`](progress.md) and [`decisions.md`](decisions.md) as the living
+status and decision sources.
 
 ## 1. Before writing code
 
@@ -20,8 +24,9 @@ not treat these instructions as evidence that application code exists.
 
 - Do not alter recorded requirements or decisions without following the change
   procedure in `decisions.md`.
-- Do not implement application code during the documentation/planning phase.
-  Once implementation begins, keep code and documentation consistent.
+- Keep code and documentation consistent; implement only in-scope work for the
+  current phase and record status/evidence in `progress.md`. Do not claim P7/P8
+  or later completion before its tests/build are verified.
 - Do not silently convert a **Proposed** decision or an SRS suggestion into a
   confirmed requirement. Update `docs/decisions.md` with rationale/approval.
 - Do not invent textile conventions. If a structure/float/draft definition is
@@ -37,8 +42,8 @@ not treat these instructions as evidence that application code exists.
 ## 3. Module boundaries
 
 ```text
-apps/web   → HTTP/WS only; no imports from backend core
-apps/api   → orchestration, persistence, auth/limits; depends on packages/*
+apps/web   → HTTP/WS only; no imports from backend core (P7 in progress)
+apps/api   → orchestration, persistence, auth/limits; depends on packages/* (P8 in progress)
 packages/domain      → base types, units, colours, matrix, errors; no dependencies
 packages/dsl         → domain
 packages/compiler    → domain, dsl
@@ -46,6 +51,9 @@ packages/patterns    → domain, compiler
 packages/drafts      → domain, compiler, patterns
 packages/validation  → domain, compiler, patterns, drafts (read-only)
 packages/simulator   → domain, drafts
+packages/language    → domain, dsl, compiler (DesignSpec, emitter, contained gateway)
+packages/design      → domain, dsl, compiler, patterns, validation, drafts, simulator, language
+                       (weave-design: motifs, creative lowering, preview/SVG, DesignSession)
 ml/*                 → offline data/training/eval + inference adapter
 ```
 
@@ -61,51 +69,54 @@ Rules:
   and versioned; no import-time magic that makes behavior order-dependent.
 - Interfaces are small and typed; avoid circular dependencies.
 
-## 4. Reproducible environment (planned)
+## 4. Reproducible environment
 
 The SRS requires a documented Python environment and a WebGL2 browser frontend.
-The following is the proposed toolchain; freeze versions in lockfiles.
+Freeze versions in lockfiles.
 
 ### Backend
 
-- Python 3.12.
-- `uv` + `pyproject.toml` (or an equivalent locked environment).
-- FastAPI, Pydantic v2, SQLAlchemy 2, Alembic, PostgreSQL driver.
-- Lark, NumPy, pytest, Hypothesis, Ruff, mypy/pyright.
-- Commands (once code exists):
+- Python 3.12, `uv` + `pyproject.toml`, Pydantic v2, Lark, NumPy, pytest,
+  Hypothesis, Ruff, mypy. P8 adds FastAPI, SQLAlchemy 2, Alembic and PostgreSQL
+  driver; the local environment has no Docker/PostgreSQL, so P8 targets
+  PostgreSQL-compatible models/migrations with a SQLite test/dev fallback.
+- Current commands (verified checks: docs, pytest; last verified full Python
+  suite 893 passed before P7/P8 changes):
 
 ```text
-uv sync
-uv run pytest
-uv run ruff check .
-uv run mypy packages apps/api
-uv run uvicorn apps.api.main:app --reload
+uv sync --all-groups
+.venv\Scripts\python.exe scripts/check_docs.py
+uv run pytest -q
 ```
+
+P8/API commands (`uvicorn apps.api.main:app --reload`, migrations, etc.) are
+not yet verified; do not claim them as working until tested.
 
 ### Frontend
 
-- Node.js LTS, `pnpm` (or equivalent locked package manager).
-- TypeScript, React, Vite, Three.js, React Three Fiber, Canvas 2D.
-- Vitest/Playwright.
-
-```text
-pnpm install
-pnpm dev
-pnpm test
-pnpm playwright test
-```
+- Node.js LTS, `pnpm`, TypeScript, React, Vite, Three.js, React Three Fiber,
+  Canvas 2D; Vitest/Playwright planned. P7 is in progress (not complete until
+  verified); root `DESIGN.md`, `tokens.json`, `variables.css` and `theme.css`
+  define the light Geniestudio-style design direction, and the motion stack
+  being integrated includes GSAP/ScrollTrigger, Motion, Lenis smooth scroll,
+  Three.js/R3F/Drei as compatible, Lucide, Radix primitives and 21st.dev-inspired
+  bespoke components.
+- Build check when web changes are ready to verify: `pnpm --dir apps/web build`.
 
 ### Services
 
-- PostgreSQL 16 (proposed) via Docker Compose.
+- PostgreSQL 16 (proposed) via Docker Compose; local dev/test fallback SQLite
+  for P8 persistence tests while Docker/PostgreSQL is unavailable.
 - Artifact store root (filesystem) with a documented backup path.
 - Optional inference worker; no GPU requirement for deterministic stages.
 - Training/adaptation is offline and not part of request-time serving. The measured
   workstation envelope, model sizes and fallback ladder are in
   `environment-and-training-profile.md`; training artifacts stay out of Git.
+  D-20 (amended 2026-12-24) permits optional synthetic-only cloud runs; never
+  upload human data, private data, secrets or API keys.
 
-Exact versions and commands are set during P0; do not scatter environment
-assumptions across modules.
+Exact versions and commands are pinned in the repository lockfiles; do not
+scatter environment assumptions across modules.
 
 ## 5. Coding conventions
 
@@ -156,8 +167,10 @@ A task is done only when:
 - [ ] Determinism/hash impact is understood and tested.
 - [ ] Errors are structured, actionable and do not leak internals/secrets.
 - [ ] No unresolved **Open** decision is hard-coded without an isolation note.
-- [ ] Docs/plans are updated; links are valid.
+- [ ] Docs/plans are updated; `scripts/check_docs.py` passes and links are valid.
 - [ ] `progress.md` is updated with status/evidence.
+- [ ] No claim exceeds verified evidence; synthetic diagnostics are never
+  presented as human/A1 acceptance evidence.
 
 ## 8. Documentation workflow
 
@@ -211,6 +224,22 @@ If a task depends on an open decision:
 
 ## 12. Current phase
 
-Documentation/planning only. No application source code has been generated.
-Begin implementation with `plans/phase-0-domain-and-foundation.md` only after the
-phase's decision gates are acknowledged.
+- **P0–P6 done:** deterministic core, creative layer (D-18/D-19) and P6
+  deterministic language path are implemented and tested. P6 phase is **Done as
+  a phase (2026-12-24)**: the deterministic language path is authoritative; the
+  SLM/front-end diagnostic experiment is closed as synthetic diagnostic only and
+  not selected for product/default/authority. Reports/provenance committed
+  (latest `b9c80b1`); no active Kaggle runs remain; 3B is paused at the synced
+  step-200 checkpoint (resumable; pending owner stop/go; no 3B result).
+- **Current active work:** P7 visualization workspace in `apps/web` and P8
+  integration/API/persistence/exports in `apps/api`, both **In progress**
+  (started 2026-12-24; not complete until verified). P9 hardening/acceptance is
+  **Not started/pending** until P7/P8 are stable.
+- **Deferred future scope (D-22):** human-reviewed seeds (0/300–600),
+  human-authored held-out prompts (0/150–300), A1 acceptance evidence and
+  DR-01..DR-10 domain review are not current-phase blockers; A1 acceptance is
+  not claimed/passed; human data is never fabricated or uploaded; D-09
+  thresholds are unchanged and synthetic diagnostics are not acceptance-eligible.
+- **Verification context:** last verified full Python suite was 893 passed
+  (2026-12-24, before P7/P8 changes); do not invent new totals or claim P7/P8
+  tests/build pass until run. Run `scripts/check_docs.py` for doc changes.

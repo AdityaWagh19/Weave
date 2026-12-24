@@ -1,5 +1,7 @@
 # Phase 8 — Integration, API, Persistence and Exports
 
+**Status: In progress (started 2026-12-24; not complete yet); P7 visualization is also In progress; P9 starts after P8 stabilizes (Not started/pending).** Local environment has no Docker/PostgreSQL, so P8 targets PostgreSQL-compatible SQLAlchemy models/migrations with a SQLite test/dev fallback; not complete until verified.
+
 ## 1. Objective
 
 Integrate the deterministic core, language gateway, simulator and frontend into a
@@ -16,7 +18,11 @@ event stream and exportable deliverables.
 - D-04/D-10 artifact/hash rules; D-13 session model; D-14 deployment/auth decision;
   D-16 export envelope.
 - P3/P4/P5 validation reports and P6 DesignSpec schema.
-- PostgreSQL available (Docker), artifact store path, API skeleton from P0.
+- PostgreSQL available (Docker) for full R1 validation; the current local
+  environment has no Docker/PostgreSQL, so implementation targets
+  PostgreSQL-compatible SQLAlchemy models/migrations with a SQLite test/dev
+  fallback (documented honestly; full PostgreSQL verification remains pending).
+  Artifact store path and API skeleton from P0.
 - OpenAPI/error/correlation-ID conventions agreed.
 
 ## 3. Implementation tasks

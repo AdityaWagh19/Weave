@@ -1,68 +1,43 @@
-# WEAVE ML workspace (P6)
+# WEAVE ML workspace (P6 — Done as a phase; diagnostics only)
+
+Status (2026-12-24): P6 is **Done as a phase** — the deterministic language path
+is authoritative and the SLM/front-end diagnostic is closed as synthetic
+diagnostic only and not selected for product/default/authority. Reports and
+provenance are committed (latest `b9c80b1`); no active Kaggle runs remain; 3B
+remains paused at the synced step-200 checkpoint
+(`ml/out/colab/p6-creative-qwen3b-qlora-v2/synced/checkpoints/step-200`,
+resumable; no 3B result; pending owner stop/go). A1 acceptance is not
+claimed/passed; human-reviewed seeds (0/300–600), human-authored held-out
+prompts (0/150–300), A1 acceptance evidence and DR-01..DR-10 domain review are
+Deferred (future scope) per D-22, not current-phase blockers; D-09 thresholds
+unchanged; synthetic diagnostics are not acceptance-eligible. P7 visualization
+and P8 integration are In progress (started 2026-12-24; not complete yet); P9 is
+pending. Last verified full Python suite: 893 passed (2026-12-24, before P7/P8
+changes); Ruff, strict mypy (80 source files) and docs checks were clean at that
+snapshot; no new total or P7/P8 test/build pass is claimed.
 
 ML pipeline for the P6 natural-language instruction layer. The deterministic
 core (`packages/*`) never imports ML libraries. Local training and local
 inference are the default/fallback (D-17); optional cloud-assisted LoRA/QLoRA
-training and synthetic-only evaluation sweeps are approved under D-20 for
-synthetic/curriculum data only, with local inference first-class, no full
-fine-tune, no training from scratch and no 7B model without a separate owner
-decision. The dated **D-20 amendment (owner, 2026-12-24)** also approves Kaggle
-Notebooks T4 x2 (approx. 30 GPU-h/week, 12h sessions) for long synthetic-only
-runs, alongside existing Google Colab CLI/cloud GPU tooling/fallback, under the
-same guardrails (never upload human-authored held-out prompts, human-reviewed
-seeds, private/user data, secrets, API keys or Kaggle/OAuth tokens; Kaggle
-credentials/API keys stay outside the repo; datasets/kernels private with
-manifest/hash verification; LoRA/QLoRA only; deterministic core offline; D-09
-thresholds unchanged; 7B+ separate owner decision). Real Colab T4 v1 smokes and
-clean 0.5B/1.5B v2 triage completed; 1.5B selected triage winner, and its full
-winner training/evaluation completed but failed quality gates (`exact_match` and
-`latency_p95`; synthetic diagnostics only). 3B training started 2026-12-24 and
-was cleanly paused at the synced step-200 checkpoint
-(`ml/out/colab/p6-creative-qwen3b-qlora-v2/synced/checkpoints/step-200`,
-preserved; resumable; no 3B result yet; paused pending owner stop/go, no owner
-decision made now) to free the T4 for the owner-directed
-Groq/Gemini front-end diagnostic experiment (optional host-side query normalizer
-before the 1.5B SLM, not UI; synthetic diagnostic only, not acceptance
-evidence; 5 Groq keys and 6 Gemini keys are stored outside the repo and never
-committed, logged or uploaded). Two 60-case smokes are recorded; the full
-1080-case Gemini normalization artifact completed (`gemini-3.5-flash-lite`,
-prompt version `weave-groq-query-normalizer-1.0`, 1080 records: 608
-passthrough / 364 ok / 108 fallback / 0 errors, SHA-256
-`fb7c5380af94aac3b16fc6b8753d15e93b8be36a7d170f50ff9f7616748bb5bd`); the Kaggle
-2x T4 smoke kernel passed; the full Kaggle Gemini kernel
-`adityawagh1904/weave-p6-gemini-eval-full` COMPLETED successfully (elapsed
-17168.3 s / ~4h46m; 2x Tesla T4; torch 2.6.0+cu124; `cuda_available=true`; both
-validation 400 and independent 680 jobs rc=0): final validation schema 0.8919 /
-exact supported 0.8108 / exact all 0.7575 / E2E 0.8799 / creative 246/293 /
-unsupported 0/27 / clarification precision 0.9070 / recall 0.975 / emitter 1.0
-/ latency mean 20.761 s / p95 49.577 s (model p95 39.886 s); final independent
-schema 0.9145 / exact supported 0.5411 / exact all 0.5118 / E2E 0.8487 /
-creative 427/680 / unsupported 0/28 / clarification precision 0.4878 / recall
-0.9091 / emitter 1.0 / latency mean 25.505 s / p95 58.48 s (model p95
-53.685 s); both `quality_thresholds_met=false`, `a1_acceptance_status=fail`
-(fails D-09 gates and owner's 85-90% target). The deterministic hybrid-router
-artifact is prepared (1080 records: 291 normalized / 789 baseline routes; 0
-prompt differences on independent cases); the official hybrid Kaggle kernel
-`adityawagh1904/weave-p6-hybrid-frontend-eval` **COMPLETED successfully**
-(elapsed 16468.98 s / ~4h35m, 2026-12-24T12:32:00Z to 17:06:29Z, 2x Tesla T4,
-both validation 400 and independent 680 jobs rc=0; reports/provenance recorded):
-final validation schema 0.9189 / exact supported 0.8468 / exact all 0.8000 /
-E2E 0.9129 / creative 248/293 / unsupported 0/27 / clarification precision
-0.95 / recall 0.95 / emitter 1.0 / latency mean 19.480 s / p95 48.465 s (model
-p95 38.850 s); final independent schema 0.9145 / exact supported 0.5411 / exact
-all 0.5118 / E2E 0.8487 / creative 427/680 / unsupported 0/28 / clarification
-precision 0.4878 / recall 0.9091 / emitter 1.0 / latency mean 24.520 s / p95
-56.269 s (model p95 52.313 s); both `quality_thresholds_met=false`,
-`a1_acceptance_status=fail` (fails D-09 gates and owner's 85-90% target; hybrid
-independent accuracy identical to full Gemini; no active Kaggle runs remain;
-last observed GPU quota 9.48 h used / 20.52 h remaining at 2026-12-24 ~22:40
-local, refresh 2026-12-26T00:00:00Z); synthetic diagnostic only). Human
-evidence/A1 acceptance and DR-01..DR-10 domain review
-are Deferred (future scope) per D-22 (owner, 2026-12-24; not current-phase
-blockers; A1 acceptance not claimed/passed; human data remains 0/300–600
-reviewed and 0/150–300 held-out and is never fabricated or uploaded). The full
-local suite passes (893 passed, 2026-12-24); Ruff, strict mypy (80 source files)
-and docs checks are clean.
+training and synthetic-only evaluation sweeps are approved under D-20
+(2026-12-21; amended 2026-12-24 for Kaggle Notebooks T4 x2 alongside existing
+Google Colab CLI/cloud GPU tooling/fallback) for synthetic/curriculum data only,
+with local inference first-class, no full fine-tune, no training from scratch and
+no 7B model without a separate owner decision. Never upload human-authored
+held-out prompts, human-reviewed seeds, private/user data, secrets, API keys or
+Kaggle/OAuth tokens; Kaggle credentials/API keys stay outside the repo;
+datasets/kernels stay private with manifest/hash verification; D-09 thresholds
+unchanged. D-21 datasets (`p6-creative-v2`, 17,355 records;
+`p6-creative-independent-v1`, 680 assistant-authored diagnostic prompts, not
+acceptance-eligible), configs/tooling/runbook, local 100-step smoke (underfit,
+not quality evidence), real Colab T4 v1 smokes/v2 triage, full 1.5B training/
+evaluation (failed `exact_match` and `latency_p95`; synthetic diagnostics only),
+paused 3B fallback, and the owner-directed Groq/Gemini front-end diagnostic and
+official hybrid evaluation (both failed D-09 gates and the 85–90% target; not
+selected) are recorded with exact metrics, hashes and provenance in
+[`../docs/p6-dataset-and-evaluation.md`](../docs/p6-dataset-and-evaluation.md),
+[`../docs/p6-model-card.md`](../docs/p6-model-card.md) and
+[`../docs/decisions.md`](../docs/decisions.md).
 
 | Path | Purpose |
 |---|---|

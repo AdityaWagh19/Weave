@@ -261,8 +261,7 @@ payloads and ordered events.
   streaming/UI synchronization is P7/P8.
 - **Fault injection** is a `Should` test-only hook, disabled by default, and
   never mutates canonical design artifacts.
-- **Frontend.** Remains paused pending the user-provided design MD; P5 adds no
-  web UI changes.
+- **Frontend.** P7 visualization and P8 integration implementation are In progress (started 2026-12-24; not complete yet); P5 adds no web UI changes.
 
 Reproduce the checks from the repository root:
 

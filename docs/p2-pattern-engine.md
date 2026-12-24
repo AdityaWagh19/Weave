@@ -296,9 +296,7 @@ for the reference machine, not a cross-platform guarantee.
 - **Sequence metadata.** The composability rule accepts either length dividing
   the other, matching the compiler. Offset shifts use the generated-axis wrap
   before sequence lookup so visible colours follow the shifted matrix.
-- **Frontend and NL abstraction are out of scope here.** The frontend remains
-  paused pending the user design MD; the NL-first abstraction scope update is
-  deferred to P6.
+- **Frontend and NL abstraction are out of scope here.** The NL-first abstraction was delivered in P6 (Done 2026-12-24; deterministic path authoritative; SLM/front-end diagnostic closed/not selected); P7 visualization and P8 integration are In progress (started 2026-12-24; not complete yet); P9 is pending.
 
 ## 10. Minimal API examples
 

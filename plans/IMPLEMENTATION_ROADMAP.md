@@ -4,6 +4,8 @@ Status: R1 execution plan. The decision register was confirmed on 2026-12-15. Th
 SRS's 16-week table (§20.2) is indicative, not a contractual schedule. This roadmap prioritizes the deterministic
 vertical slice before the SLM and 3D work, consistent with SRS §20.4.
 
+**Phase execution status (2026-12-24):** P0–P6 Done (P6 Done as a phase: deterministic language path implemented/tested and authoritative; SLM/front-end diagnostic closed as synthetic diagnostic only and not selected for product/default/authority; reports/provenance committed, latest `b9c80b1`; no active Kaggle runs remain; 3B paused pending owner stop/go; A1 acceptance/human data/DR-01..DR-10 domain review Deferred future scope per D-22); **P7 visualization and P8 integration implementation are In progress (started 2026-12-24; not complete yet)**; P9 hardening/acceptance is Not started/pending.
+
 ## 1. Guiding sequence
 
 ```text
@@ -14,10 +16,10 @@ P3  Validation engine (matrix/repeat/float/symmetry/conflicts)
 P4  Draft generation + loom mapping + reconstruction
 P5  Discrete-event loom simulator + replay
       ── deterministic vertical slice complete ──
-P6  NL front end + SLM dataset/training/evaluation (parallel with P3–P5 once P1/P2 stable)
-P7  Visualization (2D required; 3D simplified; sync)
-P8  Integration: API, PostgreSQL, artifact store, exports, orchestration
-P9  Hardening: regression, performance, security, acceptance, release candidate
+P6  NL front end + SLM dataset/training/evaluation (DONE as a phase 2026-12-24; deterministic path authoritative; SLM/front-end diagnostic closed/not selected)
+P7  Visualization (IN PROGRESS started 2026-12-24; not complete yet)
+P8  Integration: API, PostgreSQL, artifact store, exports, orchestration (IN PROGRESS started 2026-12-24; not complete yet)
+P9  Hardening: regression, performance, security, acceptance, release candidate (NOT STARTED/pending)
 ```
 
 Reordering notes:
@@ -33,30 +35,29 @@ Reordering notes:
 - P9 is a real phase, not a buffer: acceptance evidence, performance and security
   cannot be reliably done as an afterthought.
 - P6 is bounded by the measured compute envelope in
-  `../docs/environment-and-training-profile.md` and D-17. Train 0.5B locally first;
-  use a 1.5B QLoRA smoke test as a local stretch target. D-20 (2026-12-21) later
-  approved optional cloud-assisted LoRA/QLoRA training and synthetic-only
-  evaluation sweeps via Google Colab (existing tooling/fallback) for
-  synthetic/curriculum data only, and its dated 2026-12-24 amendment adds
-  Kaggle Notebooks T4 x2 (approx. 30 GPU-h/week, 12h sessions) for long
-  synthetic-only runs under the same guardrails; local
+  `../docs/environment-and-training-profile.md` and D-17; local-only remains the
+  default/fallback. D-20 (2026-12-21) approved optional cloud-assisted LoRA/QLoRA
+  training and synthetic-only evaluation sweeps via Google Colab
+  (existing tooling/fallback) for synthetic/curriculum data only, and its dated
+  2026-12-24 amendment adds Kaggle Notebooks T4 x2 (approx. 30 GPU-h/week, 12h
+  sessions) for long synthetic-only runs under the same guardrails; local
   training/inference remain default/fallback, human data/secrets/API keys/
-  Kaggle-OAuth tokens are never uploaded, D-09
-  thresholds are unchanged, and 7B+ still requires a separate owner decision.
-  D-22 (owner, 2026-12-24) deferred human-reviewed seeds, human-authored held-out
-  prompts, A1 acceptance evidence and DR-01..DR-10 domain review to future scope
-  (not current-phase blockers; A1 acceptance not claimed/passed). 3B training is
-  paused at the synced step-200 checkpoint pending owner stop/go (no owner
-  decision made now); the Groq/Gemini front-end diagnostic is a synthetic
-  diagnostic experiment only, not acceptance evidence (full 1080-case Gemini
-  normalization artifact complete; full Kaggle Gemini evaluation completed:
-  final validation schema 0.8919 / exact 0.8108 / E2E 0.8799 / creative 246/293
-  / unsupported 0/27 / clarification 0.9070 / emitter 1.0 / p95 49.577 s; final
-  independent schema 0.9145 / exact 0.5411 / E2E 0.8487 / creative 427/680 /
-  unsupported 0/28 / clarification 0.4878 / emitter 1.0 / p95 58.48 s; both
-  `quality_thresholds_met=false`, `a1_acceptance_status=fail`, failing D-09
-  gates and 85-90% target; **Official hybrid evaluation COMPLETED** (`adityawagh1904/weave-p6-hybrid-frontend-eval`, elapsed 16468.98 s / ~4h35m, 2x Tesla T4, both validation 400 and independent 680 jobs rc=0; reports/provenance recorded): final validation schema 0.9189 / exact 0.8468 / E2E 0.9129 / creative 248/293 / clarification 0.95 / p95 48.465 s; final independent schema 0.9145 / exact 0.5411 / E2E 0.8487 / creative 427/680 / clarification 0.4878 / p95 56.269 s; both `quality_thresholds_met=false`, `a1_acceptance_status=fail` (fails D-09 gates and 85-90% target; hybrid validation below baseline, independent accuracy identical to full Gemini; no active Kaggle runs remain)).
-  Do not remove R1 features.
+  Kaggle-OAuth tokens are never uploaded, D-09 thresholds are unchanged, and
+  7B+ still requires a separate owner decision. D-22 (owner, 2026-12-24) deferred
+  human-reviewed seeds, human-authored held-out prompts, A1 acceptance evidence
+  and DR-01..DR-10 domain review to future scope (not current-phase blockers; A1
+  acceptance not claimed/passed). P6 is Done as a phase (2026-12-24): the
+  deterministic language path (DesignSpec baseline extraction, deterministic DSL
+  emitter, contained gateway, clarification/unsupported handling, creative
+  layer/session) is authoritative; the SLM/front-end diagnostic experiment is
+  closed as synthetic diagnostic only and not selected for product/default/
+  authority (full 1.5B failed quality gates; Gemini/hybrid failed D-09 gates and
+  the 85–90% target; reports/provenance committed through `b9c80b1`; no active
+  Kaggle runs; 3B paused at the synced step-200 checkpoint, resumable, no 3B
+  result, pending owner stop/go). Synthetic diagnostics are not acceptance
+  evidence; canonical metrics/provenance are in
+  `../docs/p6-dataset-and-evaluation.md` and `../docs/p6-model-card.md`. Do not
+  remove R1 features.
 
 ### 1.1 Phase numbering
 

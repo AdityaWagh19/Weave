@@ -7,7 +7,7 @@ per D-22 (owner, 2026-12-24) and is not an active current-phase blocker (see
 [`domain-review-checklist.md`](domain-review-checklist.md)), not an open
 software task. This page records what exists, where it lives and what remains.
 
-Last updated: 2026-12-23.
+Last updated: 2026-12-24.
 
 > **Historical policy note (D-20, 2026-12-21; provider amendment 2026-12-24):** P0 was executed under the
 > D-17/Q-19 local-only envelope recorded below. D-20 subsequently approved
@@ -123,12 +123,19 @@ set live in `ml/spike/`; measurements and failure analysis are in
   training examples), so it is not a held-out quality result.
 - The rule baseline scores 100% on the hand-authored set (harness sanity check
   only); it is not evidence of generalization.
-- None of the measured runs meets D-09; the 0.5B adapter numbers are in-sample
-  only and the held-out P6 evaluation has not happened yet. The 0.5B model is the comfortable
-  local adaptation target; the 1.5B QLoRA smoke has no memory margin and
-  26.8 s/step; SmolLM2's first load took 271.8 s. P6 must build the grouped
-  held-out corpus and re-evaluate. **Go for local-only P6 with the 0.5B first;
-  no cloud, no 7B, no lowering of thresholds.**
+- At P0 time none of the measured runs met D-09; the 0.5B adapter numbers were
+  in-sample only and the P6 evaluation had not yet run. P6 later executed under
+  D-20/D-21 and is Done as a phase (2026-12-24): the deterministic language path
+  is authoritative and the SLM/front-end diagnostic is closed as synthetic
+  diagnostic only and not selected; no SLM is selected for A1, and human
+  evidence/A1 acceptance and DR-01..DR-10 domain review are Deferred (future
+  scope) per D-22. The historical P0 recommendation was local-only P6 with the
+  0.5B candidate first, no cloud, no 7B, and no lowering of thresholds; D-20/D-21
+  later approved optional synthetic-only cloud runs under guardrails, while
+  local-only remains default/fallback and 7B+ still requires a separate owner
+  decision. The 0.5B model remained the comfortable local adaptation target; the
+  1.5B QLoRA smoke had no 4 GB VRAM memory margin (4.275 GB peak / 4.767 GB
+  reserved, ~26.8 s/step); SmolLM2's first load took 271.8 s.
 - The deterministic DSL emitter/compiler/validator remains the authoritative
   path; model output is untrusted until schema/grammar/capability validation.
 
@@ -137,7 +144,7 @@ set live in `ml/spike/`; measurements and failure analysis are in
 | Risk | Owner | Blocks |
 |---|---|---|
 | Textile formulas and golden matrices not domain-reviewed (`domain-review-checklist.md` DR-01..DR-10) | Project owner/domain reviewer | Deferred (future scope) per D-22 (owner, 2026-12-24); not a current-phase blocker. Claims remain provisional; blocks certified textile claims only when review resumes |
-| No candidate yet meets D-09 thresholds | ML workstream (P6) | A1 quality gate; requires larger held-out corpus and adaptation |
-| 1.5B QLoRA lacks memory margin; 0.5B is primary training target | ML workstream | Full 1.5B training on this workstation |
-| Frontend/API integration paused pending user design MD | Application workstream | P7/P8 |
+| No SLM selected / A1 not met | ML workstream | Deterministic language path authoritative; P6 SLM/front-end diagnostic closed synthetic only/not selected; human evidence/A1 acceptance and DR-01..DR-10 Deferred (future scope) per D-22; D-09 thresholds unchanged |
+| 1.5B QLoRA lacked local memory margin; 0.5B was local training target | ML workstream | D-21 ran 0.5B/1.5B/3B candidates via approved synthetic-only cloud (1.5B failed gates; 3B paused at step-200); local-only remains default/fallback |
+| P7 visualization and P8 integration implementation in progress (started 2026-12-24; not complete yet); P9 pending | Application workstream | P7/P8/P9 |
 | Single-error syntax recovery documented as accepted v1.0 scope (`p1-compiler-ir.md` §7) | DSL workstream | — (not an open P1 blocker) |

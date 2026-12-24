@@ -1,52 +1,36 @@
 # P6 — Model card (local v10 Qwen2.5-0.5B-Instruct + LoRA; D-21 v2 1.5B full results, paused 3B and Groq/Gemini front-end diagnostic)
 
-Status: **Historical local v10 adapter:** trained locally (v10); passes all
-D-09 gates on the assistant-authored independent diagnostic v1 set. Human
-evidence/A1 acceptance and DR-01..DR-10 domain review are **Deferred (future
-scope)** per owner decision D-22 (2026-12-24), not active current-phase blockers;
-A1 acceptance is not claimed or passed (human data remains 0/300–600 reviewed
-and 0/150–300 held-out, never fabricated or uploaded). D-21 delivered creative
-datasets (`p6-creative-v2` 17,355 records;
-`p6-creative-independent-v1` 680 prompts), Colab tooling/runbook/configs, a
-separate local 100-step creative pipeline smoke on `p6-creative-v1` (underfit;
-not model-quality/A1 evidence), real Colab T4 v1 smokes and clean 0.5B/1.5B v2
-triage diagnostics. 1.5B was selected as triage winner on quality; its full
-`p6-creative-v2` training (`fd3e838`) and evaluation (`6adc4a0`) completed as
-synthetic diagnostics only (`acceptance_eligible_human_heldout=false`,
-`a1_acceptance_status=fail`): validation passed quality checks except
-`latency_p95` (39.137 s > 15 s), while independent evaluation failed
-`exact_match` (0.3882) and `latency_p95` (61.875 s). Both 0.5B and 1.5B fail the
-quality gates, so 3B fallback training started on 2026-12-24 and was then
-cleanly paused at the synced step-200 checkpoint
-(`ml/out/colab/p6-creative-qwen3b-qlora-v2/synced/checkpoints/step-200`,
-preserved; resumable; no 3B result yet; paused pending owner stop/go, no owner
-decision made now) to free the T4 for the owner-directed
-Groq/Gemini front-end diagnostic experiment (synthetic diagnostic only, not
-acceptance evidence). Two 60-case Groq smokes are recorded; the full 1080-case
-Gemini normalization artifact completed (`gemini-3.5-flash-lite`, prompt version
-`weave-groq-query-normalizer-1.0`, 1080 records: 608 passthrough / 364 ok / 108
-fallback / 0 errors, SHA-256
-`fb7c5380af94aac3b16fc6b8753d15e93b8be36a7d170f50ff9f7616748bb5bd`); the Kaggle
-2x T4 smoke kernel passed; the full Kaggle Gemini kernel
-`adityawagh1904/weave-p6-gemini-eval-full` COMPLETED successfully (~4h46m, 2x
-T4, both validation 400 and independent 680 jobs rc=0): final validation schema
-0.8919 / exact 0.8108 / E2E 0.8799 / creative 246/293 / unsupported 0/27 /
-clarification 0.9070 / emitter 1.0 / p95 49.577 s; final independent schema
-0.9145 / exact 0.5411 / E2E 0.8487 / creative 427/680 / unsupported 0/28 /
-clarification 0.4878 / emitter 1.0 / p95 58.48 s; both
-`quality_thresholds_met=false`, `a1_acceptance_status=fail`, failing D-09 gates
-and the owner's 85-90% target. The deterministic hybrid-router artifact is prepared (1080 records: 291
-normalized / 789 baseline routes; 0 prompt differences on independent cases);
-the official hybrid Kaggle kernel `adityawagh1904/weave-p6-hybrid-frontend-eval`
-**COMPLETED successfully** (~4h35m, 2x Tesla T4, both jobs rc=0; reports and
-provenance recorded): final validation schema 0.9189 / exact 0.8468 / E2E 0.9129
-/ creative 248/293 / clarification 0.95 / p95 48.465 s; final independent schema
-0.9145 / exact 0.5411 / E2E 0.8487 / creative 427/680 / clarification 0.4878 /
-p95 56.269 s; both `quality_thresholds_met=false`, `a1_acceptance_status=fail`
-(fails D-09 gates and below baseline on validation; independent accuracy equal to
-full Gemini; see §8). Adapter weights stay local under ignored `ml/out/`;
-only configs, metrics and this card are committed. The deterministic DesignSpec
-baseline/emitter/compiler remains the guaranteed production path (D-07).
+**Phase status (2026-12-24): P6 Done as a phase.** The deterministic language
+path is authoritative; the SLM/front-end diagnostic experiment (Qwen
+0.5B/1.5B/3B bake-off, Groq/Gemini normalizer, hybrid router) is closed as
+synthetic diagnostic only and not selected for product/default/authority;
+reports/provenance are committed (latest `b9c80b1`); no active Kaggle runs
+remain; 3B remains paused at the synced step-200 checkpoint (resumable; no 3B
+result; pending owner stop/go). A1 acceptance is not claimed/passed;
+human-reviewed seeds (0/300–600), human-authored held-out prompts (0/150–300)
+and DR-01..DR-10 domain review remain Deferred (future scope) per D-22, not
+current-phase blockers; D-09 thresholds unchanged; synthetic diagnostics are
+not acceptance-eligible. P7 visualization and P8 integration are In progress
+(started 2026-12-24; not complete yet); P9 is pending.
+
+Status: **canonical P6 model card and diagnostic evidence record.** The
+historical local v10 adapter (`p6-qwen05b-lora-v10`) was trained locally and
+passes all D-09 diagnostic gates on the assistant-authored independent
+diagnostic v1 set; it is not human-accepted evidence. Human evidence/A1
+acceptance and DR-01..DR-10 domain review are **Deferred (future scope)** per
+D-22 (2026-12-24), not active current-phase blockers; A1 acceptance is not
+claimed or passed (human data remains 0/300–600 reviewed and 0/150–300
+held-out, never fabricated or uploaded). D-21 delivered the creative datasets
+(`p6-creative-v2`, 17,355 records; `p6-creative-independent-v1`, 680 prompts),
+Colab/Kaggle tooling, local 100-step pipeline smoke (underfit; not quality/A1
+evidence), real Colab T4 v1 smoke/v2 triage, full 1.5B training/evaluation
+(failed `exact_match` and `latency_p95`; synthetic diagnostics only), the paused
+3B fallback and the Groq/Gemini front-end diagnostic with official hybrid
+evaluation (both failed D-09 gates and the 85–90% target; not selected; exact
+metrics/hashes/provenance in §7–8). Adapter weights stay local under ignored
+`ml/out/`; only configs, metrics and this card are committed. The deterministic
+DesignSpec baseline/emitter/compiler remains the guaranteed production path
+(D-07).
 
 Last updated: 2026-12-24.
 
@@ -196,40 +180,15 @@ model-quality, D-09 or A1 evidence:
   clean 0.5B schema 0.9529 / exact 0.8471 / E2E 0.9412 / creative 55/67 /
   latency p95 20.308 s (failed exact_match + latency_p95); clean 1.5B schema
   0.9529 / exact 0.9176 / E2E 0.9529 / creative 61/67 / latency p95 33.48 s
-  (failed latency_p95). Both had 0/3 unsupported hallucinations and
-  deterministic emitter 1.0. 1.5B was selected as triage winner on quality; its
-  full `p6-creative-v2` training (commit `fd3e838`; 15,587 train records,
-  max_steps 2000 / max_epochs 1 = 1,949 steps/epoch, early stopping patience 2
-  / min_delta 0.0, stopped early at step 1200, best step 900 val_loss 0.002287,
-  resumed exactly from step 1000 after session loss, train_seconds 6685.8,
-  non_finite_steps 0, selected adapter best with SHA-256
-  `4428c0620e8fc4ad76c9de43101a6d23635f663702d4e0aaf6db81b01007cbc2`) and full
-  evaluation (commit `6adc4a0`; synthetic diagnostics only,
-  `acceptance_eligible_human_heldout=false`, `a1_acceptance_status=fail`) are
-  recorded in §7. Both 0.5B and 1.5B fail the quality gates, so 3B fallback
-  training started on 2026-12-24 and was cleanly paused at the synced step-200
-  checkpoint (preserved; resumable; no 3B result yet; paused pending owner
-  stop/go, no owner decision made now) to free the T4 for the
-  Groq/Gemini front-end diagnostic experiment (synthetic diagnostic only, not
-  acceptance evidence). The full 1080-case Gemini normalization artifact is
-  complete; the Kaggle 2x T4 smoke passed; the full Kaggle Gemini kernel
-  completed successfully with final validation schema 0.8919 / exact 0.8108 /
-  E2E 0.8799 / creative 246/293 / unsupported 0/27 / clarification 0.9070 /
-  emitter 1.0 / p95 49.577 s and final independent schema 0.9145 / exact 0.5411
-  / E2E 0.8487 / creative 427/680 / unsupported 0/28 / clarification 0.4878 /
-  emitter 1.0 / p95 58.48 s (both `quality_thresholds_met=false`,
-  `a1_acceptance_status=fail`, failing D-09 gates and 85-90% target). The deterministic hybrid router is prepared; the official hybrid Kaggle
-  kernel `adityawagh1904/weave-p6-hybrid-frontend-eval` **COMPLETED
-  successfully** (~4h35m, 2x Tesla T4, both jobs rc=0; reports/provenance
-  recorded) with final validation schema 0.9189 / exact 0.8468 / E2E 0.9129 /
-  creative 248/293 / clarification 0.95 / p95 48.465 s and final independent
-  schema 0.9145 / exact 0.5411 / E2E 0.8487 / creative 427/680 / clarification
-  0.4878 / p95 56.269 s (both `quality_thresholds_met=false`,
-  `a1_acceptance_status=fail`, failing D-09 gates and 85-90% target; hybrid
-  independent accuracy identical to full Gemini; see §8). Human data remains 0/300–600 reviewed and
-  0/150–300 held-out, A1 acceptance is not claimed/passed, DR-01..DR-10 domain
-  review is unvalidated, and all three are Deferred (future scope) per D-22
-  (not current-phase blockers); D-09 thresholds unchanged.
+  (failed latency_p95); both 0/3 unsupported hallucinations, deterministic
+  emitter 1.0. 1.5B was selected as triage winner on quality; its full
+  `p6-creative-v2` training/evaluation and the paused 3B fallback are in §7.
+  The synthetic-only Groq/Gemini front-end diagnostic and official hybrid
+  evaluation (both failed D-09 gates and the 85–90% target; not selected) are in
+  §8. Human data remains 0/300–600 reviewed and 0/150–300 held-out; A1
+  acceptance is not claimed/passed; DR-01..DR-10 domain review is unvalidated
+  and Deferred (future scope) per D-22 (not current-phase blockers); D-09
+  thresholds unchanged.
 
 ## 7. D-21 v2 full 1.5B run (synthetic diagnostics only; not A1 acceptance)
 
@@ -268,7 +227,9 @@ step-200 checkpoint
 preserved) to free the T4 for the Groq/Gemini front-end diagnostic and is resumable (no
 3B result yet). Tooling milestones `2d984eb` (chunked resume upload), `2039ddd`
 (chunked adapter upload for eval) and `15128f9` (eval sync Windows lock
-resilience) are committed; the full local suite passes (893 passed, 2026-12-24); Ruff, strict mypy (80 source files) and docs checks are clean.
+resilience) are committed; last verified full local suite: 893 passed (2026-12-24,
+before P7/P8 changes); Ruff, strict mypy (80 source files) and docs checks were
+clean at that snapshot; no new total or P7/P8 test/build pass is claimed.
 
 ## 8. Groq/Gemini front-end diagnostic (synthetic diagnostic only; not acceptance evidence)
 
@@ -435,5 +396,9 @@ remaining (refresh 2026-12-26T00:00:00Z) at 2026-12-24 ~22:40 local.
 This experiment is synthetic diagnostic only, does not meet D-09 gates or the
 owner's 85-90% target, and must not be cited as acceptance evidence or used to
 change D-09 thresholds. 3B remains paused at the synced step-200 checkpoint
-pending owner stop/go (preserved; resumable; no owner decision made now; no 3B
-result).
+pending owner stop/go (preserved; resumable; no 3B result). P6 is Done as a
+phase (2026-12-24); the deterministic language path is authoritative and this
+SLM/front-end diagnostic experiment is closed/not selected; P7 visualization
+and P8 integration are In progress (started 2026-12-24; not complete yet); P9
+pending; A1 acceptance and human data/DR-01..DR-10 domain review remain
+Deferred (future scope) per D-22.

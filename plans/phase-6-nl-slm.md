@@ -1,46 +1,40 @@
 # Phase 6 — Natural-Language Intelligence and SLM
 
+**Status: Done as a phase (2026-12-24) — diagnostic experiment closed and not selected.** P6 is Done as a phase: the deterministic language path (DesignSpec baseline extraction, deterministic DSL emitter, contained gateway, clarification/unsupported handling, creative layer/session) is implemented/tested and selected as the authoritative R1 path. The SLM/front-end experiment (Qwen 0.5B/1.5B/3B bake-off, Groq/Gemini normalizer, hybrid router) is complete as synthetic diagnostic only and not selected for product/default/authority; both Gemini and hybrid evaluations failed D-09 gates and the 85–90% target; reports/provenance are committed (latest `b9c80b1`); no active Kaggle runs remain; 3B remains paused at the synced step-200 checkpoint (resumable; no 3B result; pending owner stop/go). A1 acceptance is not claimed/passed; human-reviewed seeds (0/300–600), human-authored held-out prompts (0/150–300) and DR-01..DR-10 domain review remain Deferred (future scope) per D-22 (not current-phase blockers); D-09 thresholds unchanged; synthetic diagnostics are not acceptance-eligible. P7 visualization and P8 integration are In progress (started 2026-12-24; not complete yet); P9 is pending. Task details below are retained as history; no acceptance is forged.
+
 > **Decision update (D-20/D-21, 2026-12-21):** This plan was originally drafted
-> under the D-17/Q-19 local-only envelope. D-20 amended Q-19 to approve
-> optional cloud-assisted LoRA/QLoRA training and synthetic-only evaluation
-> sweeps via Google Colab CLI / cloud GPU for synthetic/curriculum data only,
-> while local training and local inference remain the default and first-class
-> path. The dated **D-20 amendment (owner, 2026-12-24)** adds Kaggle Notebooks
-> T4 x2 (approx. 30 GPU-h/week, 12h sessions) for long synthetic-only runs
-> alongside existing Colab tooling/fallback under the same guardrails (never
-> upload human-authored held-out prompts, human-reviewed seeds, private/user
-> data, secrets, API keys or Kaggle/OAuth tokens; Kaggle credentials/API keys
-> outside repo; private datasets/kernels with manifest/hash verification;
-> LoRA/QLoRA only; local inference first-class; deterministic core offline;
-> D-09 thresholds unchanged; 7B+ separate owner decision). D-21 added the
-> `p6-creative-v2` / `p6-creative-independent-v1` sets and
-> the family-consistent Qwen2.5-Instruct 0.5B/1.5B/3B ladder. All human-data
-> rules (never upload human-authored held-out prompts, human-reviewed seeds,
-> private/user data or secrets), D-09 thresholds, containment and the
-> deterministic offline core are unchanged. Statements below about "no cloud"
-> are historical where they conflict with D-20; see `docs/decisions.md` and
-> `ml/training/COLAB_TRAINING.md`, plus Kaggle batch template
-> `ml/training/kaggle_eval_kernel_template.py`. **D-22 (owner, 2026-12-24):**
-> human-reviewed
-> seeds (300–600), human-authored held-out prompts (150–300), A1 acceptance
-> evidence and DR-01..DR-10 domain review are deferred to **future scope** and
-> are not active blockers for the current phase; A1 acceptance is not
-> claimed/passed. Budgets/rules (never upload/fabricate human data), D-09
-> thresholds, containment and the deterministic offline core are unchanged.
-> 3B training is paused at the synced step-200 checkpoint (preserved; resumable;
-> no 3B result yet; pending owner stop/go, no owner decision made now); the
-> owner-directed Groq/Gemini front-end diagnostic is a synthetic diagnostic
-> experiment only, not acceptance evidence (two 60-case Groq smokes recorded;
-> full 1080-case Gemini normalization artifact completed; Kaggle 2x T4 smoke
-> passed; full Kaggle Gemini evaluation completed: final validation schema
-> 0.8919 / exact 0.8108 / E2E 0.8799 / creative 246/293 / unsupported 0/27 /
-> clarification 0.9070 / emitter 1.0 / p95 49.577 s; final independent schema
-> 0.9145 / exact 0.5411 / E2E 0.8487 / creative 427/680 / unsupported 0/28 /
-> clarification 0.4878 / emitter 1.0 / p95 58.48 s; both
-> `quality_thresholds_met=false`, `a1_acceptance_status=fail`, failing D-09
-> gates and 85-90% target; **Official hybrid evaluation COMPLETED** (`adityawagh1904/weave-p6-hybrid-frontend-eval`, elapsed 16468.98 s / ~4h35m, 2x Tesla T4, both validation 400 and independent 680 jobs rc=0; reports/provenance recorded): final validation schema 0.9189 / exact 0.8468 / E2E 0.9129 / creative 248/293 / clarification 0.95 / p95 48.465 s; final independent schema 0.9145 / exact 0.5411 / E2E 0.8487 / creative 427/680 / clarification 0.4878 / p95 56.269 s; both `quality_thresholds_met=false`, `a1_acceptance_status=fail` (fails D-09 gates and 85-90% target; hybrid validation below baseline, independent accuracy identical to full Gemini; no active Kaggle runs remain))). Full local suite
-> passes (893 passed, 2026-12-24); Ruff, strict mypy (80 source files) and docs
-> checks clean.
+> under the D-17/Q-19 local-only envelope. D-20 amended Q-19 to approve optional
+> cloud-assisted LoRA/QLoRA training and synthetic-only evaluation sweeps via
+> Google Colab CLI / cloud GPU for synthetic/curriculum data only, while local
+> training and local inference remain the default and first-class path. The
+> dated **D-20 amendment (owner, 2026-12-24)** adds Kaggle Notebooks T4 x2
+> (approx. 30 GPU-h/week, 12h sessions) for long synthetic-only runs alongside
+> existing Colab tooling/fallback under the same guardrails (never upload
+> human-authored held-out prompts, human-reviewed seeds, private/user data,
+> secrets, API keys or Kaggle/OAuth tokens; Kaggle credentials/API keys outside
+> repo; private datasets/kernels with manifest/hash verification; LoRA/QLoRA
+> only; local inference first-class; deterministic core offline; D-09 thresholds
+> unchanged; 7B+ separate owner decision). D-21 added the `p6-creative-v2` /
+> `p6-creative-independent-v1` sets and the family-consistent Qwen2.5-Instruct
+> 0.5B/1.5B/3B ladder. All human-data rules, D-09 thresholds, containment and
+> the deterministic offline core are unchanged. Statements below about "no
+> cloud" are historical where they conflict with D-20; see
+> `../docs/decisions.md`, `../docs/p6-dataset-and-evaluation.md`,
+> `../docs/p6-model-card.md`, `../ml/training/COLAB_TRAINING.md` and Kaggle batch
+> template `../ml/training/kaggle_eval_kernel_template.py`. **D-22 (owner,
+> 2026-12-24):** human-reviewed seeds (300–600), human-authored held-out
+> prompts (150–300), A1 acceptance evidence and DR-01..DR-10 domain review are
+> deferred to **future scope** and are not active blockers for the current
+> phase; A1 acceptance is not claimed/passed. Budgets/rules (never
+> upload/fabricate human data), D-09 thresholds, containment and the
+> deterministic offline core are unchanged. 3B training is paused at the synced
+> step-200 checkpoint (preserved; resumable; no 3B result; pending owner stop/go);
+> the owner-directed Groq/Gemini front-end diagnostic is synthetic diagnostic
+> only, not acceptance evidence (full Gemini and official hybrid evaluations
+> completed with all exact metrics/provenance in the canonical P6 docs; both
+> failed D-09 gates and the 85–90% target). Last verified full local suite: 893
+> passed (2026-12-24, before P7/P8 changes); Ruff, strict mypy (80 source files)
+> and docs checks were clean at that snapshot.
 
 ## 1. Objective
 
@@ -295,11 +289,19 @@ and evaluated on DSL targets.
   prompts and human-reviewed seeds are owner-deferred to future scope per D-22
   (not current-phase gating; A1 acceptance not claimed/passed; human data never
   fabricated/uploaded).
-- Selected model/adapter meets the approved D-09 diagnostic thresholds on the
-  available synthetic/assistant-authored diagnostic sets; unsupported
-  hallucination is zero-accepted. A1 acceptance is not claimed/passed and
-  remains pending future scope (D-22). A documented temporary fallback does not
-  count as passing the model gate.
+- Deterministic language path (baseline extraction, deterministic emitter,
+  contained gateway, clarification/unsupported handling, creative layer/session)
+  is implemented and authoritative. The diagnostic SLM/front-end experiment
+  (0.5B/1.5B/3B bake-off, Groq/Gemini normalizer, hybrid router) is closed as
+  synthetic diagnostic only and not selected for product/default/authority; the
+  historical local v10 adapter passes D-09 diagnostic gates on the
+  assistant-authored v1 set, while the D-21 full 1.5B, Gemini and hybrid
+  evaluations failed gates and 3B remains paused at step-200 (no 3B result;
+  pending owner stop/go). Unsupported hallucination is zero-accepted. A1
+  acceptance is not claimed/passed and remains pending future scope (D-22); no
+  documented temporary fallback is counted as passing the model gate. Exact
+  metrics/provenance are in `../docs/p6-dataset-and-evaluation.md` and
+  `../docs/p6-model-card.md`.
 - Training config, dataset hash, adapter, peak memory/RAM, hardware and model card
   are recorded; training is local-first, any optional cloud run is synthetic-only
   curriculum data under D-20 (never human data/secrets), and no full fine-tune,

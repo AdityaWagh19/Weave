@@ -1,5 +1,7 @@
 # Phase 9 — Hardening, Performance and Acceptance
 
+**Status: Not started / pending (starts once P8 is stable).**
+
 ## 1. Objective
 
 Turn the integrated R1 system into a validated release candidate: run the full

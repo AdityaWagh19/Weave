@@ -202,8 +202,7 @@ the artifact hash instead of embedding matrix cells.
   and [`p5-simulator.md`](p5-simulator.md).
 - **Correction engine.** Deferred out of R1 by D-15/Q-18; no API/UI placeholder
   exists.
-- **Frontend.** Remains paused pending the user-provided design MD; P3 adds no
-  web UI changes.
+- **Frontend.** P7 visualization and P8 integration implementation are In progress (started 2026-12-24; not complete yet); P3 adds no web UI changes.
 
 Reproduce the checks from the repository root:
 

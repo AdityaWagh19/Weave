@@ -1,5 +1,7 @@
 # Phase 7 — Visualization (2D Draft and 3D Loom)
 
+**Status: In progress (started 2026-12-24; not complete yet); P8 integration is also In progress; P9 Not started/pending.** Design direction received: light Geniestudio-style design system from root `DESIGN.md`, `tokens.json`, `variables.css` and `theme.css`; motion stack being integrated includes GSAP/ScrollTrigger, Motion, Lenis smooth scroll, Three.js/R3F/Drei as compatible, Lucide, Radix primitives and 21st.dev-inspired bespoke components. Not complete until verified; no A7 acceptance claimed yet.
+
 ## 1. Objective
 
 Build the browser application that lets a user inspect the design, matrix, draft,
@@ -13,7 +15,7 @@ authoritative backend state without becoming a second validator.
 ## 2. Prerequisites
 
 - P2/P3 artifacts stable (matrix, draft, validation report shapes).
-- P5 state/event contract stable; P8 API/WebSocket may still be in progress.
+- P5 state/event contract stable; P8 API/WebSocket is In progress alongside P7 (started 2026-12-24; not complete yet).
 - P0 frontend scaffold/CI; D-12 3D abstraction/reference scene defined or bounded.
 - Colour/yarn normalization and coordinate convention (D-01).
 - Design references for the 2D matrix/draft panels and loom view.
