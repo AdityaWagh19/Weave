@@ -1,13 +1,28 @@
 # P6 — Natural-language instruction layer evidence
 
 Status: **In progress — implementation complete locally; diagnostic D-09 gates
-pass on the assistant-authored diagnostic v1 set; A1 human-authored held-out gate
-pending.** The deterministic language layer (T6.1, T6.2, T6.6, T6.7), dataset
+pass on the assistant-authored diagnostic v1 set; human evidence/A1 acceptance
+and DR-01..DR-10 domain review are Deferred (future scope) per D-22 (owner,
+2026-12-24) and not current-phase blockers. A1 acceptance is not claimed or
+passed (human data remains 0/300–600 reviewed and 0/150–300 held-out; never
+fabricated or uploaded).** The deterministic language layer (T6.1, T6.2, T6.6,
+T6.7), dataset
 pipeline (T6.3), local-first model adaptation (T6.4/T6.5; optional
 cloud-assisted synthetic/curriculum training approved under D-20, Colab
-tooling/runbook/configs delivered and dry-run verified, real Colab T4 v1 smokes
-and clean 0.5B/1.5B v2 triage complete, 1.5B selected triage winner and full
-winner run in progress, 3B not started), frozen evaluation
+tooling/runbook/configs delivered and dry-run verified; dated D-20 amendment
+2026-12-24 adds Kaggle Notebooks T4 x2 for long synthetic-only runs alongside
+Colab tooling/fallback under the same guardrails; real Colab T4 v1 smokes
+and clean 0.5B/1.5B v2 triage complete, 1.5B selected triage winner, full 1.5B
+training/evaluation complete but failed quality gates (`exact_match` and
+`latency_p95`; synthetic diagnostics only), 3B training paused at synced
+step-200 checkpoint and resumable since 2026-12-24; owner-directed Groq/Gemini
+front-end diagnostic in progress: full 1080-case Gemini normalization artifact
+completed, Kaggle 2x T4 smoke passed, full Kaggle evaluation running with
+provisional validation-shard metrics and independent shard not final,
+deterministic hybrid router prepared and hybrid kernel running concurrently on
+Kaggle T4 x2 alongside the full Gemini kernel (as of 2026-12-24 18:14 local;
+hybrid results not final); synthetic
+diagnostic only, not acceptance evidence), frozen evaluation
 harness (T6.8) and language-layer safety/privacy controls (T6.9) are implemented
 and locally tested. Human-reviewed seeds (300–600) and human-authored held-out
 prompts (150–300) are not present and cannot be fabricated; the P0/P6
@@ -21,7 +36,7 @@ gateway and current limitations. The normative language/IR contract is
 [`workflows.md`](workflows.md) §2; implementation lives in
 `packages/language/src/weave_language`.
 
-Last updated: 2026-12-23.
+Last updated: 2026-12-24.
 
 ## 1. Scope and NL instruction rules
 
@@ -50,15 +65,42 @@ authority for textile correctness or a bypass around the compiler/validator.
 - Training: D-17 local-only default/fallback, as amended by D-20 (2026-12-21)
   to allow optional cloud-assisted LoRA/QLoRA training and synthetic-only
   evaluation sweeps for synthetic/curriculum data only (never human-authored
-  held-out prompts, human-reviewed seeds, private/user data or secrets; local
+  held-out prompts, human-reviewed seeds, private/user data, secrets, API keys
+  or Kaggle/OAuth tokens; local
   inference first-class; 7B+ requires a separate explicit owner decision).
+  The dated **D-20 amendment (owner, 2026-12-24)** adds Kaggle Notebooks T4 x2
+  (approx. 30 GPU-h/week, 12h sessions) for long synthetic-only runs alongside
+  existing Colab tooling/fallback under the same guardrails (Kaggle
+  credentials/API keys outside repo; private datasets/kernels with manifest/hash
+  verification).
   No full fine-tune, no from-scratch training, and thresholds are never lowered.
-  D-21 (datasets/tooling/local smoke and real Colab v1 smoke/v2 triage complete;
-  1.5B selected triage winner; full winner run in progress; 3B not started)
+  D-21 (datasets/tooling/local smoke, real Colab v1 smoke/v2 triage and full
+  1.5B training/evaluation complete; full 1.5B failed exact_match and
+  latency_p95; 3B training paused at synced step-200 checkpoint, resumable;
+  owner-directed Groq/Gemini front-end diagnostic in progress with full Gemini
+  normalization artifact complete, Kaggle evaluation provisional/in-progress
+  and hybrid kernel running concurrently on Kaggle T4 x2 alongside the full
+  Gemini kernel (as of 2026-12-24 18:14 local; hybrid results not final);
+  synthetic diagnostic only, not acceptance evidence)
   delivered `p6-creative-v2`/`p6-creative-independent-v1`, configs/runbook, a
   local 100-step pipeline smoke (underfit, not quality evidence) and clean
   0.5B/1.5B v2 triage diagnostics on the consistent Qwen2.5-Instruct ladder (both
-  fail T4 latency p95 gate; synthetic diagnostics only).
+  fail T4 latency p95 gate; synthetic diagnostics only). Full 1.5B evaluation
+  (400 validation / 680 independent synthetic cases) had 0 unsupported
+  hallucinations and deterministic emitter 1.0; validation passed all quality
+  checks except latency p95 39.137 s; independent failed exact_match 0.3882 and
+  latency p95 61.875 s (`acceptance_eligible_human_heldout=false`,
+  `a1_acceptance_status=fail`; commits `fd3e838`, `6adc4a0`). Owner deferred
+  human data, A1 acceptance evidence and DR-01..DR-10 domain review to future
+  scope (D-22, 2026-12-24), not current-phase blockers; A1 acceptance is not
+  claimed/passed. 3B training is paused at the synced step-200 checkpoint
+  (preserved; resumable) to free the T4 for the Groq/Gemini front-end diagnostic
+  (synthetic diagnostic only, not acceptance evidence; two 60-case smokes
+  recorded; full 1080-case Gemini normalization artifact completed; Kaggle 2x T4
+  smoke passed; full Kaggle evaluation running with provisional validation-shard
+  metrics and independent shard not final; deterministic hybrid router prepared
+  and hybrid kernel running concurrently on Kaggle T4 x2 alongside the full
+  Gemini kernel (as of 2026-12-24 18:14 local; hybrid results not final)).
 
 ## 2. Implemented (T6.1–T6.9)
 
@@ -70,7 +112,7 @@ authority for textile correctness or a bypass around the compiler/validator.
 | T6.7 | DesignSpec -> deterministic DSL or gated model DSL -> parser/semantic/IR compile path; structured error/clarification/unsupported results; user-approved assumption recording in provenance before compile; fake adapter end-to-end tests and full P1–P5 vertical slice from NL prompt | `adapter.py`, `tests/language/test_language_integration.py` |
 | T6.3 | Versioned grouped synthetic dataset generator (`p6-synthetic-v9`: 3,647 records / 265 groups; 1,060-record compact stream), record/provenance/leakage validator, human-authored/reviewed import contract, review worksheet, curriculum/selection builders and independent diagnostic set (non-human) | `ml/data_generation/`, `ml/data_generation/manifests/`, [`p6-dataset-and-evaluation.md`](p6-dataset-and-evaluation.md) |
 | T6.4/T6.5 | Historical local v10: Qwen2.5-0.5B-Instruct LoRA adapter training (FP16 base, FP32 LoRA r16; final v10 run 309 steps from v9, peak memory/time recorded; 1.5B/SmolLM2 smoke crashes on 4 GB VRAM/8 GB RAM documented) and model card; diagnostic D-09 gates pass on the independent assistant-authored v1 set | `ml/training/`, [`p6-model-card.md`](p6-model-card.md) |
-| D-21 (follow-on) | Creative dataset v2 `p6-creative-v2` (17,355 records), independent creative diagnostics `p6-creative-independent-v1` (680 prompts/170 disjoint groups, not acceptance-eligible), Colab tooling/runbook and smoke/full configs for consistent Qwen2.5-Instruct 0.5B/1.5B/3B, dry-run safety/hash verification, local 100-step pipeline smoke on `p6-creative-v1` (underfit, not quality evidence), and real Colab T4 v1 smokes/clean 0.5B/1.5B v2 triage (1.5B selected triage winner; full winner run in progress; both triage runs fail T4 latency; synthetic diagnostics only) | `ml/data_generation/generate_creative_v2.py`, `ml/data_generation/manifests/`, `ml/training/COLAB_TRAINING.md`, `ml/training/colab_train.py`, `ml/training/colab_eval.py`, `ml/training/configs/p6-creative-*`, `tests/language/test_language_creative_v2_dataset.py`, `tests/training/test_colab_training.py` |
+| D-21 (follow-on) | Creative dataset v2 `p6-creative-v2` (17,355 records), independent creative diagnostics `p6-creative-independent-v1` (680 prompts/170 disjoint groups, not acceptance-eligible), Colab tooling/runbook and smoke/full configs for consistent Qwen2.5-Instruct 0.5B/1.5B/3B, dry-run safety/hash verification, local 100-step pipeline smoke on `p6-creative-v1` (underfit, not quality evidence), real Colab T4 v1 smokes/clean 0.5B/1.5B v2 triage (1.5B selected triage winner; both triage runs fail T4 latency; synthetic diagnostics only), full 1.5B training (`fd3e838`) and evaluation (`6adc4a0`) completed but failed exact_match 0.3882 and latency_p95 61.875 s on synthetic independent diagnostics (validation passed all quality checks except latency p95 39.137 s; `acceptance_eligible_human_heldout=false`, `a1_acceptance_status=fail`), and 3B training paused at synced step-200 checkpoint, resumable, 2026-12-24; owner-directed Groq/Gemini front-end diagnostic in progress (full 1080-case Gemini normalization artifact complete; Kaggle 2x T4 smoke passed; Kaggle evaluation running with provisional validation-shard metrics and independent shard not final; deterministic hybrid router prepared and hybrid kernel running concurrently on Kaggle T4 x2 alongside the full Gemini kernel (as of 2026-12-24 18:14 local; hybrid results not final; synthetic diagnostic only) | `ml/data_generation/generate_creative_v2.py`, `ml/data_generation/manifests/`, `ml/training/COLAB_TRAINING.md`, `ml/training/colab_train.py`, `ml/training/colab_eval.py`, `ml/training/kaggle_eval_kernel_template.py`, `ml/training/configs/p6-creative-*`, `ml/inference/groq_normalizer.py`, `ml/inference/hybrid_frontend.py`, `tests/language/test_language_creative_v2_dataset.py`, `tests/language/test_groq_normalizer.py`, `tests/language/test_hybrid_frontend.py`, `tests/language/test_language_evaluation_harness.py`, `tests/training/test_colab_training.py` |
 | T6.6 (local) | `ml/inference/local_hf_adapter.py` contained local HF/PEFT adapter implementing the same contract, lazy ML imports, greedy decoding, local-only model cache, optional model-DSL flag disabled by default | `ml/inference/local_hf_adapter.py`, `tests/language/test_language_local_adapter.py` |
 | T6.8 | Frozen evaluation harness with D-09 threshold checks, by-category metrics/error mismatch analysis, provenance eligibility (`acceptance_eligible_human_heldout`) and committed baseline/model reports | `ml/evaluation/evaluate.py`, `ml/evaluation/results/`, [`p6-dataset-and-evaluation.md`](p6-dataset-and-evaluation.md) |
 | T6.9 | Input/timeout/concurrency/rate-limit bounds, bounded provider retries/backoff, prompt-injection/malformed-output containment tests, no raw prompt logging/hashes only, secret-safe error messages, degraded baseline/manual path; API middleware remains P8 | `adapter.py`, `ml/inference/local_hf_adapter.py`, [`p6-operations-privacy.md`](p6-operations-privacy.md), `tests/language/test_language_safety.py` |
@@ -166,8 +208,13 @@ supported transforms; emitter never performs semantic bypasses.
 
 ## 3. Test evidence
 
-Last full local suite: **766 passed** (all P0–P5 tests unchanged; P6 language/dataset/evaluation/local-adapter/safety tests added); Ruff clean; strict mypy clean
-across all package source trees; docs validation passes.
+Last full local suite: **893 passed** (2026-12-24; includes all P0–P5 tests,
+P6 language/dataset/evaluation/local-adapter/safety tests, creative/D-21 tests,
+Colab tooling, normalizer/hybrid and evaluation-harness tests); Ruff clean;
+strict mypy clean across all 80 source files; docs validation passes. An earlier
+P6 snapshot recorded **766 passed** before later creative/D-21, Colab/Kaggle,
+normalizer and hybrid additions; that count is historical only and superseded
+by the current full run.
 
 - `tests/language/test_language_design_spec.py`: schema properties/immutability,
   normalization defaults/inferences/provenance, clarification/conflict/
@@ -193,7 +240,13 @@ across all package source trees; docs validation passes.
 - `tests/language/test_language_dataset_pipeline.py`,
   `test_language_evaluation_harness.py`: generated dataset size/grouping/
   reproducibility/negative balance, provenance enforcement, human import
-  rejection of missing author/reviewer, synthetic-report diagnostic-only gate.
+  rejection of missing author/reviewer, synthetic-report diagnostic-only gate,
+  optional `--frontend-prompts`/`router_version` metadata and Kaggle eval
+  plumbing.
+- `tests/language/test_groq_normalizer.py` and
+  `test_hybrid_frontend.py`: provider-configurable normalizer guardrails/fallback/
+  key-pool rotation behavior, deterministic hybrid routing rules, hybrid artifact
+  route counts and router version metadata.
 - `tests/language/test_language_safety.py`: rate limit, non-blocking
   concurrency bound, prompt-injection/malicious output rejection, oversized
   input, secret redaction in error messages, bounded provider retry/backoff,
@@ -201,14 +254,19 @@ across all package source trees; docs validation passes.
 
 ## 4. Outstanding P6 work and honest gate status
 
-- **Human-authored held-out corpus (150–300) and human-reviewed seeds
-  (300–600):** required by D-17; counts are **0** in this repository. Raw
-  synthetic and independent diagnostic sets explicitly set `human_authored:
-  false`; `ml/data_generation/validate_dataset.py --require-human-authored`
-  rejects relabeling. A 300-prompt review worksheet is exported locally by
-  `ml/data_generation/export_review_packet.py`; a human reviewer must sign
-  decisions, and a human author must author the independent held-out set.
-- **A1 acceptance gate:** the local adapter passes every D-09 quality gate on
+- **Human-authored held-out corpus and human-reviewed seeds (Deferred future
+  scope, D-22):** D-17 budgets remain 150–300 held-out and 300–600 reviewed;
+  counts are **0** in this repository. The owner deferred these acceptance-
+  evidence items and DR-01..DR-10 domain review to future scope out of current-
+  phase gating on 2026-12-24 (D-22); they are not current-phase blockers, A1
+  acceptance is not claimed/passed, and human data is never fabricated or
+  uploaded. Raw synthetic and independent diagnostic sets explicitly set
+  `human_authored: false`; `ml/data_generation/validate_dataset.py
+  --require-human-authored` rejects relabeling. A 300-prompt review worksheet is
+  exported locally by `ml/data_generation/export_review_packet.py` for when the
+  work is resumed; a human reviewer signs decisions and a human author authors
+  the independent held-out set.
+- **A1 acceptance gate (Deferred future scope; not claimed/passed):** the local adapter passes every D-09 quality gate on
   the assistant-authored independent diagnostic set (`p6-independent-eval-v1`,
   129 prompts: schema 0.975, exact supported 0.9375, E2E compile 0.950,
   clarification precision 0.923, latency p95 5.700 s, unsupported
@@ -216,13 +274,37 @@ across all package source trees; docs validation passes.
   [`p6-dataset-and-evaluation.md`](p6-dataset-and-evaluation.md) and
   [`p6-model-card.md`](p6-model-card.md)). That report is marked
   `acceptance_eligible_human_heldout = false` because the set is
-  assistant-authored, not human-authored. P6 remains **In progress** until the
-  selected adapter is evaluated on the human-authored held-out set without
-  threshold changes.
-- **Models not selected as final:** Qwen2.5-1.5B-Instruct / SmolLM2-1.7B remain
-  P0 benchmarked alternatives; 1.5B QLoRA has no 4 GB VRAM margin and local
-  1.5B/SmolLM2 smoke loads crashed under the 8 GB RAM limit, so the documented
-  fallback selects 0.5B (D-08/D-17).
+  assistant-authored, not human-authored. P6 remains **In progress**; A1
+  acceptance is not claimed or passed and remains pending future scope (D-22).
+  If the deferred work is resumed, the selected adapter must be evaluated on the
+  human-authored held-out set without threshold changes.
+- **Final model not yet selected (D-21):** the historical local v10 adapter is
+  separate from the D-21 candidate ladder. Qwen2.5-1.5B-Instruct / SmolLM2-1.7B
+  remain P0 benchmarked alternatives for local serving (1.5B QLoRA has no 4 GB
+  local VRAM margin and local 1.5B/SmolLM2 smoke loads crashed under the 8 GB
+  RAM limit, so the documented local fallback selected 0.5B, D-08/D-17). On the
+  D-21 Colab T4 bake-off, 1.5B was the triage winner but its full training
+  (`fd3e838`) and evaluation (`6adc4a0`) failed exact_match 0.3882 and
+  latency_p95 61.875 s on synthetic independent diagnostics (validation passed
+  all quality checks except latency p95 39.137 s; synthetic diagnostics only,
+  `acceptance_eligible_human_heldout=false`, `a1_acceptance_status=fail`); 3B
+  training is paused at the synced step-200 checkpoint (preserved; resumable;
+  2026-12-24) to free the T4 for the owner-directed Groq/Gemini front-end
+  diagnostic experiment (synthetic diagnostic only, not acceptance evidence; two
+  60-case Groq smokes recorded; full 1080-case Gemini normalization artifact
+  completed with model `gemini-3.5-flash-lite`, prompt version
+  `weave-groq-query-normalizer-1.0`, 1080 records: 608 passthrough / 364 ok / 108
+  fallback / 0 errors, SHA-256
+  `fb7c5380af94aac3b16fc6b8753d15e93b8be36a7d170f50ff9f7616748bb5bd`; Kaggle 2x T4
+  smoke passed; full Kaggle evaluation running with provisional validation-shard
+  metrics [schema 0.8919, exact supported 0.8108, exact all 0.7575, E2E 0.8799,
+  creative 246/293, unsupported 0/27, clarification precision 0.9070 / recall
+  0.975, emitter 1.0, latency mean 20.761 s / p95 49.577 s (model p95 39.886 s),
+  repairs 0:356 / 1:44, status errors 36 supported, `quality_thresholds_met=false`]
+  and independent shard not final; deterministic hybrid router prepared [1080
+  records: 291 normalized / 789 baseline routes] and hybrid kernel running
+  concurrently on Kaggle T4 x2 alongside the full Gemini kernel (as of 2026-12-24
+  18:14 local; hybrid results not final)). No final model is selected.
 - **Model-authored DSL:** optional and disabled by default (D-07); the
   deterministic emitter is the guaranteed path.
 - **API exposure (P8):** endpoint-level rate-limit middleware, durable

@@ -1,10 +1,16 @@
 # P6 human-authored / human-reviewed data guide (T6.3)
 
-Synthetic generation alone cannot satisfy D-17: the phase requires a human-reviewed
+**Status: Deferred (future scope)** (owner, 2026-12-24, D-22); not an active
+current-phase blocker. A1 acceptance is not claimed or passed; human data remains
+0/300–600 reviewed and 0/150–300 held-out. This guide and workflow are retained
+for when the deferred work is resumed.
+
+Synthetic generation alone cannot satisfy D-17: the D-17 budget is a human-reviewed
 seed set (300–600 prompts) and a genuinely independent, human-authored held-out
 set (150–300 prompts). This repository does **not** fabricate that evidence.
 The synthetic generator and the independent diagnostic set both explicitly mark
-`human_authored: false` / `human_reviewed: false`.
+`human_authored: false` / `human_reviewed: false`. Human data stays
+local/controlled and must never be uploaded to cloud compute.
 
 ## Required provenance
 

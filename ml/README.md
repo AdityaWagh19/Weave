@@ -6,15 +6,53 @@ inference are the default/fallback (D-17); optional cloud-assisted LoRA/QLoRA
 training and synthetic-only evaluation sweeps are approved under D-20 for
 synthetic/curriculum data only, with local inference first-class, no full
 fine-tune, no training from scratch and no 7B model without a separate owner
-decision. Real Colab T4 v1 smokes and clean 0.5B/1.5B v2 triage completed; 1.5B
-selected triage winner and its full winner run is in progress; 3B not started.
+decision. The dated **D-20 amendment (owner, 2026-12-24)** also approves Kaggle
+Notebooks T4 x2 (approx. 30 GPU-h/week, 12h sessions) for long synthetic-only
+runs, alongside existing Google Colab CLI/cloud GPU tooling/fallback, under the
+same guardrails (never upload human-authored held-out prompts, human-reviewed
+seeds, private/user data, secrets, API keys or Kaggle/OAuth tokens; Kaggle
+credentials/API keys stay outside the repo; datasets/kernels private with
+manifest/hash verification; LoRA/QLoRA only; deterministic core offline; D-09
+thresholds unchanged; 7B+ separate owner decision). Real Colab T4 v1 smokes and
+clean 0.5B/1.5B v2 triage completed; 1.5B selected triage winner, and its full
+winner training/evaluation completed but failed quality gates (`exact_match` and
+`latency_p95`; synthetic diagnostics only). 3B training started 2026-12-24 and
+was cleanly paused at the synced step-200 checkpoint
+(`ml/out/colab/p6-creative-qwen3b-qlora-v2/synced/checkpoints/step-200`,
+preserved; resumable; no 3B result yet) to free the T4 for the owner-directed
+Groq/Gemini front-end diagnostic experiment (optional host-side query normalizer
+before the 1.5B SLM, not UI; synthetic diagnostic only, not acceptance
+evidence; 5 Groq keys and 6 Gemini keys are stored outside the repo and never
+committed, logged or uploaded). Two 60-case smokes are recorded; the full
+1080-case Gemini
+normalization artifact completed (`gemini-3.5-flash-lite`, prompt version
+`weave-groq-query-normalizer-1.0`, 1080 records: 608 passthrough / 364 ok / 108
+fallback / 0 errors, SHA-256
+`fb7c5380af94aac3b16fc6b8753d15e93b8be36a7d170f50ff9f7616748bb5bd`); the Kaggle
+2x T4 smoke kernel passed; full Kaggle evaluation was in progress with
+provisional validation-shard metrics (schema 0.8919, exact supported 0.8108,
+exact all 0.7575, E2E 0.8799, creative 246/293, unsupported 0/27, clarification
+precision 0.9070 / recall 0.975, emitter 1.0, latency mean 20.761 s / p95
+49.577 s [model p95 39.886 s], repairs 0:356 / 1:44, status errors 36 supported,
+`quality_thresholds_met=false`) and independent shard not final (no final full
+results yet; mid-run independent improvements are not final); the deterministic
+hybrid-router artifact is prepared (1080
+records: 291 normalized / 789 baseline routes) and its hybrid kernel is running
+concurrently on Kaggle T4 x2 alongside the full Gemini kernel (as of 2026-12-24
+18:14 local; hybrid results not final; synthetic diagnostic only). Human
+evidence/A1 acceptance and DR-01..DR-10 domain review
+are Deferred (future scope) per D-22 (owner, 2026-12-24; not current-phase
+blockers; A1 acceptance not claimed/passed; human data remains 0/300–600
+reviewed and 0/150–300 held-out and is never fabricated or uploaded). The full
+local suite passes (893 passed, 2026-12-24); Ruff, strict mypy (80 source files)
+and docs checks are clean.
 
 | Path | Purpose |
 |---|---|
 | `ml/data_generation/` | Versioned synthetic/grouped dataset generator (structure + additive creative application/physical/colourway/motif/panel/construction/update cases), independent diagnostic eval generator, curriculum/selection builders, record/provenance/creative-pattern validator and human-data import |
-| `ml/training/` | Reproducible local LoRA/QLoRA trainer and configs |
-| `ml/evaluation/` | Frozen D-09 evaluation harness (plus creative-specific diagnostic breakdowns) and committed report summaries |
-| `ml/inference/` | Contained local HF/PEFT adapter behind the `DesignSpecAdapter` contract |
+| `ml/training/` | Reproducible local LoRA/QLoRA trainer, configs and Colab/Kaggle evaluation template (`kaggle_eval_kernel_template.py`) |
+| `ml/evaluation/` | Frozen D-09 evaluation harness (plus creative-specific diagnostic breakdowns and optional `--frontend-prompts`/`router_version` metadata) and committed report summaries |
+| `ml/inference/` | Contained local HF/PEFT adapter behind the `DesignSpecAdapter` contract, plus optional diagnostic host-side normalizer (`groq_normalizer.py`) and deterministic hybrid router (`hybrid_frontend.py`) |
 | `ml/spike/` | Historical P0 feasibility spike (31-case hand-authored set) and measurements |
 | `ml/out/` | Gitignored local adapters/checkpoints/logs |
 | `datasets/raw/` | Gitignored raw datasets and human inputs |
@@ -54,9 +92,14 @@ ml/.venv/Scripts/python.exe ml/evaluation/evaluate.py \
 ```
 
 See [`data_generation/HUMAN_DATA.md`](data_generation/HUMAN_DATA.md) for the
-required human-authored held-out and human-reviewed seed workflow, and
+human-authored held-out and human-reviewed seed workflow (owner-deferred to
+future scope, D-22; never upload/fabricate human data; A1 acceptance not
+claimed/passed), and
 [`training/COLAB_TRAINING.md`](training/COLAB_TRAINING.md) for the synthetic-only
-Colab training/evaluation runbook. Synthetic and assistant-authored diagnostic
+Colab training/evaluation runbook (existing tooling/fallback); Kaggle batch
+evaluation kernels use `training/kaggle_eval_kernel_template.py` under the
+2026-12-24 D-20 amendment (private datasets/kernels; manifest/hash verification;
+Kaggle credentials outside the repo). Synthetic and assistant-authored diagnostic
 sets are never relabeled as human evidence.
 
 ## Creative DesignSpec extension (schema 1.0 additive)

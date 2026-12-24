@@ -84,7 +84,7 @@ uv run mypy packages/domain/src packages/dsl/src packages/compiler/src
   collected and sorted deterministically.
 - Transform semantics are type-checked here; matrix application and invariant
   checks were implemented in P2 (see [`p2-pattern-engine.md`](p2-pattern-engine.md)).
-- Diamond/herringbone repeat rules were frozen in P2; textile-domain review
-  remains pending.
+- Diamond/herringbone repeat rules were frozen in P2; textile-domain review is
+  Deferred (future scope) per D-22 (claims remain provisional).
 - `tex`/`denier` are recognized units but no R1 field consumes linear density yet.
 - Any grammar change requires a version bump and a golden/parser corpus update.

@@ -1,7 +1,8 @@
 # P2 — Pattern generation engine evidence
 
 Status: **Done** (implementation and tests complete; textile formulas remain
-provisional pending the separate domain-review evidence item). This page records
+provisional and DR-01..DR-10 domain review is Deferred (future scope) per D-22
+(owner, 2026-12-24), not a current-phase blocker). This page records
 the P2 generator/transform contract, artifact/hash rules, golden evidence and
 measured performance. The normative textile model is
 [`domain-model.md`](domain-model.md); the language/IR contract is
@@ -266,8 +267,9 @@ for the reference machine, not a cross-platform guarantee.
 - **D-11 formulas are implemented as frozen.** Plain, basket, twill, satin,
   diamond and herringbone follow the decision table. Domain review of the
   textile claims (orientation, reference matrices, twill direction, satin
-  face/binding, seams, float conventions) is still pending; see
-  [`domain-review-checklist.md`](domain-review-checklist.md) DR-01..DR-10.
+  face/binding, seams, float conventions) remain provisional; DR-01..DR-10
+  review is Deferred (future scope) per D-22 and is not a current-phase blocker;
+  see [`domain-review-checklist.md`](domain-review-checklist.md).
 - **Twill repeat interpretation.** A declared repeat larger than structural `n`
   is accepted iff it is a whole multiple of `n×n`; the generated region is tiled
   from the `n×n` structural block. This follows D-03/domain-model §4.5 and Q-04.

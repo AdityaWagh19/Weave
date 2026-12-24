@@ -7,7 +7,7 @@ degraded/manual path for natural-language interpretation. See
 gateway contract and [`language-and-ir.md`](language-and-ir.md) for the frozen
 grammar.
 
-Last updated: 2026-12-23.
+Last updated: 2026-12-24.
 
 ## 1. Trust boundary
 
@@ -66,21 +66,73 @@ never execute, mutate canonical artifacts or bypass validation. Tests live in
   (`datasets/raw/`, `ml/out/`, `models/`, `adapters/`) on the project-controlled
   machine (D-17 local-first default/fallback). Optional cloud-assisted
   LoRA/QLoRA training and synthetic-only evaluation sweeps are allowed under
-  D-20 (2026-12-21) for synthetic/curriculum data only: never upload
-  human-authored held-out prompts, human-reviewed seeds, private/user data or
-  secrets; enforce synthetic provenance, hashed dataset bundles and
-  manifest/hash verification; download/verify adapters/results locally and clean
-  up remote temp data/caches/sessions. Human-authored held-out evaluation stays
-  local/controlled. Colab tooling/runbook/configs are delivered with a hard
-  synthetic-only guard, deterministic bundle/hash verification, dry-run and
+  D-20 (2026-12-21) for synthetic/curriculum data only via Google Colab CLI /
+  cloud GPU (existing tooling/fallback), and under the dated **D-20 amendment
+  (owner, 2026-12-24)** via Kaggle Notebooks T4 x2 (approx. 30 GPU-h/week, 12h
+  sessions) for long synthetic-only runs; never upload
+  human-authored held-out prompts, human-reviewed seeds, private/user data,
+  secrets, credentials, API keys or Kaggle/OAuth tokens; enforce synthetic
+  provenance, hashed dataset bundles and
+  manifest/hash verification; keep Kaggle credentials/API keys outside the repo
+  and datasets/kernels private; download/verify adapters/results locally and
+  clean up remote temp data/caches/sessions. Human-authored held-out evaluation
+  stays local/controlled. Colab tooling/runbook/configs are delivered with a
+  hard synthetic-only guard, deterministic bundle/hash verification, dry-run and
   session stop in `finally`; dry-runs succeeded for the v1 smoke configs and v2
   0.5B config. Real Colab T4 v1 smokes and clean 0.5B/1.5B v2 triage diagnostics
   have run via the isolated native-Windows Colab CLI (T4 only on the current
-  account); 1.5B selected triage winner and its full winner run is in progress.
+  Colab account); 1.5B was selected triage winner and its full training
+  (`fd3e838`) and evaluation (`6adc4a0`) completed as synthetic diagnostics only
+  (`acceptance_eligible_human_heldout=false`, `a1_acceptance_status=fail`):
+  validation passed all quality checks except latency p95 39.137 s; independent
+  failed exact_match 0.3882 and latency p95 61.875 s. Both 0.5B and 1.5B fail
+  the quality gates, so 3B fallback training started 2026-12-24 and was then
+  cleanly paused at the synced step-200 checkpoint
+  (`ml/out/colab/p6-creative-qwen3b-qlora-v2/synced/checkpoints/step-200`,
+  preserved; resumable; no 3B result yet) to free the T4 for the owner-directed
+  Groq/Gemini front-end diagnostic experiment (synthetic diagnostic only, not
+  acceptance evidence; no threshold/acceptance changes). The host-side
+  provider-configurable OpenAI-compatible normalizer
+  (`ml/inference/groq_normalizer.py`) has guardrails/fallback/key-pool rotation;
+  5 Groq keys and 6 Gemini keys are stored outside the repo (never committed,
+  logged or uploaded). Two 60-case Groq smokes are recorded; the full 1080-case
+  Gemini normalization artifact completed (`gemini-3.5-flash-lite`, prompt
+  version `weave-groq-query-normalizer-1.0`, 1080 records: 608 passthrough / 364
+  ok / 108 fallback / 0 errors, SHA-256
+  `fb7c5380af94aac3b16fc6b8753d15e93b8be36a7d170f50ff9f7616748bb5bd`); the Kaggle
+  2x T4 smoke passed (validation and independent jobs rc=0; torch 2.6.0+cu124;
+  `cuda_available=true`; 2x Tesla T4; pinned requirements, model cache and
+  frontend SHA verified; private assets dataset
+  `adityawagh1904/weave-p6-15b-gemini-eval-assets`); the full Kaggle evaluation
+  kernel `adityawagh1904/weave-p6-gemini-eval-full` was running with provisional
+  validation-shard metrics and independent shard not final (schema 0.8919, exact
+  supported 0.8108, exact all 0.7575, E2E 0.8799, creative 246/293, unsupported
+  0/27, clarification precision 0.9070 / recall 0.975, emitter 1.0, latency mean
+  20.761 s / p95 49.577 s [model p95 39.886 s], repairs 0:356 / 1:44, status
+  errors 36 supported, `quality_thresholds_met=false` — schema/exact/E2E/latency
+  fail, unsupported/clarification/emitter pass; no mid-run independent claim;
+  full report after completion). The deterministic hybrid router
+  (`ml/inference/hybrid_frontend.py`, `ROUTER_VERSION =
+  weave-hybrid-router-1.0`) is prepared (hybrid artifact 1080 records: 291
+  normalized / 789 baseline routes; validation 327 identical to Gemini + 73
+  passthroughs reverted; independent 0 differences) and the hybrid kernel
+  `adityawagh1904/weave-p6-hybrid-frontend-eval` is running concurrently on
+  Kaggle T4 x2 alongside the full Gemini kernel
+  `adityawagh1904/weave-p6-gemini-eval-full` (as of 2026-12-24 18:14 local;
+  hybrid results not final). Tooling milestones `2d984eb` (chunked resume
+  upload), `2039ddd` (chunked adapter upload for eval) and `15128f9` (eval sync
+  Windows lock resilience) are committed; the full local suite passes (893
+  passed, 2026-12-24); Ruff, strict mypy (80 source files) and docs checks are
+  clean.
   Synthetic-only training/evaluation reports, provenance and run logs are
   archived locally and in committed metrics; adapters and checkpoints remain
-  gitignored. Human-authored held-out prompts remain 0/150–300 and are never
-  uploaded.
+  gitignored. Kaggle/Groq/Gemini credentials and API keys stay outside the repo
+  and are never logged, committed or uploaded; private Kaggle datasets/kernels
+  are accessed only through manifest/hash-verified assets. Human-authored
+  held-out prompts remain 0/150–300 and are never
+  uploaded; human data, A1 acceptance evidence and DR-01..DR-10 domain review are
+  owner-deferred to future scope (D-22, 2026-12-24) and are not current-phase
+  blockers (A1 acceptance not claimed/passed).
 - P8 durable storage should retain only the provenance records, diagnostics and
   hashes needed for audit; raw prompts/model runs retention is opt-in and local.
 
@@ -98,7 +150,11 @@ manual file-based path. Failed model calls never corrupt an existing design.
 The synchronous `LanguageGateway` limiter/concurrency options are ready to wrap
 the P8 API endpoints. P8 owns request-body limits, auth/single-user baseline,
 durable model-run persistence and endpoint-level rate-limit middleware; no
-hosted inference API is used in R1 or at request time (D-17/D-20: local
+hosted inference API is used in R1 or at request time (D-17/D-20 as amended
+2026-12-24: local
 inference remains first-class; no hosted inference dependency; cloud compute is
-training/synthetic-only evaluation sweeps only; hosted runtime inference would
-require a separate owner decision).
+training/synthetic-only evaluation sweeps only via Colab tooling/fallback and
+Kaggle T4 x2 under the same guardrails; hosted runtime inference would
+require a separate owner decision). The optional Groq/Gemini normalizer diagnostic
+is host-side synthetic-only experiment tooling, not a UI layer or request-time
+hosted inference dependency.

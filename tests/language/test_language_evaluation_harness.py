@@ -409,3 +409,81 @@ def test_evaluation_harness_resumes_from_saved_partial_state(
     assert report["evaluation_controls"]["timeout_seconds"] == 180.0
     final_state = json.loads(partial_path.read_text(encoding="utf-8"))
     assert final_state["next_index"] == 2
+
+
+def test_evaluation_harness_uses_frontend_prompts_and_records_latency(
+    tmp_path: Path,
+) -> None:
+    spec = normalize_design_spec(
+        {"status": "ok", "structure": "plain", "repeat": {"warp": 2, "weft": 2}}
+    )
+    prompt = "A plain weave, 2x2."
+    row = {
+        "record_id": "front-1",
+        "schema_version": "1.0",
+        "dataset_version": "test-v1",
+        "prompt": prompt,
+        "expected_design_spec": spec.to_document(),
+        "model_target": model_target_from_spec(spec),
+        "target_dsl": emit_dsl(spec),
+        "grammar_version": "1.0",
+        "vocabulary_version": "d11-r1-1.0",
+        "source": "synthetic",
+        "provenance": {"synthetic": True, "human_authored": False},
+        "split": "validation",
+        "group_id": "grp_front",
+        "category": "plain",
+        "intent": "test",
+        "template_family": "test",
+        "prompt_hash": sha256_hex({"prompt": prompt}),
+    }
+    dataset_path = tmp_path / "front_cases.jsonl"
+    dataset_path.write_text(json.dumps(row) + "\n", encoding="utf-8")
+    frontend_path = tmp_path / "frontend.json"
+    frontend_path.write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "frontend_prompt_version": "test-frontend-1.0",
+                "model": "test-groq-model",
+                "records": [
+                    {
+                        "record_id": "front-1",
+                        "normalized_prompt": (
+                            "Weave brief fields: structure=plain; "
+                            "repeat.warp=2; repeat.weft=2"
+                        ),
+                        "status_hint": "ok",
+                        "guardrail_status": "ok",
+                        "frontend_latency_s": 1.25,
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    report = evaluate(
+        SimpleNamespace(
+            adapter="baseline",
+            dataset=str(dataset_path),
+            output=tmp_path / "report.json",
+            frontend_prompts=str(frontend_path),
+            model="Qwen/Qwen2.5-0.5B-Instruct",
+            adapter_path=None,
+            adapter_version=None,
+            device="auto",
+            dtype="float16",
+            load_in_4bit=False,
+            max_new_tokens=192,
+            limit=0,
+            timeout_seconds=180.0,
+        )
+    )
+    assert report["frontend"]["model"] == "test-groq-model"
+    assert report["frontend"]["frontend_prompt_version"] == "test-frontend-1.0"
+    assert report["frontend"]["guardrail_status_counts"] == {"ok": 1}
+    assert report["frontend"]["used_original_prompt_cases"] == 0
+    assert report["cases"][0]["frontend_guardrail_status"] == "ok"
+    assert report["cases"][0]["frontend_status_hint"] == "ok"
+    assert report["cases"][0]["frontend_latency_s"] == 1.25
+    assert report["cases"][0]["latency_s"] >= 1.25

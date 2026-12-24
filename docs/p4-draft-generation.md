@@ -1,8 +1,8 @@
 # P4 — Draft generation and loom mapping evidence
 
 Status: **Done** (implementation and tests complete locally; textile formulas and
-golden drafts remain provisional pending the separate domain-review evidence
-item). This page records the P4 draft/profile contract, deterministic grouping
+golden drafts remain provisional; DR-01..DR-10 domain review is Deferred (future
+scope) per D-22 (owner, 2026-12-24), not a current-phase blocker). This page records the P4 draft/profile contract, deterministic grouping
 and realization algorithms, verification integration, golden draft corpus and
 measured performance. The normative draft/loom model is
 [`validation-and-drafting.md`](validation-and-drafting.md) (§7–9) and
@@ -214,11 +214,12 @@ embedding draft cells.
 
 ## 7. Limitations and follow-ups
 
-- **Textile domain review pending.** D-05 signature grouping and the frozen
-  D-11 structure matrices are implemented as confirmed decisions, but expert
-  review (`domain-review-checklist.md` DR-01..DR-10, including draft threading/
-  tie-up/treadling terminology and shaft/treadle minima) is still outstanding
-  before textile claims are treated as validated.
+- **Textile domain review Deferred (future scope).** D-05 signature grouping and
+  the frozen D-11 structure matrices are implemented as confirmed decisions, but
+  they remain provisional and are not claimed as domain-validated; expert review
+  (`domain-review-checklist.md` DR-01..DR-10, including draft threading/tie-up/
+  treadling terminology and shaft/treadle minima) is Deferred (future scope) per
+  D-22 (owner, 2026-12-24) and is not a current-phase blocker.
 - **No conventional draft aesthetics.** R1 produces executable drafts that
   reconstruct the matrix (D-05/Q-01); point draws, straight draws, tie-up
   minimization, multiple treadles per pick and conventional hand-weaving style

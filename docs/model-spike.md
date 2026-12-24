@@ -5,17 +5,20 @@ the reference workstation. This page records what was run, measured numbers and
 the resulting P6 recommendation. It is a bounded feasibility check, not the P6
 dataset, training pipeline or a held-out quality claim.
 
-> **Historical policy note (D-20, 2026-12-21):** This spike ran under the
+> **Historical policy note (D-20, 2026-12-21; provider amendment 2026-12-24):** This spike ran under the
 > D-17/Q-19 local-only envelope. D-20 subsequently approved optional
 > cloud-assisted LoRA/QLoRA training and synthetic-only evaluation sweeps via
-> Google Colab for synthetic/curriculum data only, with local training and
+> Google Colab (and, per the 2026-12-24 amendment, Kaggle Notebooks T4 x2 for
+> long synthetic-only runs) for synthetic/curriculum data only, with local training and
 > inference remaining default/fallback, R1 guardrails and human-data rules
 > unchanged, and D-09 thresholds unchanged. Statements below about "no cloud"
 > describe the P0 spike baseline and are not the current policy for synthetic
 > P6 runs; see [`decisions.md`](decisions.md) and
 > [`../ml/training/COLAB_TRAINING.md`](../ml/training/COLAB_TRAINING.md).
 
-Rules: local-only compute (D-17/Q-19), no cloud training or upload; hand-authored
+Rules (historical P0 spike): local-only compute (D-17/Q-19), no cloud training
+or upload at spike time (current synthetic-only P6 policy is D-20/D-21 as
+amended 2026-12-24); hand-authored
 31-case prompt/spec set in `ml/spike/benchmark.jsonl`; deterministic rule baseline
 is the floor. Harness and result reports are committed; caches, weights and
 adapters are gitignored.

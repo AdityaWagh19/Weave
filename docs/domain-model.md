@@ -3,8 +3,10 @@
 Status: **Confirmed R1 technical model** (decisions approved 2026-12-15). The
 SRS requires textile conventions to be verified against authoritative references
 and domain review (SRS §1, §19.4). Structure formulas, float conventions and
-draft mappings are frozen for implementation, but they are not validated textile
-claims until the review in §11 is signed off.
+draft mappings are frozen for implementation, but they remain provisional and
+are not claimed as validated textile claims; DR-01..DR-10 domain review is
+Deferred (future scope) per D-22 (owner, 2026-12-24) and is not a current-phase
+blocker.
 
 Read this document before implementing the DSL, generators, validator or draft
 compiler. The model is not the authority for correctness; deterministic modules
@@ -751,8 +753,10 @@ Before P2/P3 exit, a reviewer with weaving knowledge must confirm:
 - [ ] Which structures are actually required for R1 versus `Should`/deferred.
 
 Unchecked items are unvalidated domain-review evidence. The underlying decisions
-are confirmed, but the textile claims must not be presented as validated until a
-reviewer signs them off.
+are confirmed, but the textile claims are not claimed as validated; DR-01..DR-10
+review is Deferred (future scope) per D-22 (owner, 2026-12-24) and is not a
+current-phase blocker. When resumed, claims must not be presented as validated
+until a reviewer signs them off.
 
 ## 12. Domain-review obligations
 

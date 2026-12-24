@@ -3,7 +3,9 @@
 Derived from SRS §17–18 and the acceptance gates in `requirements.md`. Tests are
 the evidence that WEAVE's deterministic claims hold; a passing happy path is not
 sufficient. Textile expected values require domain review before they are treated
-as authoritative.
+as authoritative; DR-01..DR-10 domain review is Deferred (future scope) per D-22
+(owner, 2026-12-24) and is not a current-phase blocker, so textile claims remain
+provisional.
 
 ## 1. Test levels
 
@@ -164,7 +166,9 @@ Check predictable relationships:
 ## 7. Model evaluation
 
 Use a held-out, human-authored set plus grouped synthetic splits (SRS §6.7–6.9).
-Group splits by underlying pattern specification/template to prevent paraphrase
+Human evidence/A1 acceptance evidence and DR-01..DR-10 domain review are
+**Deferred (future scope)** per D-22 (owner, 2026-12-24), not active current-phase
+blockers; A1 acceptance is not claimed/passed. Group splits by underlying pattern specification/template to prevent paraphrase
 leakage.
 
 | Metric | Definition | Gate (D-09, confirmed) |
@@ -191,23 +195,75 @@ Also required:
   creative v2 corpus `p6-creative-v2` (17,355 synthetic records) and independent
   creative diagnostic set `p6-creative-independent-v1` (680 assistant-authored
   prompts, not acceptance-eligible). Human-reviewed (300–600) and held-out
-  human-authored (150–300) prompts remain unchanged and 0 today; report actual
-  counts. Synthetic, curriculum and assistant-authored diagnostic data are not
-  acceptance-eligible.
+  human-authored (150–300) budgets remain unchanged and 0 today; report actual
+  counts. The owner deferred those acceptance-evidence items and A1 acceptance
+  to future scope (D-22, 2026-12-24; not current-phase blockers; A1 acceptance
+  not claimed/passed; never fabricated or uploaded). Synthetic, curriculum and
+  assistant-authored diagnostic data are not acceptance-eligible.
 - A no-model baseline (deterministic/few-shot) for comparison.
 - No quality threshold is lowered to fit the local or cloud GPU. If a candidate
   misses the gate, improve the data/recipe, select the smallest passing model, or
   keep the deterministic emitter fallback without claiming the model gate passed.
   Local-only remains default/fallback; optional cloud-assisted LoRA/QLoRA training
   and synthetic-only eval sweeps are approved under D-20 for synthetic/curriculum
-  data only (never human data/secrets), with local inference first-class and
-  7B+ requiring a separate explicit owner decision. Colab tooling/runbook/configs
+  data only (never human data/secrets) via Google Colab CLI/cloud GPU (existing
+  tooling/fallback), and under the dated **D-20 amendment (owner, 2026-12-24)**
+  via Kaggle Notebooks T4 x2 (approx. 30 GPU-h/week, 12h sessions) for long
+  synthetic-only runs; Kaggle credentials/API keys stay outside the repo and
+  datasets/kernels stay private with manifest/hash verification;
+  never upload human-authored held-out prompts, human-reviewed seeds,
+  private/user data, secrets, API keys or Kaggle/OAuth tokens; local inference is
+  first-class, LoRA/QLoRA only, the deterministic core stays offline and
+  7B+ requires a separate explicit owner decision; D-09 thresholds unchanged.
+  Colab tooling/runbook/configs
   and dry-runs are delivered; real Colab T4 v1 smokes and clean 0.5B/1.5B v2
-  triage diagnostics completed (1.5B selected winner on quality; full 1.5B
-  winner run in progress; 3B not started; both triage runs fail T4 latency;
-  synthetic diagnostics only); tests pass locally including v2 dataset, Colab
-  tooling and creative layer. Evaluation tests explicitly cover the 180 s
-  timeout control and resumable evaluation state.
+  triage diagnostics completed (1.5B selected winner on quality; both triage
+  runs fail T4 latency p95 gate; synthetic diagnostics only). Full 1.5B
+  training (`fd3e838`) and evaluation (`6adc4a0`) completed on synthetic
+  diagnostics (`acceptance_eligible_human_heldout=false`,
+  `a1_acceptance_status=fail`, D-09 thresholds unchanged): validation (400
+  cases, 333 supported) schema 0.991, exact 0.9369 (exact all 0.885), E2E 0.991,
+  creative 276/293, 0 unsupported hallucinations, clarification 1.0/0.975,
+  deterministic emitter 1.0, latency mean 19.196 s / p95 39.137 s — quality
+  checks PASS except `latency_p95` (> 15 s), `quality_thresholds_met=false`;
+  independent (680 cases, 608 supported, 680 creative) schema 0.9605, exact
+  0.3882 (exact all 0.3691), E2E 0.9589, creative 276/680, 0 unsupported
+  hallucinations, clarification 0.9318/0.9318, deterministic emitter 1.0,
+  latency mean 24.78 s / p95 61.875 s (model p95 57.822 s) — failed
+  `exact_match` (< 0.85) and `latency_p95` (> 15 s),
+  `quality_thresholds_met=false`. Both 0.5B and 1.5B fail quality gates, so 3B
+  fallback training started 2026-12-24 and was cleanly paused at the synced
+  step-200 checkpoint (preserved; resumable; no 3B result yet) to free the T4 for
+  the owner-directed Groq/Gemini front-end diagnostic experiment (optional
+  host-side query normalizer before the 1.5B SLM, not UI; synthetic diagnostic
+  only, not acceptance evidence; no threshold/acceptance changes). Two 60-case
+  Groq smokes are recorded; the full 1080-case Gemini normalization artifact
+  completed (`gemini-3.5-flash-lite`, prompt version
+  `weave-groq-query-normalizer-1.0`, 1080 records: 608 passthrough / 364 ok /
+  108 fallback / 0 errors, SHA-256
+  `fb7c5380af94aac3b16fc6b8753d15e93b8be36a7d170f50ff9f7616748bb5bd`); the
+  Kaggle 2x T4 smoke passed; the full Kaggle evaluation kernel was running with
+  provisional validation-shard metrics (schema 0.8919, exact supported 0.8108,
+  exact all 0.7575, E2E 0.8799, creative 246/293, unsupported 0/27,
+  clarification precision 0.9070 / recall 0.975, emitter 1.0, latency mean
+  20.761 s / p95 49.577 s [model p95 39.886 s], repairs 0:356 / 1:44, status
+  errors 36 supported, `quality_thresholds_met=false` — schema/exact/E2E/latency
+  fail, unsupported/clarification/emitter pass) and independent shard not final
+  (full report after completion; no mid-run independent claim). The
+  deterministic hybrid router is prepared (1080 records: 291 normalized / 789
+  baseline routes) and the hybrid kernel is running concurrently on Kaggle T4 x2
+  alongside the full Gemini kernel (as of 2026-12-24 18:14 local; hybrid results
+  not final). Human
+  data/A1 acceptance evidence and DR-01..DR-10 domain review are
+  Deferred (future scope) per D-22 (not current-phase blockers; A1 acceptance
+  not claimed/passed).
+  Tests pass locally including v2 dataset, Colab tooling, creative layer and
+  normalizer/hybrid/eval-harness tests;
+  tooling milestones `2d984eb` (chunked resume upload), `2039ddd` (chunked
+  adapter upload for eval) and `15128f9` (eval sync Windows lock resilience) are
+  committed; the full local suite passes (893 passed, 2026-12-24); Ruff, strict mypy (80 source files) and docs checks are clean. Evaluation tests explicitly cover the 180 s
+  timeout control, resumable evaluation state, optional `--frontend-prompts`/
+  `router_version` metadata and Kaggle eval plumbing (`ml/training/kaggle_eval_kernel_template.py`).
 
 ## 8. End-to-end acceptance scenarios
 

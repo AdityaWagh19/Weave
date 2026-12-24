@@ -5,13 +5,39 @@
 > optional cloud-assisted LoRA/QLoRA training and synthetic-only evaluation
 > sweeps via Google Colab CLI / cloud GPU for synthetic/curriculum data only,
 > while local training and local inference remain the default and first-class
-> path. D-21 added the `p6-creative-v2` / `p6-creative-independent-v1` sets and
+> path. The dated **D-20 amendment (owner, 2026-12-24)** adds Kaggle Notebooks
+> T4 x2 (approx. 30 GPU-h/week, 12h sessions) for long synthetic-only runs
+> alongside existing Colab tooling/fallback under the same guardrails (never
+> upload human-authored held-out prompts, human-reviewed seeds, private/user
+> data, secrets, API keys or Kaggle/OAuth tokens; Kaggle credentials/API keys
+> outside repo; private datasets/kernels with manifest/hash verification;
+> LoRA/QLoRA only; local inference first-class; deterministic core offline;
+> D-09 thresholds unchanged; 7B+ separate owner decision). D-21 added the
+> `p6-creative-v2` / `p6-creative-independent-v1` sets and
 > the family-consistent Qwen2.5-Instruct 0.5B/1.5B/3B ladder. All human-data
 > rules (never upload human-authored held-out prompts, human-reviewed seeds,
 > private/user data or secrets), D-09 thresholds, containment and the
 > deterministic offline core are unchanged. Statements below about "no cloud"
 > are historical where they conflict with D-20; see `docs/decisions.md` and
-> `ml/training/COLAB_TRAINING.md`.
+> `ml/training/COLAB_TRAINING.md`, plus Kaggle batch template
+> `ml/training/kaggle_eval_kernel_template.py`. **D-22 (owner, 2026-12-24):**
+> human-reviewed
+> seeds (300–600), human-authored held-out prompts (150–300), A1 acceptance
+> evidence and DR-01..DR-10 domain review are deferred to **future scope** and
+> are not active blockers for the current phase; A1 acceptance is not
+> claimed/passed. Budgets/rules (never upload/fabricate human data), D-09
+> thresholds, containment and the deterministic offline core are unchanged.
+> 3B training is paused at the synced step-200 checkpoint (preserved; resumable;
+> no 3B result yet); the owner-directed Groq/Gemini front-end diagnostic is a
+> synthetic diagnostic experiment only, not acceptance evidence (two 60-case
+> Groq smokes recorded; full 1080-case Gemini normalization artifact completed;
+> Kaggle 2x T4 smoke passed; full Kaggle evaluation running with provisional
+> validation-shard metrics and independent shard not final; deterministic hybrid
+> router prepared and hybrid kernel running concurrently on Kaggle T4 x2
+> alongside the full Gemini kernel (as of 2026-12-24 18:14 local; hybrid results
+> not final)). Full local suite
+> passes (893 passed, 2026-12-24); Ruff, strict mypy (80 source files) and docs
+> checks clean.
 
 ## 1. Objective
 
@@ -34,12 +60,16 @@ and evaluated on DSL targets.
   (D-09), using the measured reference environment in
   `../docs/environment-and-training-profile.md`.
 - DesignSpec schema (SRS §6.4) and clarification/provenance contract.
-- Dataset generation/evaluation plan and held-out human-authored prompts.
+- Dataset generation/evaluation plan (human-authored held-out prompts are
+  owner-deferred to future scope per D-22, not a current-phase blocker).
 - Compute plan confirmed: local-first 4 GB GPU for 0.5B–1.5B LoRA/QLoRA,
   with optional cloud-assisted synthetic/curriculum LoRA/QLoRA training and
-  synthetic-only evaluation sweeps via Google Colab approved under D-20 (local
-  default/fallback). No full fine-tune, training from scratch or 7B model
-  without separate owner approval (D-17/Q-19 as amended by D-20).
+  synthetic-only evaluation sweeps via Google Colab (existing tooling/fallback)
+  and, per the dated 2026-12-24 D-20 amendment, Kaggle Notebooks T4 x2 (approx.
+  30 GPU-h/week, 12h sessions) approved under D-20 (local default/fallback;
+  same guardrails; credentials/API keys outside repo and private datasets/kernels
+  with manifest/hash verification). No full fine-tune, training from scratch or
+  7B model without separate owner approval (D-17/Q-19 as amended by D-20).
 - A deterministic baseline for comparison (rule/template parser or manual spec).
 
 ## 3. Implementation tasks
@@ -197,7 +227,10 @@ and evaluated on DSL targets.
 4. Provide a degraded/manual DesignSpec path if inference is unavailable.
 5. Document data retention/privacy expectations for prompts/model runs.
 6. Keep training data, adapters and evaluation artifacts on the project-controlled
-   machine (D-17/Q-19); never upload them to a third-party compute service.
+   machine by default (D-17); optional cloud upload is only synthetic/curriculum
+   data under D-20 as amended (never human-authored held-out prompts,
+   human-reviewed seeds, private/user data, secrets, API keys or Kaggle/OAuth
+   tokens; Colab tooling/fallback and Kaggle T4 x2 under same guardrails).
 
 ## 4. Technical references
 
@@ -255,11 +288,15 @@ and evaluated on DSL targets.
 ## 8. Completion criteria
 
 - DesignSpec schema and provenance/clarification contract frozen/versioned.
-- Dataset is versioned, reproducible, grouped, and includes human-authored held-out
-  prompts.
-- Selected model/adapter meets the approved A1 thresholds on the held-out set;
-  unsupported hallucination is zero-accepted. A documented temporary fallback does
-  not count as passing the model gate.
+- Dataset is versioned, reproducible and grouped. Human-authored held-out
+  prompts and human-reviewed seeds are owner-deferred to future scope per D-22
+  (not current-phase gating; A1 acceptance not claimed/passed; human data never
+  fabricated/uploaded).
+- Selected model/adapter meets the approved D-09 diagnostic thresholds on the
+  available synthetic/assistant-authored diagnostic sets; unsupported
+  hallucination is zero-accepted. A1 acceptance is not claimed/passed and
+  remains pending future scope (D-22). A documented temporary fallback does not
+  count as passing the model gate.
 - Training config, dataset hash, adapter, peak memory/RAM, hardware and model card
   are recorded; training is local-first, any optional cloud run is synthetic-only
   curriculum data under D-20 (never human data/secrets), and no full fine-tune,

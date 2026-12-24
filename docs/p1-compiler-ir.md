@@ -1,7 +1,8 @@
 # P1 — DSL, compiler and canonical IR evidence
 
-Status: **Done** (implementation and tests complete; textile formulas remain
-provisional pending the separate domain-review evidence item). This page records
+Status: **Done** (implementation and tests complete; textile claims remain
+provisional and DR-01..DR-10 domain review is Deferred (future scope) per D-22
+(owner, 2026-12-24), not a current-phase blocker). This page records
 the P1 contract, golden hashes and test evidence. The normative language/IR
 contract is [`language-and-ir.md`](language-and-ir.md); implementation lives in
 `packages/dsl` and `packages/compiler`.

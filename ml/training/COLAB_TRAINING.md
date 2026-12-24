@@ -5,7 +5,10 @@ WEAVE P6 DesignSpec extractor. It implements the owner-approved option to use
 Google Colab CLI / cloud GPUs for **synthetic/curriculum data only**. Local
 training (`ml/training/train_lora.py`) and local inference
 (`ml/inference/local_hf_adapter.py`) remain first-class; deterministic stages
-stay offline; D-09 thresholds and human-data/A1 acceptance gates are unchanged.
+stay offline; D-09 thresholds and never-upload/never-fabricate human-data rules
+are unchanged. Human evidence/A1 acceptance and DR-01..DR-10 domain review are
+**Deferred (future scope)** per D-22 (owner, 2026-12-24), not current-phase
+blockers; A1 acceptance is not claimed/passed.
 LoRA/QLoRA only — no full fine-tune, no training from scratch, no 7B model
 (7B requires a separate owner decision).
 
@@ -25,7 +28,9 @@ LoRA/QLoRA only — no full fine-tune, no training from scratch, no 7B model
 | `ml/training/configs/p6-creative-qwen15b-qlora-triage-v2.json` | Triage diagnostic only, Qwen2.5-1.5B 4-bit NF4 QLoRA on synthetic `p6-creative-v2` (800 steps, 100 validation cases, no independent eval). |
 | `ml/training/configs/p6-creative-qwen05b-lora-v2.json` | Full candidate bake-off, Qwen2.5-0.5B FP16 LoRA on synthetic `p6-creative-v2`. |
 | `ml/training/configs/p6-creative-qwen15b-qlora-v2.json` | Full candidate bake-off, Qwen2.5-1.5B 4-bit QLoRA on synthetic `p6-creative-v2`. |
-| `ml/training/configs/p6-creative-qwen3b-qlora-v2.json` | Full candidate bake-off, Qwen2.5-3B 4-bit QLoRA on synthetic `p6-creative-v2`. |
+| `ml/training/configs/p6-creative-qwen3b-qlora-v2.json` | Full candidate bake-off, Qwen2.5-3B 4-bit QLoRA on synthetic `p6-creative-v2` (paused at synced step-200 checkpoint, resumable). |
+| `ml/training/configs/p6-creative-qwen15b-qlora-v2-groq-frontend.json` | Owner-directed Groq front-end query-normalizer diagnostic config (synthetic diagnostic only, not acceptance evidence; host-side query normalizer before the 1.5B SLM, not UI). |
+| `ml/inference/groq_normalizer.py` | Optional host-side query normalizer before the 1.5B SLM with guardrails/fallback, multi-key pool (local, outside repo) and 429 failover; synthetic data only, never commits/logs keys. |
 | `tests/training/test_colab_training.py` | Stdlib/mock tests (no torch, colab CLI or network needed). |
 
 All candidates in the same stage share one quality recipe (Qwen2.5-Instruct
@@ -67,7 +72,9 @@ supported. On Windows:
   on Linux/macOS, and on **native Windows** when the CLI is invoked with
   `--allow-unsupported-platform --colab-bin <path-to-colab.exe>`. Native
   Windows has been verified end-to-end for the Qwen2.5-0.5B LoRA / 1.5B QLoRA
-  v1 smokes, clean 0.5B/1.5B v2 triage runs and the in-progress full 1.5B run
+  v1 smokes, clean 0.5B/1.5B v2 triage runs, the completed full 1.5B run and
+  evaluation, and the 3B training paused at synced step-200 (resumable; no 3B
+  result yet)
   (OAuth via the CLI's copy/paste authorization-code flow; token stored in
   Windows Credential Manager, never in the repo). The current local install is
   `D:\WSL\tmp\colab-win-venv\Scripts\colab.exe`; a dedicated venv outside the
@@ -269,10 +276,42 @@ with an explicit 180 s gateway timeout (the D-09 latency gates remain 8 s for
 
 1.5B is the quality winner (both have 0/3 unsupported hallucinations and
 deterministic emitter 1.0; both are synthetic diagnostics only). Its full
-`p6-creative-v2` winner run (up to 2000 steps/one epoch, 400 validation cases,
-full 680 independent cases, `max_new_tokens=768`) is the only full run in
-progress; 3B is not started and is trained only if both 0.5B and 1.5B fail the
-quality gates.
+`p6-creative-v2` run completed training (commit `fd3e838`: 15,587 train
+records; config max_steps 2000 / max_epochs 1 = 1,949 steps/epoch; early
+stopping patience 2, min_delta 0.0; stopped early at step 1200; best step 900
+with val_loss 0.002287; resumed exactly from step 1000 after session loss;
+train_seconds 6685.8; non_finite_steps 0; selected adapter = best, SHA-256
+`4428c0620e8fc4ad76c9de43101a6d23635f663702d4e0aaf6db81b01007cbc2`) and full
+evaluation (commit `6adc4a0`: 400 validation cases and full 680 independent
+cases with `max_new_tokens=768`; synthetic diagnostics only,
+`acceptance_eligible_human_heldout=false`, `a1_acceptance_status=fail`, D-09
+thresholds unchanged):
+
+- Validation (400 cases, 333 supported): schema 0.991, exact 0.9369 (exact all
+  0.885), E2E compile 0.991, creative 276/293, unsupported hallucinations 0,
+  clarification precision 1.0 / recall 0.975, deterministic emitter 1.0
+  (333/333), latency mean 19.196 s / p95 39.137 s. Quality checks (schema,
+  exact, unsupported, clarification, E2E, deterministic emitter) PASS;
+  `latency_p95` FAIL (limit 15 s); `quality_thresholds_met=false`.
+- Independent evaluation (680 cases, 608 supported, 680 creative): schema
+  0.9605, exact 0.3882 (exact all 0.3691), E2E compile 0.9589, creative
+  276/680, unsupported hallucinations 0, clarification precision 0.9318 /
+  recall 0.9318, deterministic emitter 1.0 (608/608), latency mean 24.78 s /
+  p95 61.875 s (model p95 57.822 s). Failed gates: `exact_match` (< 0.85) and
+  `latency_p95` (> 15 s); `quality_thresholds_met=false`.
+
+Both 0.5B and 1.5B fail the quality gates (0.5B triage failed exact_match 0.8471
+and latency; 1.5B full independent failed exact_match 0.3882 and latency; 1.5B
+triage had failed only latency and was selected as triage winner), so 3B
+fallback training started on 2026-12-24 using
+`ml/training/configs/p6-creative-qwen3b-qlora-v2.json` with the same shared
+recipe and resumable Colab workflow. It was then cleanly **paused at the synced
+step-200 checkpoint**
+(`ml/out/colab/p6-creative-qwen3b-qlora-v2/synced/checkpoints/step-200`,
+preserved; resumable; no 3B result yet) to free the T4 for the owner-directed
+Groq front-end diagnostic experiment (synthetic diagnostic only, not acceptance
+evidence; two 60-case smokes done, full 1080-case normalization running, full
+evaluation next, no full results yet; no threshold/acceptance changes).
 `evaluate.py --timeout-seconds` and config `evaluation.timeout_seconds` default
 to 180 s and are recorded in the report/resume state; this prevents the
 gateway's old 15 s default from cancelling long generations without relaxing
@@ -296,9 +335,12 @@ python3 ml/training/colab_train.py \
   --config ml/training/configs/p6-creative-qwen3b-qlora-v2.json --dry-run
 ```
 
-Real candidate runs. Run only the triage winner's full config; the other full
-configs are retained in case the winner fails and a larger candidate has to be
-run later. Sequential execution is the safe default, and the current Colab
+Real candidate runs. Run only the triage winner's full config first; the other
+full configs are retained in case the winner fails and a larger candidate has
+to be run later. The 1.5B winner full run/evaluation completed and failed
+`exact_match` and `latency_p95`, so the 3B fallback was started on 2026-12-24
+and then cleanly paused at the synced step-200 checkpoint (preserved; resumable;
+no 3B result yet). Sequential execution is the safe default, and the current Colab
 account permits only one active T4 assignment. Parallel runs are supported
 when each process uses its own `--colab-config <state.json>` session-state
 file (and therefore its own run/session names, remote directory and outputs)
@@ -309,16 +351,23 @@ at the same state file: the Colab CLI's local session state is a single JSON
 store.
 
 ```bash
-# Winner only (1.5B selected on triage quality); split train/eval recommended
+# Completed 1.5B winner run/evaluation (training fd3e838; eval 6adc4a0)
+# Split train/eval sessions with exact checkpoint resume/resumable evaluation
 python3 ml/training/colab_train.py \
   --config ml/training/configs/p6-creative-qwen15b-qlora-v2.json \
   --skip-eval --colab-config ml/out/colab/p6-creative-qwen15b-qlora-v2/colab-state.json
 python3 ml/training/colab_eval.py \
   --config ml/training/configs/p6-creative-qwen15b-qlora-v2.json
 
-# 3B fallback only if both 0.5B and 1.5B fail the quality gates
+# 3B fallback started 2026-12-24 (both 0.5B and 1.5B failed quality gates);
+# PAUSED at synced step-200 checkpoint, resumable - no 3B result yet
+# Checkpoint preserved at:
+#   ml/out/colab/p6-creative-qwen3b-qlora-v2/synced/checkpoints/step-200
+# Resume with --resume-checkpoint plus that path (and --skip-eval as needed)
 # python3 ml/training/colab_train.py \
-#   --config ml/training/configs/p6-creative-qwen3b-qlora-v2.json
+#   --config ml/training/configs/p6-creative-qwen3b-qlora-v2.json \
+#   --skip-eval \
+#   --resume-checkpoint ml/out/colab/p6-creative-qwen3b-qlora-v2/synced/checkpoints/step-200
 ```
 
 Use a distinct `--colab-config <state.json>` when running separate jobs (the
@@ -361,8 +410,12 @@ python3 ml/training/colab_train.py \
 ```
 
 (For the completed 1.5B triage the equivalent checkpoint was
-`ml/out/colab/p6-creative-qwen15b-qlora-triage-v2/synced/checkpoints/step-N`;
-the full winner run uses the same mechanism.)
+`ml/out/colab/p6-creative-qwen15b-qlora-triage-v2/synced/checkpoints/step-N`.
+The full 1.5B run used the same mechanism to resume exactly from step 1000
+after session loss and complete early-stopped training at step 1200; tooling
+fixes for large uploads are committed in `2d984eb` (chunked resume upload),
+`2039ddd` (chunked adapter upload for eval) and `15128f9` (eval sync Windows
+lock resilience). The full local suite has not been rerun since these changes.)
 
 `best/` beside `synced/checkpoints` is packed automatically (or pass
 `--resume-best-dir`). The archive is uploaded, SHA-256 verified by the
@@ -409,6 +462,13 @@ continuing; partial files are cleared after a successful report. The local
 `max_new_tokens` and job names so a different adapter cannot mix predictions.
 Never upload human data or adapter files from untrusted sources; only the
 synthetic-guarded bundle and the local trained adapter archive are uploaded.
+The full 1.5B winner completed training and evaluation via this
+split/resumable flow (commits `fd3e838`, `6adc4a0`); the 3B fallback training
+started 2026-12-24 and was cleanly paused at the synced step-200 checkpoint
+(preserved; resumable; no 3B result yet) to free the T4 for the owner-directed
+Groq front-end diagnostic experiment (synthetic diagnostic only, not acceptance
+evidence; two 60-case smokes done, full 1080-case normalization running, full
+evaluation next, no full results yet).
 
 ## Remote behavior, artifacts and provenance
 
@@ -486,12 +546,16 @@ synthetic-guarded bundle and the local trained adapter archive are uploaded.
   If no synced checkpoint exists, restart from the base model. Use
   `--keep-session` only for debugging a live session, then stop it manually.
 - Early stopping (patience 2, min delta 0) limits wasted steps when validation
-  loss plateaus. Full runs can resume from the latest synced checkpoint if a
-  session disappears; 3B QLoRA on T4 is the
-  slowest/most memory-constrained candidate and may take substantially longer
-  than 0.5B/1.5B, so train 3B only if both smaller candidates fail. Prefer
-  L4/A100 only when budget/entitlement allow (this account currently rejects
-  both).
+  loss plateaus (the full 1.5B run stopped early at step 1200 with best step
+  900 val_loss 0.002287 and resumed exactly from step 1000 after session loss).
+  Full runs can resume from the latest synced checkpoint if a session
+  disappears; 3B QLoRA on T4 is the slowest/most memory-constrained candidate
+  and may take substantially longer than 0.5B/1.5B. Both 0.5B and 1.5B failed
+  the quality gates, so 3B fallback training started 2026-12-24 and was cleanly
+  paused at the synced step-200 checkpoint (preserved; resumable; no 3B result
+  yet) to free the T4 for the Groq front-end diagnostic experiment.
+  Prefer L4/A100 only when budget/entitlement
+  allow (this account currently rejects both).
 - Cleanup: stop sessions, optionally delete remote `/content/weave_colab/<run>`
   (`colab ssh`/kernel command) or let the stopped VM disappear. Commit the
   small `ml/training/results/<run_id>.json` and
@@ -525,6 +589,40 @@ Synthetic/assistant-authored results are diagnostic only:
 human-authored held-out acceptance gate, and human data must never be uploaded
 through this workflow.
 
+## Groq front-end diagnostic experiment (owner-directed, synthetic diagnostic only; not acceptance evidence)
+
+The optional host-side Groq query normalizer runs before the 1.5B SLM (backend
+preprocessing, **not** a UI layer). It is an owner-directed diagnostic
+experiment with no threshold or acceptance changes, implemented with
+guardrails/fallback and optional evaluation plumbing
+(`ml/inference/groq_normalizer.py`; `--frontend-prompts` in
+`ml/evaluation/evaluate.py` and `ml/training/colab_eval.py`; config
+`ml/training/configs/p6-creative-qwen15b-qlora-v2-groq-frontend.json`; tests
+`tests/language/test_groq_normalizer.py`). A multi-key pool (5 keys local,
+outside the repo) provides 429 failover; keys are never committed, logged,
+archived or uploaded to Colab. The normalizer only accepts synthetic data and
+falls back to the original prompt on guardrail failure.
+
+Recorded 60-case independent smokes (synthetic diagnostic only):
+
+- First 60-case independent smoke with the older prompt was mixed: exact 30/60
+  vs baseline 27/60; schema/E2E 40/54 vs baseline 50/54.
+- Refined prompt + canonical guardrails reran the 60-case smoke with
+  `gpt-oss-120b`: exact 39/60 vs baseline 27/60; supported exact 37/54 vs
+  baseline 25/54; schema/E2E 50/54 (same as baseline); unsupported
+  hallucinations 0; deterministic emitter 1.0. Front-end latency measurement in
+  that smoke included transient 429 waits (later fixed to measure API time and
+  pass through structured/long prompts).
+- Reports: `ml/evaluation/results/p6-creative-qwen15b-qlora-v2-groq-ind60-smoke-independent-eval.json`
+  and `...-smoke-v2-independent-eval.json`; provenance copies under
+  `ml/training/results/p6-creative-qwen15b-qlora-v2-groq-ind60-smoke*.eval.provenance.json`.
+
+Full 1080-case normalization is in progress/running in the background and full
+evaluation is next; no full results exist yet. 3B training is paused at the
+synced step-200 checkpoint (`ml/out/colab/p6-creative-qwen3b-qlora-v2/synced/checkpoints/step-200`,
+preserved; resumable) to free the T4 for this diagnostic. Do not cite these
+results as D-09/A1 acceptance evidence or change thresholds/acceptance.
+
 ## Selection rule
 
 1. Compare only candidates trained on the same dataset version/hash and
@@ -541,3 +639,18 @@ through this workflow.
 4. Select the **smallest** candidate meeting the gates and constraints; do not
    relax thresholds or relabel synthetic data as human evidence. Any 7B run
    requires a separate owner decision and is not supported by these configs.
+
+Current D-21 status: 0.5B triage and the full 1.5B evaluation failed quality
+gates (`exact_match` and/or `latency_p95`; validation passed all quality checks
+except latency p95 39.137 s, independent failed exact_match 0.3882 and latency
+p95 61.875 s; synthetic diagnostics only). 3B fallback training started
+2026-12-24 and was cleanly paused at the synced step-200 checkpoint
+(`ml/out/colab/p6-creative-qwen3b-qlora-v2/synced/checkpoints/step-200`,
+preserved; resumable; no 3B result yet) to free the T4 for the owner-directed
+Groq front-end diagnostic experiment (synthetic diagnostic only, not acceptance
+evidence; two 60-case smokes done, full 1080-case normalization running, full
+evaluation next, no full results yet; no threshold/acceptance changes). D-09
+thresholds unchanged; human data remains 0/300–600 reviewed and 0/150–300
+held-out, and human evidence/A1 acceptance and DR-01..DR-10 domain review are
+Deferred (future scope) per D-22 (not current-phase blockers; A1 acceptance not
+claimed/passed; never fabricated or uploaded).

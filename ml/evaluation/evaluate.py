@@ -31,6 +31,7 @@ Usage (from repo root):
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import platform
@@ -714,6 +715,43 @@ def _deterministic_emitter_validation(rows: list[dict[str, Any]]) -> dict[str, A
     }
 
 
+def _load_frontend_prompts(
+    path: Path,
+) -> tuple[dict[str, dict[str, Any]], dict[str, Any], str]:
+    if not path.is_file():
+        raise SystemExit(f"frontend prompts file not found: {path}")
+    raw = path.read_bytes()
+    digest = hashlib.sha256(raw).hexdigest()
+    try:
+        payload = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise SystemExit(f"invalid frontend prompts JSON: {error}") from error
+    if not isinstance(payload, dict) or payload.get("schema_version") != 1:
+        raise SystemExit("frontend prompts schema_version must be 1")
+    records = payload.get("records")
+    if not isinstance(records, list):
+        raise SystemExit("frontend prompts records must be a list")
+    mapping: dict[str, dict[str, Any]] = {}
+    for record in records:
+        if not isinstance(record, dict):
+            raise SystemExit("frontend prompt record must be an object")
+        record_id = record.get("record_id")
+        normalized_prompt = record.get("normalized_prompt")
+        if not isinstance(record_id, str) or not record_id:
+            raise SystemExit("frontend prompt record lacks record_id")
+        if not isinstance(normalized_prompt, str) or not normalized_prompt.strip():
+            raise SystemExit(f"frontend prompt {record_id!r} lacks normalized_prompt")
+        mapping[record_id] = record
+    meta = {
+        "schema_version": int(payload["schema_version"]),
+        "frontend_prompt_version": str(payload.get("frontend_prompt_version", "")),
+        "model": str(payload.get("model", "")),
+    }
+    if payload.get("router_version"):
+        meta["router_version"] = str(payload["router_version"])
+    return mapping, meta, digest
+
+
 def _make_adapter(args: argparse.Namespace) -> tuple[Any, dict[str, Any]]:
     if args.adapter == "baseline":
         adapter = BaselineAdapter()
@@ -783,6 +821,33 @@ def evaluate(args: argparse.Namespace) -> dict[str, Any]:
     timeout_seconds = float(getattr(args, "timeout_seconds", 180.0))
     if timeout_seconds <= 0:
         raise SystemExit("timeout_seconds must be positive")
+    frontend_cases: dict[str, dict[str, Any]] = {}
+    frontend_meta: dict[str, Any] | None = None
+    frontend_file_sha: str | None = None
+    frontend_path_value = getattr(args, "frontend_prompts", None)
+    if frontend_path_value is not None:
+        frontend_path = Path(str(frontend_path_value))
+        if not frontend_path.is_absolute():
+            frontend_path = REPO_ROOT / frontend_path
+        frontend_cases, frontend_meta, frontend_file_sha = _load_frontend_prompts(
+            frontend_path
+        )
+        missing_frontend = [
+            str(row.get("record_id"))
+            for row in rows
+            if str(row.get("record_id")) not in frontend_cases
+        ]
+        if missing_frontend:
+            raise SystemExit(
+                "frontend prompts missing record ids: "
+                + ", ".join(missing_frontend[:5])
+            )
+        frontend_meta["source_path"] = (
+            str(frontend_path.relative_to(REPO_ROOT))
+            if frontend_path.is_relative_to(REPO_ROOT)
+            else str(frontend_path)
+        )
+        frontend_meta["file_sha256"] = frontend_file_sha
     eval_started = time.perf_counter()
     print(
         json.dumps(
@@ -838,6 +903,8 @@ def evaluate(args: argparse.Namespace) -> dict[str, Any]:
             float(payload.get("timeout_seconds", 0.0)) - timeout_seconds
         ) > 1e-9:
             raise SystemExit("evaluation resume state timeout_seconds does not match")
+        if payload.get("frontend_file_sha256") != frontend_file_sha:
+            raise SystemExit("evaluation resume state frontend prompts do not match")
         start_index = int(payload.get("next_index", 0))
         loaded_cases = list(payload.get("cases", []))
         if start_index < 0 or start_index > len(rows) or len(loaded_cases) != start_index:
@@ -872,6 +939,7 @@ def evaluate(args: argparse.Namespace) -> dict[str, Any]:
             "total_rows": len(rows),
             "max_new_tokens": int(args.max_new_tokens),
             "timeout_seconds": timeout_seconds,
+            "frontend_file_sha256": frontend_file_sha,
             "next_index": completed,
             "cases": cases,
             "creative_accumulator": _serialize_creative_accumulator(
@@ -887,6 +955,29 @@ def evaluate(args: argparse.Namespace) -> dict[str, Any]:
     for index, row in enumerate(rows, 1):
         if index <= start_index:
             continue
+        record_id = str(row["record_id"])
+        frontend_case = frontend_cases.get(record_id)
+        adapter_prompt = row["prompt"]
+        frontend_latency_s = 0.0
+        frontend_case_fields: dict[str, Any] = {}
+        if frontend_case is not None:
+            adapter_prompt = str(
+                frontend_case.get("normalized_prompt") or row["prompt"]
+            )
+            try:
+                frontend_latency_s = max(
+                    0.0,
+                    float(frontend_case.get("frontend_latency_s", 0.0) or 0.0),
+                )
+            except (TypeError, ValueError):
+                frontend_latency_s = 0.0
+            frontend_case_fields = {
+                "frontend_guardrail_status": frontend_case.get(
+                    "guardrail_status"
+                ),
+                "frontend_status_hint": frontend_case.get("status_hint"),
+                "frontend_latency_s": round(frontend_latency_s, 4),
+            }
         expected = DesignSpec.from_document(row["expected_design_spec"])
         expected_projection = json.loads(semantic_json(expected))
         update_context: dict[str, object] = {}
@@ -897,7 +988,7 @@ def evaluate(args: argparse.Namespace) -> dict[str, Any]:
         started = time.perf_counter()
         try:
             result = gateway.interpret_and_compile(
-                row["prompt"], adapter, context=update_context or None
+                adapter_prompt, adapter, context=update_context or None
             )
         except Exception as error:
             category = row.get("category", "unknown")
@@ -930,7 +1021,9 @@ def evaluate(args: argparse.Namespace) -> dict[str, Any]:
                     "dsl_semantic_valid": False,
                     "end_to_end_compile": False,
                     "repair_attempts": 0,
-                    "latency_s": round(time.perf_counter() - started, 4),
+                    "latency_s": round(
+                        time.perf_counter() - started + frontend_latency_s, 4
+                    ),
                     "model_latency_s": None,
                     "error_codes": ["HARNESS_EXCEPTION"],
                     "error_message": f"{type(error).__name__}: {error}",
@@ -942,11 +1035,12 @@ def evaluate(args: argparse.Namespace) -> dict[str, Any]:
                     "expected_hash": sha256_hex(expected_projection),
                     "predicted_hash": None,
                     **exception_creative_fields,
+                    **frontend_case_fields,
                 }
             )
             _save_partial(index)
             continue
-        latency = time.perf_counter() - started
+        latency = time.perf_counter() - started + frontend_latency_s
         predicted = result.design_spec
         predicted_status = predicted.status.value if predicted is not None else "error"
         schema_valid = predicted is not None
@@ -1018,6 +1112,7 @@ def evaluate(args: argparse.Namespace) -> dict[str, Any]:
                 else None
             ),
             **creative_fields,
+            **frontend_case_fields,
         }
         cases.append(case)
         _save_partial(index)
@@ -1087,6 +1182,33 @@ def evaluate(args: argparse.Namespace) -> dict[str, Any]:
     )
 
     model_name = adapter_meta["model"]
+    frontend_report: dict[str, Any] | None = None
+    if frontend_meta is not None:
+        status_counts = Counter(
+            str(case.get("frontend_guardrail_status", "unknown"))
+            for case in cases
+        )
+        frontend_report = {
+            **frontend_meta,
+            "effective_prompt_hashes": sha256_hex(
+                {
+                    "prompts": [
+                        str(
+                            frontend_cases[str(row["record_id"])][
+                                "normalized_prompt"
+                            ]
+                        )
+                        for row in rows
+                    ]
+                }
+            ),
+            "guardrail_status_counts": dict(sorted(status_counts.items())),
+            "used_original_prompt_cases": sum(
+                count
+                for status, count in status_counts.items()
+                if status != "ok"
+            ),
+        }
     latency_limit = (
         D09_THRESHOLDS["latency_p95_s_0_5b_max"]
         if model_name in SMALL_MODELS
@@ -1171,6 +1293,13 @@ def evaluate(args: argparse.Namespace) -> dict[str, Any]:
         ],
         "cases": cases,
     }
+    if frontend_report is not None:
+        report["frontend"] = frontend_report
+        report["limitations"].append(
+            "Front-end normalization latency was measured on the host during "
+            "preprocessing and added to per-case end-to-end latency; the "
+            "front-end model/prompt artifact is identified by file SHA-256."
+        )
     if torch_available() and adapter_meta["adapter_type"] == "local-hf":
         import torch
 
@@ -1187,6 +1316,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--adapter", required=True, choices=("baseline", "local-hf"))
     parser.add_argument("--dataset", required=True, type=Path)
+    parser.add_argument("--frontend-prompts", type=Path, default=None)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--model", default="Qwen/Qwen2.5-0.5B-Instruct")
     parser.add_argument("--adapter-path", default=None)
@@ -1213,6 +1343,8 @@ def main() -> int:
         "gates": report["gates"],
         "deterministic_emitter": report["deterministic_emitter"],
     }
+    if "frontend" in report:
+        summary["frontend"] = report["frontend"]
     print(json.dumps(summary, indent=2))
     print(f"wrote {output}")
     return 0

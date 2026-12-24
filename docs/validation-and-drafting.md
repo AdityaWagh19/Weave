@@ -4,7 +4,8 @@ Status: R1 design for SRS §9 and §10. Pattern validation (P3) and draft
 generation/verification (P4) are implemented; simulation rule execution lands in
 P5. Float definitions follow D-02; repeat semantics D-03; draft/treadle model
 D-05. The decisions are confirmed; textile-specific expected values remain
-subject to domain-review evidence. Implementation evidence, measured performance
+provisional (DR-01..DR-10 domain review Deferred (future scope) per D-22, not a
+current-phase blocker). Implementation evidence, measured performance
 and golden hashes are recorded in
 [`p3-validation-engine.md`](p3-validation-engine.md) and
 [`p4-draft-generation.md`](p4-draft-generation.md).
@@ -773,8 +774,8 @@ review):
   (warmed median ≈ 0.63 s, p95 ≈ 0.64 s for the 256×256 worst case; bounded
   report payload).
 
-P4 draft evidence (complete locally; textile claims remain provisional pending
-domain review):
+P4 draft evidence (complete locally; textile claims remain provisional; DR-01..DR-10
+domain review Deferred (future scope) per D-22, not a current-phase blocker):
 
 - `tests/drafts/`: profile/selection tests, grouping/lift-plan/treadle unit
   tests, artifact/hash/roundtrip/tamper tests, generation and capability
@@ -790,8 +791,9 @@ domain review):
   (warmed median ≈ 0.19 s, p95 ≈ 0.19 s for 256×256 twill; report payload
   1,010 bytes; draft canonical JSON 157,947 bytes).
 
-P5 simulation evidence (complete locally; textile claims remain provisional
-pending domain review):
+P5 simulation evidence (complete locally; textile claims remain provisional;
+DR-01..DR-10 domain review Deferred (future scope) per D-22, not a current-phase
+blocker):
 
 - `tests/simulator/`: state/event/snapshot/options models, phase state machine
   and fault/no-partial-commit tests, commands/pause/resume/reset/fast-forward/

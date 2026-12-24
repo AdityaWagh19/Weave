@@ -2,16 +2,18 @@
 
 Status: **Done** (2026-12-17). The deterministic foundation is implemented and
 tested, and the local model feasibility spike is measured and recorded. Textile
-domain review remains an evidence obligation owned for P2/P3 exit (see
+claims remain provisional; DR-01..DR-10 domain review is Deferred (future scope)
+per D-22 (owner, 2026-12-24) and is not an active current-phase blocker (see
 [`domain-review-checklist.md`](domain-review-checklist.md)), not an open
 software task. This page records what exists, where it lives and what remains.
 
 Last updated: 2026-12-23.
 
-> **Historical policy note (D-20, 2026-12-21):** P0 was executed under the
+> **Historical policy note (D-20, 2026-12-21; provider amendment 2026-12-24):** P0 was executed under the
 > D-17/Q-19 local-only envelope recorded below. D-20 subsequently approved
 > optional cloud-assisted LoRA/QLoRA training and synthetic-only evaluation
-> sweeps via Google Colab for synthetic/curriculum data only, with local
+> sweeps via Google Colab (and, per the 2026-12-24 amendment, Kaggle Notebooks
+> T4 x2 for long synthetic-only runs) for synthetic/curriculum data only, with local
 > training and inference remaining default/fallback, R1 guardrails and
 > human-data rules unchanged, and D-09 thresholds unchanged. Statements below
 > about "no cloud" describe the P0 baseline and are superseded only for
@@ -134,7 +136,7 @@ set live in `ml/spike/`; measurements and failure analysis are in
 
 | Risk | Owner | Blocks |
 |---|---|---|
-| Textile formulas and golden matrices not domain-reviewed (`domain-review-checklist.md` DR-01..DR-10) | Project owner/domain reviewer | Certified textile claims and P2/P3 exit evidence, not code start |
+| Textile formulas and golden matrices not domain-reviewed (`domain-review-checklist.md` DR-01..DR-10) | Project owner/domain reviewer | Deferred (future scope) per D-22 (owner, 2026-12-24); not a current-phase blocker. Claims remain provisional; blocks certified textile claims only when review resumes |
 | No candidate yet meets D-09 thresholds | ML workstream (P6) | A1 quality gate; requires larger held-out corpus and adaptation |
 | 1.5B QLoRA lacks memory margin; 0.5B is primary training target | ML workstream | Full 1.5B training on this workstation |
 | Frontend/API integration paused pending user design MD | Application workstream | P7/P8 |

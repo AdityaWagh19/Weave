@@ -1,8 +1,8 @@
 # P3 — Validation engine evidence
 
 Status: **Done** (implementation and tests complete locally; textile formulas
-and golden matrices remain provisional pending the separate domain-review
-evidence item). This page records the P3 rule framework, frozen rule semantics,
+and golden matrices remain provisional; DR-01..DR-10 domain review is Deferred
+(future scope) per D-22 (owner, 2026-12-24), not a current-phase blocker). This page records the P3 rule framework, frozen rule semantics,
 report/hash contract, golden validation corpus and measured performance. The
 normative validation design is
 [`validation-and-drafting.md`](validation-and-drafting.md); implementation lives
@@ -188,11 +188,12 @@ the artifact hash instead of embedding matrix cells.
 
 ## 7. Limitations and follow-ups
 
-- **Textile domain review pending.** The frozen D-11 structure formulas,
-  reference matrices, float conventions, symmetry axis naming and golden
-  expectations are implemented as confirmed decisions, but expert review
-  (`domain-review-checklist.md` DR-01..DR-10) is still outstanding before
-  textile claims are treated as validated.
+- **Textile domain review Deferred (future scope).** The frozen D-11 structure
+  formulas, reference matrices, float conventions, symmetry axis naming and
+  golden expectations are implemented as confirmed decisions, but they remain
+  provisional and are not claimed as domain-validated; expert review
+  (`domain-review-checklist.md` DR-01..DR-10) is Deferred (future scope) per D-22
+  (owner, 2026-12-24) and is not a current-phase blocker.
 - **Draft and simulation rules.** P3 freezes their IDs/contracts and registry
   extension points; concrete evaluation is implemented in P4 (draft/loom) and
   P5 (simulator) through separate registries. The default pattern-only registry

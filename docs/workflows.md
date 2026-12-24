@@ -89,20 +89,47 @@ validation, deterministic emitter default, optional gated model-authored DSL,
 are not logged by default (hashes recorded); adapters have no tools/filesystem/
 shell/database/simulator access and local HF/PEFT inference sits behind
 `ml/inference/local_hf_adapter.py`. The grouped dataset pipeline, local-first
-0.5B LoRA training, frozen evaluation harness and honest human-authored data/A1
-gate status are recorded in
+0.5B LoRA training, frozen evaluation harness and honest human-data/A1 gate
+status (Deferred (future scope) per D-22, 2026-12-24; A1 acceptance not
+claimed/passed) are recorded in
 [`p6-dataset-and-evaluation.md`](p6-dataset-and-evaluation.md),
 [`p6-model-card.md`](p6-model-card.md) and
 [`p6-operations-privacy.md`](p6-operations-privacy.md). D-20 optional
 cloud-assisted synthetic/curriculum training has delivered Colab
-tooling/runbook/configs and dry-run verification; real Colab T4 v1 smokes and
+tooling/runbook/configs and dry-run verification (existing tooling/fallback);
+the dated **D-20 amendment (owner, 2026-12-24)** adds Kaggle Notebooks T4 x2
+(approx. 30 GPU-h/week, 12h sessions) for long synthetic-only runs alongside
+Colab under the same guardrails (never human data/secrets/API keys/Kaggle or
+OAuth tokens; Kaggle credentials/API keys outside repo; private datasets/kernels
+with manifest/hash verification; LoRA/QLoRA only; local inference first-class;
+deterministic core offline; D-09 thresholds unchanged; 7B+ separate owner
+decision). Real Colab T4 v1 smokes and
 clean 0.5B/1.5B v2 triage diagnostics completed via the isolated native-Windows
 Colab CLI. D-21 delivered `p6-creative-v2` (17,355 records),
 `p6-creative-independent-v1` (680 diagnostic prompts), smoke/full configs, a
 local 100-step pipeline smoke (underfit, not quality/A1 evidence) and split
-train/eval with resumable evaluation. 1.5B was selected triage winner on quality
-and its full winner run is in progress; both triage runs fail T4 latency and are
-synthetic diagnostics only; 3B not started.
+train/eval with resumable evaluation. 1.5B was selected triage winner on quality;
+its full training (`fd3e838`) and evaluation (`6adc4a0`) completed as synthetic
+diagnostics only (`acceptance_eligible_human_heldout=false`,
+`a1_acceptance_status=fail`): validation passed all quality checks except
+latency p95 39.137 s; independent failed exact_match 0.3882 and latency p95
+61.875 s. Both 0.5B and 1.5B fail the quality gates, so 3B fallback training
+started 2026-12-24 and was cleanly paused at the synced step-200 checkpoint
+(`ml/out/colab/p6-creative-qwen3b-qlora-v2/synced/checkpoints/step-200`,
+preserved; resumable; no 3B result yet) to free the T4 for the owner-directed
+Groq/Gemini front-end diagnostic experiment (two 60-case Groq smokes recorded;
+full 1080-case Gemini normalization artifact completed; Kaggle 2x T4 smoke
+passed; full Kaggle evaluation running with provisional validation-shard metrics
+and independent shard not final; deterministic hybrid router prepared and hybrid
+kernel running concurrently on Kaggle T4 x2 alongside the full Gemini kernel (as
+of 2026-12-24 18:14 local; hybrid results not final); synthetic diagnostic only, not acceptance
+evidence; no threshold/acceptance changes).
+Tooling milestones
+`2d984eb` (chunked resume upload), `2039ddd` (chunked adapter upload for eval)
+and `15128f9` (eval sync Windows lock resilience) are committed. The full local
+suite passes (893 passed, 2026-12-24); Ruff, strict mypy (80 source files) and
+docs checks are clean; `apps/web` was not changed in this update and no new
+pnpm build is claimed.
 
 ## 3. Compilation workflow
 

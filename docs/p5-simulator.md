@@ -1,8 +1,8 @@
 # P5 — Digital loom simulator evidence
 
 Status: **Done** (implementation and tests complete locally; textile formulas and
-golden traces remain provisional pending the separate domain-review evidence
-item). This page records the P5 state/event schemas, phase state machine,
+golden traces remain provisional; DR-01..DR-10 domain review is Deferred (future
+scope) per D-22 (owner, 2026-12-24), not a current-phase blocker). This page records the P5 state/event schemas, phase state machine,
 commands/session lifecycle, snapshots/replay/reconnect, simulation-scope
 validation, golden execution traces and measured performance. The normative
 simulation lifecycle is [`workflows.md`](workflows.md) §6; implementation lives
@@ -246,10 +246,12 @@ payloads and ordered events.
 
 ## 8. Limitations and follow-ups
 
-- **Textile domain review pending.** Simulation consumes the frozen D-11
-  structure matrices/drafts and executes the confirmed D-05 draft model; expert
-  review of the textile conventions remains outstanding
-  (`domain-review-checklist.md` DR-01..DR-10).
+- **Textile domain review Deferred (future scope).** Simulation consumes the
+  frozen D-11 structure matrices/drafts and executes the confirmed D-05 draft
+  model; they remain provisional and are not claimed as domain-validated.
+  Expert review of the textile conventions (`domain-review-checklist.md`
+  DR-01..DR-10) is Deferred (future scope) per D-22 (owner, 2026-12-24) and is
+  not a current-phase blocker.
 - **Single-process in-memory sessions (D-13).** R1 owns simulation sessions in
   one API process; durable event/snapshot retention (100 runs/30 days) and
   multi-worker session coordination are P8 work. P5 provides deterministic

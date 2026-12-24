@@ -1,9 +1,12 @@
 # Phase 0 — Domain Contract and Engineering Foundation
 
-> **Historical policy note (D-20, 2026-12-21):** This plan was written under the
+> **Historical policy note (D-20, 2026-12-21; provider amendment 2026-12-24):**
+> This plan was written under the
 > D-17/Q-19 local-only envelope. D-20 later approved optional cloud-assisted
 > LoRA/QLoRA training and synthetic-only evaluation sweeps via Google Colab
-> for synthetic/curriculum data only; local training/inference remain
+> (and, per the 2026-12-24 amendment, Kaggle Notebooks T4 x2 for long
+> synthetic-only runs) for synthetic/curriculum data only; local
+> training/inference remain
 > default/fallback, R1 guardrails and D-09 thresholds are unchanged, and
 > human data is never uploaded. Statements below about "no cloud" describe the
 > original P0 plan; see `docs/decisions.md`.
@@ -42,7 +45,9 @@ evidence before textile claims are final.
 - Development environment measured in
   `../docs/environment-and-training-profile.md` (Windows 11, i5-11320H, 8 GB RAM,
   GTX 1650 4 GB, Python 3.12). No GPU is required for the deterministic core.
-  Training is local-only; no cloud/remote GPU is approved (D-17).
+  Training is local-only at P0; no cloud/remote GPU is approved under then-current
+  D-17 (historical P0 plan; superseded for synthetic/curriculum P6 runs by D-20
+  as amended on 2026-12-24).
 
 ## 3. Implementation tasks
 
@@ -260,8 +265,9 @@ recommendation, and any required D-07/D-08/D-09/D-17 evidence update.
 - Repository/CI skeleton is green on a clean checkout.
 - The model spike reports measured local memory/throughput and a local-only
   go/no-go recommendation for P6. No cloud training is proposed.
-- Remaining textile-domain review is recorded as an evidence risk with an owner and
-  a P2/P3 exit dependency.
+- Remaining textile-domain review (DR-01..DR-10) is owner-deferred to future
+  scope per D-22 (not a current-phase blocker); claims remain provisional.
+  Recorded as an evidence risk with an owner.
 - `progress.md` reflects evidence and residual risks.
 
 ## 9. Challenges and mitigation

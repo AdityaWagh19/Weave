@@ -133,6 +133,26 @@ def run_eval(spec: dict[str, Any]) -> int:
             raise EvalStageError(
                 "adapter", "adapter archive is missing adapter_model weights"
             )
+        frontend_path_value = spec.get("frontend_prompts_path")
+        frontend_file_path: Path | None = None
+        if frontend_path_value:
+            frontend_file_path = Path(str(frontend_path_value))
+            if not frontend_file_path.is_file():
+                raise EvalStageError(
+                    "frontend",
+                    f"uploaded frontend prompts not found at {frontend_file_path}",
+                )
+            actual_frontend_sha = _sha256_file(frontend_file_path)
+            expected_frontend_sha = str(spec.get("frontend_prompts_sha256") or "")
+            if expected_frontend_sha and actual_frontend_sha != expected_frontend_sha:
+                raise EvalStageError(
+                    "frontend",
+                    "frontend prompts sha256 mismatch: expected "
+                    f"{expected_frontend_sha}, got {actual_frontend_sha}",
+                )
+            log_line(f"frontend prompts verified sha256={actual_frontend_sha}")
+            summary["frontend_prompts_path"] = str(frontend_file_path)
+            summary["frontend_prompts_sha256"] = actual_frontend_sha
 
         sys.path.insert(0, str(bundle_root / "ml" / "training" / "colab"))
         sys.path.insert(0, str(bundle_root / "ml" / "training"))
@@ -241,6 +261,8 @@ def run_eval(spec: dict[str, Any]) -> int:
                 "--timeout-seconds",
                 str(evaluation_cfg["timeout_seconds"]),
             ]
+            if frontend_file_path is not None:
+                command.extend(["--frontend-prompts", str(frontend_file_path)])
             if limit > 0:
                 command.extend(["--limit", str(limit)])
             if evaluation_cfg["load_in_4bit"]:

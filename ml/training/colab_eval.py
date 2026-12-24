@@ -220,6 +220,12 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=None,
         help="local trained adapter directory (default: selected_adapter_dir in result)",
     )
+    parser.add_argument(
+        "--frontend-prompts",
+        type=Path,
+        default=None,
+        help="host-precomputed front-end normalized prompt artifact JSON",
+    )
     parser.add_argument("--work-dir", type=Path, default=None)
     parser.add_argument("--gpu", default=None)
     parser.add_argument("--high-mem", action="store_true", default=None)
@@ -353,6 +359,20 @@ def main(argv: list[str] | None = None) -> int:
         remote_bundle_path = f"{remote_work_dir}/eval_bundle.tar.gz"
         remote_adapter_path = f"{remote_work_dir}/adapter.tar.gz"
         remote_out_dir = f"{remote_work_dir}/out"
+        frontend_prompts_path: Path | None = None
+        frontend_prompts_sha: str | None = None
+        remote_frontend_path: str | None = None
+        if args.frontend_prompts is not None:
+            candidate_frontend = args.frontend_prompts
+            if not candidate_frontend.is_absolute():
+                candidate_frontend = repo_root / candidate_frontend
+            if not candidate_frontend.is_file():
+                raise colab_train.ConfigValidationError(
+                    f"frontend prompts file not found: {candidate_frontend}"
+                )
+            frontend_prompts_path = candidate_frontend.resolve()
+            frontend_prompts_sha = colab_train._sha256_file(frontend_prompts_path)
+            remote_frontend_path = f"{remote_work_dir}/frontend_prompts.json"
         adapter_chunks: list[dict[str, Any]] = []
         adapter_assemble_path: Path | None = None
         if adapter_archive.stat().st_size > colab_train.RESUME_UPLOAD_CHUNK_BYTES:
@@ -374,6 +394,8 @@ def main(argv: list[str] | None = None) -> int:
             "timeout_seconds": evaluation_cfg["timeout_seconds"],
             "jobs": job_names,
         }
+        if frontend_prompts_sha is not None:
+            partial_context["frontend_sha256"] = frontend_prompts_sha
         existing_context: object = None
         with contextlib.suppress(OSError, json.JSONDecodeError):
             if partial_context_path.is_file():
@@ -396,7 +418,11 @@ def main(argv: list[str] | None = None) -> int:
             name: f"partial_{name}.json" for name in job_names
         }
         combined_sha = hashlib.sha256(
-            (bundle.bundle_sha256 + adapter_info["sha256"]).encode("utf-8")
+            (
+                bundle.bundle_sha256
+                + adapter_info["sha256"]
+                + (frontend_prompts_sha or "")
+            ).encode("utf-8")
         ).hexdigest()
         session_name = args.session_name or colab_train.make_session_name(
             f"{run_id}-eval", combined_sha
@@ -408,6 +434,8 @@ def main(argv: list[str] | None = None) -> int:
             "remote_work_dir": remote_work_dir,
             "remote_bundle_path": remote_bundle_path,
             "remote_adapter_path": remote_adapter_path,
+            "frontend_prompts_path": remote_frontend_path,
+            "frontend_prompts_sha256": frontend_prompts_sha,
             "eval_dtype": eval_dtype,
             "state_paths": remote_state_paths,
             "resume_states": resumed_partials,
@@ -473,6 +501,22 @@ def main(argv: list[str] | None = None) -> int:
                     True,
                 )
             ]
+        frontend_upload_commands: list[tuple[str, list[str], bool]] = []
+        if frontend_prompts_path is not None and remote_frontend_path is not None:
+            frontend_upload_commands.append(
+                (
+                    "upload_frontend_prompts",
+                    [
+                        *prefix,
+                        "upload",
+                        "-s",
+                        session_name,
+                        str(frontend_prompts_path),
+                        remote_frontend_path,
+                    ],
+                    True,
+                )
+            )
         commands.extend(
             [
                 (
@@ -493,6 +537,7 @@ def main(argv: list[str] | None = None) -> int:
                     True,
                 ),
                 *adapter_upload_commands,
+                *frontend_upload_commands,
                 (
                     "exec_eval",
                     [
@@ -611,6 +656,11 @@ def main(argv: list[str] | None = None) -> int:
                 if adapter_assemble_path is not None
                 else None
             ),
+            "frontend_prompts_path": (
+                str(frontend_prompts_path) if frontend_prompts_path else None
+            ),
+            "frontend_prompts_sha256": frontend_prompts_sha,
+            "remote_frontend_prompts_path": remote_frontend_path,
             "eval_dtype": eval_dtype,
             "session_name": session_name,
             "gpu": chosen_gpu,

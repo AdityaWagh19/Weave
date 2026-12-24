@@ -36,9 +36,22 @@ Reordering notes:
   `../docs/environment-and-training-profile.md` and D-17. Train 0.5B locally first;
   use a 1.5B QLoRA smoke test as a local stretch target. D-20 (2026-12-21) later
   approved optional cloud-assisted LoRA/QLoRA training and synthetic-only
-  evaluation sweeps via Google Colab for synthetic/curriculum data only; local
-  training/inference remain default/fallback, human data is never uploaded, D-09
+  evaluation sweeps via Google Colab (existing tooling/fallback) for
+  synthetic/curriculum data only, and its dated 2026-12-24 amendment adds
+  Kaggle Notebooks T4 x2 (approx. 30 GPU-h/week, 12h sessions) for long
+  synthetic-only runs under the same guardrails; local
+  training/inference remain default/fallback, human data/secrets/API keys/
+  Kaggle-OAuth tokens are never uploaded, D-09
   thresholds are unchanged, and 7B+ still requires a separate owner decision.
+  D-22 (owner, 2026-12-24) deferred human-reviewed seeds, human-authored held-out
+  prompts, A1 acceptance evidence and DR-01..DR-10 domain review to future scope
+  (not current-phase blockers; A1 acceptance not claimed/passed). 3B training is
+  paused at the synced step-200 checkpoint; the Groq/Gemini front-end diagnostic
+  is a synthetic diagnostic experiment only, not acceptance evidence (full
+  1080-case Gemini normalization artifact complete; Kaggle evaluation running
+  with provisional validation-shard metrics and independent shard not final;
+  hybrid kernel running concurrently on Kaggle T4 x2 alongside the full Gemini
+  kernel (as of 2026-12-24 18:14 local; hybrid results not final)).
   Do not remove R1 features.
 
 ### 1.1 Phase numbering

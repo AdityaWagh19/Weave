@@ -3,7 +3,8 @@
 Status: R1 language and IR contract. Grammar v1.0 and the IR boundary were
 confirmed on 2026-12-15 (D-06/D-04). This document is the implementation reference
 for the parser, semantic analyser, diagnostics and canonical IR; textile expected
-values remain subject to domain-review evidence.
+values remain provisional (DR-01..DR-10 domain review Deferred (future scope) per
+D-22, not a current-phase blocker).
 
 ## 1. Language goals and non-goals
 

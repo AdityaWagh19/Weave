@@ -115,6 +115,13 @@ Execute and record evidence for:
 | G9 Integration/data | API/DB/artifact/export/recovery E2E report. |
 | G10 Quality/ops | Performance/security/docs/release checklist. |
 
+D-22 owner deferral (2026-12-24): human evidence/A1 acceptance evidence and
+DR-01..DR-10 domain review are deferred to future scope and are not active
+current-phase blockers; A1 acceptance is not claimed/passed, human data budgets
+and never-upload/never-fabricate rules remain unchanged, and synthetic diagnostics
+are not acceptance-eligible. When gate execution resumes those items, require
+genuine human-authored held-out/human-reviewed data without threshold changes.
+
 If a threshold is unapproved or a gate fails, the candidate is not R1-releasable;
 narrow scope or fix, do not relabel.
 
@@ -203,8 +210,8 @@ narrow scope or fix, do not relabel.
 |---|---|---|
 | Late defects/regressions | High | Feature freeze; regression suite; prioritize gates; fix, don't relabel. |
 | Performance misses | Medium | Profile early; bound workloads; optimize hot paths; document degradation; adjust targets only with owner approval. |
-| Textile definitions still provisional | High | State limitation clearly; do not claim certification; domain review before production claims. |
-| A1 threshold/thin held-out set | High | Approve D-09; expand human-authored data; report confidence/limitations. |
+| Textile definitions still provisional | High | State limitation clearly; claims remain provisional (DR-01..DR-10 review Deferred (future scope) per D-22); do not claim certification/domain validation. |
+| A1 threshold/thin held-out set | High | D-22 defers human evidence/A1 acceptance to future scope (not current-phase blocker; A1 not claimed/passed); when resumed, expand genuine human-authored data and report confidence/limitations without threshold changes. |
 | Auth/public deployment pressure | High | Default local/trusted; if public, implement auth/security before exposure; no shortcuts. |
 | 3D visual flakiness | Medium | State/DOM assertions primary; deterministic fixtures/tolerance; manual review. |
 | Documentation drift | Medium | Reconcile requirements→tests→docs; release checklist. |
