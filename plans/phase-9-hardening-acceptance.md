@@ -1,6 +1,6 @@
 # Phase 9 — Hardening, Performance and Acceptance
 
-**Status: Not started / pending (starts once P8 is stable).**
+**Status: Done as local release candidate 0.1.0 (2026-12-25; will be tagged `v0.1.0-rc1` after the P9 commit) with documented limitations.** Evidence: [`../docs/release-checklist.md`](../docs/release-checklist.md), [`../docs/benchmark-report.md`](../docs/benchmark-report.md), [`../docs/security-audit.md`](../docs/security-audit.md), [`../docs/reproducibility-report.md`](../docs/reproducibility-report.md), [`../docs/acceptance-evidence.md`](../docs/acceptance-evidence.md), [`../docs/release-notes.md`](../docs/release-notes.md). P7 Done (commits `8e8baeb`/`4aa04b9`); P8 Done (commit `9c11555`, local SQLite evidence); P9 Done local RC. Python 951 passed (54 API, 4 hardening), Ruff/mypy/docs clean; frontend build passes + 9 Vitest + 5 Playwright E2E (separate counts); NFR-PERF-01..07 pass/measured (08 N/A); one medium streamed-body-limit fix; reproducibility/backup/restore matched. Limitations: PostgreSQL/Docker runtime and clean-machine install not executed (SQLite fallback + Postgres-compatible DDL/Alembic verified); D-14 local/trusted/no auth; NFR-PERF-06/07 measured in headless Chromium/SwiftShader without physical-GPU profile; A1/human data/DR-01..DR-10 domain review Deferred (future scope) per D-22 and not claimed.
 
 ## 1. Objective
 

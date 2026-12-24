@@ -4,7 +4,7 @@ Status: R1 execution plan. The decision register was confirmed on 2026-12-15. Th
 SRS's 16-week table (§20.2) is indicative, not a contractual schedule. This roadmap prioritizes the deterministic
 vertical slice before the SLM and 3D work, consistent with SRS §20.4.
 
-**Phase execution status (2026-12-24):** P0–P6 Done (P6 Done as a phase: deterministic language path implemented/tested and authoritative; SLM/front-end diagnostic closed as synthetic diagnostic only and not selected for product/default/authority; reports/provenance committed, latest `b9c80b1`; no active Kaggle runs remain; 3B paused pending owner stop/go; A1 acceptance/human data/DR-01..DR-10 domain review Deferred future scope per D-22); **P7 visualization and P8 integration implementation are In progress (started 2026-12-24; not complete yet)**; P9 hardening/acceptance is Not started/pending.
+**Phase execution status (2026-12-25):** P0–P6 Done (P6 Done as a phase: deterministic language path implemented/tested and authoritative; SLM/front-end diagnostic closed as synthetic diagnostic only and not selected for product/default/authority; reports/provenance committed, latest `b9c80b1`; no active Kaggle runs remain; 3B paused pending owner stop/go; A1 acceptance/human data/DR-01..DR-10 domain review Deferred future scope per D-22); **P7 visualization Done (commits `8e8baeb`/`4aa04b9`); P8 integration/API/persistence Done (commit `9c11555`, local SQLite evidence; PostgreSQL/Docker not executed); P9 hardening/acceptance Done as local release candidate `0.1.0`** (will be tagged `v0.1.0-rc1` after the P9 commit). Local evidence: Python 951 passed (54 API, 4 hardening), frontend build passes + 9 Vitest + 5 Playwright E2E (separate), NFR-PERF-01..07 pass/measured, security audit closed medium fix, reproducibility matched; see [`../docs/progress.md`](../docs/progress.md), [`../docs/release-checklist.md`](../docs/release-checklist.md), [`../docs/acceptance-evidence.md`](../docs/acceptance-evidence.md). Limitations: PostgreSQL/Docker/clean-machine execution and public-deployment auth out of local scope; A1/DR deferred per D-22.
 
 ## 1. Guiding sequence
 
@@ -17,9 +17,9 @@ P4  Draft generation + loom mapping + reconstruction
 P5  Discrete-event loom simulator + replay
       ── deterministic vertical slice complete ──
 P6  NL front end + SLM dataset/training/evaluation (DONE as a phase 2026-12-24; deterministic path authoritative; SLM/front-end diagnostic closed/not selected)
-P7  Visualization (IN PROGRESS started 2026-12-24; not complete yet)
-P8  Integration: API, PostgreSQL, artifact store, exports, orchestration (IN PROGRESS started 2026-12-24; not complete yet)
-P9  Hardening: regression, performance, security, acceptance, release candidate (NOT STARTED/pending)
+P7  Visualization (DONE 2026-12-25; commits 8e8baeb/4aa04b9; local RC evidence)
+P8  Integration: API, PostgreSQL, artifact store, exports, orchestration (DONE implementation 9c11555; local SQLite evidence; Postgres/Docker not executed)
+P9  Hardening: regression, performance, security, acceptance, release candidate (DONE as local release candidate 0.1.0 / v0.1.0-rc1 after commit)
 ```
 
 Reordering notes:

@@ -11,15 +11,21 @@ the deterministic language path is authoritative and the SLM/front-end
 diagnostic is closed as synthetic diagnostic only and not selected for
 product/default/authority (latest reports/provenance `b9c80b1`; no active
 Kaggle runs; 3B paused at the synced step-200 checkpoint, resumable, no 3B
-result, pending owner stop/go). P7 visualization and P8 integration are **In
-progress** (started 2026-12-24; not complete yet; P8 targets
-PostgreSQL-compatible SQLAlchemy models/migrations with a SQLite dev/test
-fallback in this local environment without Docker/PostgreSQL); P9 is pending.
-A1 acceptance is not claimed/passed; human evidence/A1 acceptance and
-DR-01..DR-10 domain review are Deferred (future scope) per D-22, not
-current-phase blockers; D-09 thresholds are unchanged and synthetic diagnostics
-are not acceptance-eligible. Canonical P6 evidence is in
-[`p6-dataset-and-evaluation.md`](p6-dataset-and-evaluation.md),
+result, pending owner stop/go). P7 visualization is **Done (2026-12-25; commits
+`8e8baeb`, `4aa04b9`)**: React 19/Vite workspace in `apps/web` with the
+Geniestudio design/motion stack, 2D Canvas matrix/draft/validation/artifact
+inspectors, 3D clay loom, WebSocket sync and non-WebGL fallback; build passes
+and 9 Vitest + 5 Playwright E2E tests pass. P8 integration is **Done
+(implementation commit `9c11555`; local SQLite evidence; PostgreSQL/Docker
+runtime not executed)**; P9 hardening/acceptance is **Done as local release
+candidate `0.1.0`** (`v0.1.0-rc1` after commit; evidence in
+[`acceptance-evidence.md`](acceptance-evidence.md),
+[`benchmark-report.md`](benchmark-report.md),
+[`release-checklist.md`](release-checklist.md)). A1 acceptance is not
+claimed/passed; human evidence/A1 acceptance and DR-01..DR-10 domain review are
+Deferred (future scope) per D-22, not current-phase blockers; D-09 thresholds
+are unchanged and synthetic diagnostics are not acceptance-eligible. Canonical
+P6 evidence is in [`p6-dataset-and-evaluation.md`](p6-dataset-and-evaluation.md),
 [`p6-model-card.md`](p6-model-card.md) and
 [`p6-language-gateway.md`](p6-language-gateway.md).
 
@@ -454,10 +460,12 @@ R1 modular monolith (SRS §3.3):
   selected). P6 is Done as a phase (2026-12-24); the deterministic language path
   is authoritative. Exact metrics/provenance are in
   [`p6-dataset-and-evaluation.md`](p6-dataset-and-evaluation.md) and
-  [`p6-model-card.md`](p6-model-card.md). Last verified full Python suite: 893
-  passed (2026-12-24, before P7/P8 changes); Ruff, strict mypy (80 source files)
-  and docs checks were clean at that snapshot; no new P7/P8 test/build pass is
-  claimed.
+  [`p6-model-card.md`](p6-model-card.md). Last verified snapshot (2026-12-25):
+  Python 951 passed (54 API + 4 hardening); frontend separately build passes +
+  9 Vitest + 5 Playwright E2E (not added to the Python total); Ruff, strict
+  mypy (80 source files) and docs checks clean. P7/P8/P9 are Done for the local
+  release candidate `0.1.0` (PostgreSQL/Docker runtime not executed;
+  headless/software-renderer performance caveat; D-14 local/trusted boundary).
 - Model weights, adapters, datasets and generated artifacts are mounted/stored
   outside the repository; only configs, manifests and reports are committed.
 - Environment configuration via env vars/secret store; no secrets in images or
@@ -598,19 +606,23 @@ Colab/Kaggle tooling and D-21 configs. P6 is Done as a phase (2026-12-24):
 deterministic language path authoritative; SLM/front-end diagnostic closed as
 synthetic diagnostic only and not selected; reports/provenance committed
 through `b9c80b1`; no active Kaggle runs; 3B paused at the synced step-200
-checkpoint (resumable; pending owner stop/go; no 3B result). P7 visualization in
-`apps/web` and P8 integration/API/persistence/exports in `apps/api` are In
-progress (started 2026-12-24; not complete yet); P8 targets
+checkpoint (resumable; pending owner stop/go; no 3B result). P7 visualization
+(`apps/web`, commits `8e8baeb`/`4aa04b9`), P8 integration/API/persistence/
+exports (`apps/api`, commit `9c11555`) and P9 hardening/acceptance are Done for
+the local release candidate `0.1.0` (`v0.1.0-rc1` after commit). P8 targets
 PostgreSQL-compatible SQLAlchemy models/migrations with a SQLite dev/test
-fallback in this local environment. P9 is pending. Human data/A1 acceptance and
-DR-01..DR-10 domain review are Deferred (future scope) per D-22, not
+fallback in this local environment; SQLite fallback + filesystem store are
+tested and PostgreSQL-compatible DDL/Alembic verified, but PostgreSQL/Docker
+runtime was not executed (documented G9 limitation). Human data/A1 acceptance
+and DR-01..DR-10 domain review are Deferred (future scope) per D-22, not
 current-phase blockers; A1 acceptance is not claimed/passed; human data remains
-0/300–600 reviewed and 0/150–300 held-out. Last verified full Python suite: 893
-passed (2026-12-24, before P7/P8 changes); Ruff, strict mypy (80 source files)
-and docs checks were clean at that snapshot; no new total or P7/P8 test/build
-pass is claimed. The tree remains the intended target layout; canonical P6
-details are in [`p6-dataset-and-evaluation.md`](p6-dataset-and-evaluation.md)
-and [`p6-model-card.md`](p6-model-card.md).
+0/300–600 reviewed and 0/150–300 held-out. Last verified snapshot (2026-12-25):
+Python 951 passed (54 API + 4 hardening); frontend separately build passes + 9
+Vitest + 5 Playwright E2E (not added to the Python total); Ruff, strict mypy
+(80 source files) and docs checks clean. The tree remains the intended target
+layout; canonical P6 details are in
+[`p6-dataset-and-evaluation.md`](p6-dataset-and-evaluation.md) and
+[`p6-model-card.md`](p6-model-card.md).
 
 ## 14. Decision and deferral status
 
@@ -633,9 +645,11 @@ defers human-reviewed seeds (0/300–600), human-authored held-out prompts
 (0/150–300), A1 acceptance evidence and DR-01..DR-10 domain review to future
 scope (not current-phase blockers; A1 acceptance not claimed/passed; budgets and
 never-upload/never-fabricate rules unchanged; D-09 thresholds unchanged;
-synthetic diagnostics not acceptance-eligible). P7 visualization and P8
-integration are In progress (started 2026-12-24; not complete yet); P9 is
-pending. No architecture-blocking decision is open. The correction engine is
+synthetic diagnostics not acceptance-eligible). P7 visualization is Done
+(commits `8e8baeb`/`4aa04b9`), P8 integration is Done (implementation commit
+`9c11555`; local SQLite evidence), and P9 hardening/acceptance is Done as local
+release candidate `0.1.0` (will be tagged `v0.1.0-rc1` after commit). No
+architecture-blocking decision is open. The correction engine is
 deferred under an explicit owner waiver (D-15), and multi-layer/Jacquard
 structures and migration tooling are outside R1. The creative weaving layer is
 in scope; interactive editing and unrelated post-R1 items remain deferred.

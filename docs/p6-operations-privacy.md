@@ -9,13 +9,16 @@ result; pending owner stop/go). A1 acceptance is not claimed/passed;
 human-reviewed seeds (0/300–600), human-authored held-out prompts (0/150–300)
 and DR-01..DR-10 domain review remain Deferred (future scope) per D-22, not
 current-phase blockers; D-09 thresholds unchanged; synthetic diagnostics are
-not acceptance-eligible. P7 visualization and P8 integration are In progress
-(started 2026-12-24; not complete yet); P9 is pending.
+not acceptance-eligible. P7 visualization (commits `8e8baeb`/`4aa04b9`), P8
+integration (commit `9c11555`) and P9 hardening/acceptance are Done for the
+local release candidate `0.1.0` (`v0.1.0-rc1` after commit; PostgreSQL/Docker
+runtime not executed).
 
 Status: **P6 language layer implemented and P6 Done as a phase (2026-12-24);
 deterministic language path authoritative; SLM/front-end diagnostic
-closed/not selected for product/default/authority.** API-level exposure remains
-P8, which is In progress (started 2026-12-24; not complete yet).
+closed/not selected for product/default/authority.** API-level exposure is
+delivered in P8 (commit `9c11555`; local SQLite evidence; D-14 local/trusted
+boundary).
 This page records the security/privacy contract, containment tests and the
 degraded/manual path for natural-language interpretation. See
 [`p6-language-gateway.md`](p6-language-gateway.md) for the DesignSpec/emitter/
@@ -104,9 +107,12 @@ never execute, mutate canonical artifacts or bypass validation. Tests live in
   through `b9c80b1`; no active Kaggle runs remain. Provider API keys (Groq/Gemini)
   and Kaggle credentials stay outside the repo and are never logged, committed
   or uploaded; private Kaggle datasets/kernels use manifest/hash-verified assets.
-  Last verified full Python suite: 893 passed (2026-12-24, before P7/P8
-  changes); Ruff, strict mypy (80 source files) and docs checks were clean at
-  that snapshot. Human-authored held-out prompts remain 0/150–300 and are never
+  Last verified snapshot (2026-12-25): Python 951 passed (54 API + 4 hardening);
+  frontend separately build passes + 9 Vitest + 5 Playwright E2E (not added to
+  the Python total); Ruff, strict mypy (80 source files) and docs checks clean.
+  P7/P8/P9 are Done for the local release candidate `0.1.0` (`v0.1.0-rc1` after
+  commit; PostgreSQL/Docker runtime not executed). Human-authored held-out
+  prompts remain 0/150–300 and are never
   uploaded; human data, A1 acceptance evidence and DR-01..DR-10 domain review
   are owner-deferred to future scope (D-22, 2026-12-24), not current-phase
   blockers (A1 acceptance not claimed/passed).

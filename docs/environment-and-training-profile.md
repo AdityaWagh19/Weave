@@ -9,8 +9,13 @@ Notebooks T4 x2 alongside Colab tooling/fallback under the same guardrails) and
 consistent Qwen2.5-Instruct 0.5B/1.5B/3B strategy). P6 is **Done as a phase
 (2026-12-24)**: the deterministic language path is authoritative and the
 SLM/front-end diagnostic is closed as synthetic diagnostic only and not selected
-for product/default/authority. P7 visualization and P8 integration are **In
-progress** (started 2026-12-24; not complete yet); P9 is pending. Human evidence/
+for product/default/authority. P7 visualization is **Done** (2026-12-25;
+commits `8e8baeb`, `4aa04b9`); P8 integration is **Done** (implementation
+commit `9c11555`, local SQLite evidence; PostgreSQL/Docker runtime not
+executed); P9 hardening/acceptance is **Done as local release candidate
+`0.1.0`** (`v0.1.0-rc1` after commit; see [`progress.md`](progress.md),
+[`release-checklist.md`](release-checklist.md),
+[`benchmark-report.md`](benchmark-report.md)). Human evidence/
 A1 acceptance and DR-01..DR-10 domain review are **Deferred (future scope)** per
 D-22, not current-phase blockers. Detailed P6 metrics, hashes and provenance are
 maintained in [`p6-dataset-and-evaluation.md`](p6-dataset-and-evaluation.md) and
@@ -246,9 +251,12 @@ datasets/kernels with manifest/hash verification).
   lock resilience) are committed. Kaggle 2x T4 smoke passed; the full Kaggle
   Gemini and official hybrid evaluations completed as synthetic diagnostics
   only and are not selected (see [`p6-dataset-and-evaluation.md`](p6-dataset-and-evaluation.md)
-  §4.6). The last verified full Python suite was 893 passed (2026-12-24, before
-  P7/P8 changes); Ruff, strict mypy (80 source files) and docs checks were clean
-  at that snapshot.
+  §4.6). Last verified snapshot (2026-12-25): Python 951 passed (54 API + 4
+  hardening); frontend separately build passes + 9 Vitest + 5 Playwright E2E
+  (not added to the Python total); Ruff, strict mypy (80 source files) and docs
+  checks clean. P7/P8/P9 are Done for the local release candidate `0.1.0`
+  (`v0.1.0-rc1` after commit; PostgreSQL/Docker runtime not executed; D-14
+  local/trusted boundary).
 
 ### 4.2 GPU options, entitlements, preemption and checkpointing
 

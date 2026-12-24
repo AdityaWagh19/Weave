@@ -39,17 +39,23 @@ Google Colab CLI/cloud GPU tooling and fallback, under the same guardrails
 (see the dated amendment under D-20). Changes after 2026-12-15 follow
 the procedure in §4.
 
-**Phase status (2026-12-24):** P0–P6 Done; P6 is Done as a phase (deterministic
-language path authoritative; SLM/front-end diagnostic closed as synthetic
-diagnostic only and not selected for product/default/authority; reports/
-provenance committed through `b9c80b1`; no active Kaggle runs; 3B paused at the
-synced step-200 checkpoint, resumable, no 3B result, pending owner stop/go). P7
-visualization and P8 integration are In progress (started 2026-12-24; not
-complete yet); P9 is pending. A1 acceptance is not claimed/passed; human
-evidence/A1 acceptance and DR-01..DR-10 domain review are Deferred (future
-scope) per D-22, not current-phase blockers; D-09 thresholds unchanged;
-synthetic diagnostics are not acceptance-eligible. See `progress.md` and
-canonical P6 evidence in `p6-dataset-and-evaluation.md` and `p6-model-card.md`.
+**Phase status (2026-12-25):** P0–P9 Done for the local release candidate
+`0.1.0` (will be tagged `v0.1.0-rc1` after the P9 commit). P6 is Done as a
+phase (deterministic language path authoritative; SLM/front-end diagnostic
+closed as synthetic diagnostic only and not selected for product/default/
+authority; reports/provenance committed through `b9c80b1`; no active Kaggle runs;
+3B paused at the synced step-200 checkpoint, resumable, no 3B result, pending
+owner stop/go). P7 visualization is Done (commits `8e8baeb`, `4aa04b9`); P8
+integration is Done (implementation commit `9c11555`; local SQLite evidence;
+PostgreSQL/Docker runtime not executed); P9 hardening/acceptance is Done as
+local release candidate (Python 951 passed + frontend build/9 Vitest/5
+Playwright E2E). A1 acceptance is not claimed/passed; human evidence/A1
+acceptance and DR-01..DR-10 domain review are Deferred (future scope) per D-22,
+not current-phase blockers; D-09 thresholds unchanged; synthetic diagnostics
+are not acceptance-eligible. See `progress.md` and P9 evidence in
+`release-checklist.md`, `acceptance-evidence.md`, `benchmark-report.md`,
+`security-audit.md`, `reproducibility-report.md`, `release-notes.md`; canonical
+P6 evidence in `p6-dataset-and-evaluation.md` and `p6-model-card.md`.
 
 ## 1. Decision summary
 
@@ -76,7 +82,7 @@ canonical P6 evidence in `p6-dataset-and-evaluation.md` and `p6-model-card.md`.
 | D-19 | Creative lowering, capability limitations, DesignSession and two-layer preview | Confirmed (creative layer, 2026-12-21) | Creative layer, P7 | `weave-design` boundaries, limitation reporting, preview/session architecture |
 | D-20 | Optional cloud-assisted training and synthetic-only evaluation sweeps | Confirmed (2026-12-21; synthetic/curriculum only; amends D-17/Q-19; amended 2026-12-24: Kaggle Notebooks T4 x2 added alongside Colab tooling/fallback) | P6 (optional path; no blocker) | P6 training/eval-sweep workflow; D-17/Q-19 amended with guardrails; local-only fallback, human-data rules and local inference unchanged |
 | D-21 | Expanded creative synthetic dataset and consistent Qwen2.5-Instruct multi-candidate strategy | Confirmed (2026-12-21; data/tooling/local smoke delivered; 0.5B and 1.5B v2 triage diagnostics complete; 1.5B selected as triage winner; full 1.5B training/evaluation complete but failed exact_match and latency_p95; synthetic diagnostics only; 3B training paused at synced step-200 checkpoint, resumable, 2026-12-24) | P6 | Creative dataset budget, model ladder, smoke/full bake-off, dataset and selection evidence |
-| D-22 | Owner deferral of human evidence (300–600 seeds, 150–300 held-out) and DR-01..DR-10 domain review to future scope; 3B paused at step-200; Groq/Gemini front-end diagnostic experiment | Confirmed (owner, 2026-12-24; deferred future scope, not current-phase blockers; A1 acceptance not claimed; synthetic diagnostic only; 3B paused at synced step-200 checkpoint resumable pending owner stop/go; Gemini and official hybrid evaluations completed as synthetic diagnostics only and both failed D-09 gates and 85–90% target, reports/provenance committed through `b9c80b1`, no active Kaggle runs; P6 Done as a phase 2026-12-24 with deterministic language path authoritative; P7 visualization and P8 integration In progress started 2026-12-24; P9 pending) | P6/R1 current phase; future scope | Living status/blocker/acceptance records; no threshold/data-policy changes |
+| D-22 | Owner deferral of human evidence (300–600 seeds, 150–300 held-out) and DR-01..DR-10 domain review to future scope; 3B paused at step-200; Groq/Gemini front-end diagnostic experiment | Confirmed (owner, 2026-12-24; deferred future scope, not current-phase blockers; A1 acceptance not claimed; synthetic diagnostic only; 3B paused at synced step-200 checkpoint resumable pending owner stop/go; Gemini and official hybrid evaluations completed as synthetic diagnostics only and both failed D-09 gates and 85–90% target, reports/provenance committed through `b9c80b1`, no active Kaggle runs; P6 Done as a phase 2026-12-24 with deterministic language path authoritative; **P7 Done 2026-12-25 commits `8e8baeb`/`4aa04b9`, P8 Done commit `9c11555`, P9 Done as local release candidate `0.1.0` (`v0.1.0-rc1` after commit)**) | P6/R1 current phase; future scope | Living status/blocker/acceptance records; no threshold/data-policy changes |
 
 ## 2. Decisions
 
@@ -1147,8 +1153,10 @@ selected for product/default/authority. P6 is Done as a phase (2026-12-24):
 deterministic language path authoritative; reports/provenance committed through
 `b9c80b1`; no active Kaggle runs remain. Human evidence/A1 acceptance and
 DR-01..DR-10 domain review are deferred to future scope by D-22 (2026-12-24),
-not current-phase blockers; P7 visualization and P8 integration are In progress
-(started 2026-12-24; not complete yet); P9 pending. Exact metrics, hashes and
+not current-phase blockers; P7 visualization (commits `8e8baeb`/`4aa04b9`), P8
+integration (commit `9c11555`) and P9 hardening/acceptance are Done for the
+local release candidate `0.1.0` (`v0.1.0-rc1` after commit; PostgreSQL/Docker
+runtime not executed; no public deployment claim). Exact metrics, hashes and
 provenance are in [`p6-dataset-and-evaluation.md`](p6-dataset-and-evaluation.md)
 §4.4–4.6 and [`p6-model-card.md`](p6-model-card.md) §6–8.
 
@@ -1493,7 +1501,12 @@ and human-authored held-out (150–300) budgets are unchanged.
     entry, then subsequently cleanly paused at the synced step-200 checkpoint
     (resumable; no 3B result yet; see the run update below). Tooling milestones committed: `2d984eb` (chunked
     resume upload), `2039ddd` (chunked adapter upload for eval), `15128f9`
-    (eval sync Windows lock resilience). Last verified full local suite: 893 passed (2026-12-24, before P7/P8 changes); Ruff, strict mypy (80 source files) and docs checks were clean at that snapshot.
+    (eval sync Windows lock resilience). Last verified snapshot (2026-12-25):
+    Python 951 passed (54 API + 4 hardening); frontend separately build passes +
+    9 Vitest + 5 Playwright E2E (not added to the Python total); Ruff, strict
+    mypy (80 source files) and docs checks clean. P7/P8/P9 are Done for the local
+    release candidate `0.1.0` (`v0.1.0-rc1` after commit; PostgreSQL/Docker not
+    executed).
 - **Run update (later 2026-12-24): 3B paused pending owner stop/go; synthetic-only Groq/Gemini front-end diagnostic and official hybrid evaluation COMPLETED (both failed D-09 gates and 85–90% target; not selected):**
   3B fallback training is **not in progress**; it is cleanly paused at the synced
   step-200 checkpoint
@@ -1639,8 +1652,12 @@ Groq front-end diagnostic. Validation of the delivered artifacts covered manifes
 leakage/group disjointness, synthetic provenance enforcement, dry-run
 bundle/hash verification and preservation of `p6-creative-v1`/`p6-synthetic-v9`.
 Tests pass locally including v2 dataset, Colab tooling, creative layer and the
-new normalizer/hybrid/evaluation-harness tests; last verified full local suite: 893 passed (2026-12-24, before P7/P8 changes); Ruff, strict mypy (80 source files) and docs checks
-are clean at that snapshot. D-09 thresholds, validation
+new normalizer/hybrid/evaluation-harness tests; last verified snapshot
+(2026-12-25): Python 951 passed (54 API + 4 hardening); frontend separately
+build passes + 9 Vitest + 5 Playwright E2E (not added to the Python total);
+Ruff, strict mypy (80 source files) and docs checks clean. P7/P8/P9 are Done for
+the local release candidate `0.1.0` (`v0.1.0-rc1` after commit; PostgreSQL/
+Docker not executed). D-09 thresholds, validation
 contracts and deterministic core remain unchanged; human-data budgets and
 domain-review obligations remain recorded (0/300–600 reviewed, 0/150–300
 held-out) but are deferred to future scope by D-22, with A1 acceptance not
@@ -1667,7 +1684,7 @@ not be claimed as domain-validated. When resumed, the existing
 `ml/data_generation/HUMAN_DATA.md` workflow and
 `docs/domain-review-checklist.md` apply unchanged.
 
-**Current run status (2026-12-24):**
+**Current run status (2026-12-25):**
 
 - **P6 Done as a phase (2026-12-24):** deterministic language path authoritative;
   SLM/front-end diagnostic experiment closed as synthetic diagnostic only and not
@@ -1675,8 +1692,9 @@ not be claimed as domain-validated. When resumed, the existing
   `b9c80b1`; no active Kaggle runs remain; A1 acceptance not claimed/passed;
   human data/A1 and DR-01..DR-10 domain review Deferred (future scope) per D-22;
   D-09 thresholds unchanged; synthetic diagnostics not acceptance-eligible. P7
-  visualization and P8 integration are In progress (started 2026-12-24; not
-  complete yet); P9 pending.
+  visualization (commits `8e8baeb`/`4aa04b9`), P8 integration (implementation
+  commit `9c11555`) and P9 hardening/acceptance are Done for the local release
+  candidate `0.1.0` (`v0.1.0-rc1` after commit; PostgreSQL/Docker not executed).
 - 3B fallback training is **not in progress**; it is cleanly paused at the synced
   step-200 checkpoint
   (`ml/out/colab/p6-creative-qwen3b-qlora-v2/synced/checkpoints/step-200`,
@@ -1752,13 +1770,18 @@ not be claimed as domain-validated. When resumed, the existing
 - These are synthetic diagnostic results/experiments only, not acceptance
   evidence; the front-end experiment does not meet gates or the 85–90% target
   and is not selected; 3B remains paused pending owner stop/go. Last verified
-  full local suite: 893 passed (2026-12-24, before P7/P8 changes); Ruff, strict
-  mypy (80 source files) and docs checks were clean at that snapshot.
+  snapshot (2026-12-25): Python 951 passed (54 API + 4 hardening); frontend
+  separately build passes + 9 Vitest + 5 Playwright E2E (not added to the Python
+  total); Ruff, strict mypy (80 source files) and docs checks clean.
 
 **Rationale:** the owner's D-22 deferrals keep the deferred data/domain-review
 obligations explicit and honest; P6 is now closed as a phase (deterministic path
-authoritative; SLM/front-end diagnostic closed/not selected), and current work is
-P7 visualization and P8 integration (In progress, started 2026-12-24; P9 pending). **Guardrails unchanged:** D-09 thresholds, local inference
+authoritative; SLM/front-end diagnostic closed/not selected), and P7
+visualization (commits `8e8baeb`/`4aa04b9`), P8 integration (implementation
+commit `9c11555`; local SQLite evidence; PostgreSQL/Docker not executed) and P9
+hardening/acceptance are Done for the local release candidate `0.1.0`
+(`v0.1.0-rc1` after commit; no public deployment claim). **Guardrails
+unchanged:** D-09 thresholds, local inference
 first-class, deterministic offline core, never upload/fabricate human data, no
 full fine-tune/from-scratch/7B+ without separate decision.
 

@@ -8,16 +8,20 @@ obligations. Owner-deferred future-scope items include human-reviewed seeds
 DR-01..DR-10 textile domain review (D-22, 2026-12-24; not current-phase blockers;
 A1 acceptance not claimed/passed; human data never fabricated/uploaded).
 
-**Phase status (2026-12-24):** P0–P6 Done; P6 is Done as a phase (deterministic
-language path authoritative; SLM/front-end diagnostic closed as synthetic
-diagnostic only and not selected for product/default/authority; reports/
-provenance committed, latest `b9c80b1`; no active Kaggle runs remain; 3B paused
-at the synced step-200 checkpoint, resumable, no 3B result, pending owner
-stop/go). P7 visualization and P8 integration are In progress (started
-2026-12-24; not complete yet); P9 is pending. A1 acceptance is not claimed/
-passed; human evidence/A1 acceptance and DR-01..DR-10 domain review are Deferred
-(future scope) per D-22, not current-phase blockers; D-09 thresholds unchanged;
-synthetic diagnostics are not acceptance-eligible.
+**Phase status (2026-12-25):** P0–P9 Done for the local release candidate
+`0.1.0` (will be tagged `v0.1.0-rc1` after the P9 commit). P6 is Done as a phase
+(deterministic language path authoritative; SLM/front-end diagnostic closed as
+synthetic diagnostic only and not selected for product/default/authority;
+reports/provenance committed, latest `b9c80b1`; no active Kaggle runs remain; 3B
+paused at the synced step-200 checkpoint, resumable, no 3B result, pending owner
+stop/go). P7 visualization is Done (commits `8e8baeb`, `4aa04b9`); P8 integration
+is Done (implementation commit `9c11555`, local SQLite evidence; PostgreSQL/
+Docker runtime not executed); P9 hardening/acceptance is Done as local release
+candidate (see [`progress.md`](progress.md), [`acceptance-evidence.md`](acceptance-evidence.md)).
+A1 acceptance is not claimed/passed; human evidence/A1 acceptance and
+DR-01..DR-10 domain review are Deferred (future scope) per D-22, not
+current-phase blockers; D-09 thresholds unchanged; synthetic diagnostics are
+not acceptance-eligible.
 
 > **Scope update:** the creative weaving layer (D-18/D-19) is implemented and
 > tested (commit `a53bf53`) in-scope work, not deferred post-R1 work. **D-20**
@@ -42,10 +46,13 @@ synthetic diagnostics are not acceptance-eligible.
 > Human data budgets (0/300–600 reviewed, 0/150–300 held-out) are unchanged and
 > never fabricated or uploaded; A1 acceptance is not claimed/passed. D-09
 > thresholds, local inference first-class and the deterministic offline core
-> remain unchanged. Last verified full Python suite: 893 passed (2026-12-24,
-> before P7/P8 changes); Ruff, strict mypy (80 source files) and docs checks were
-> clean at that snapshot; no new pnpm build is claimed. Everything below remains
-> deferred or out of scope unless separately re-scoped.
+> remain unchanged. Last verified snapshot (2026-12-25): Python 951 passed
+> (54 API + 4 hardening); frontend separately build passes + 9 Vitest + 5
+> Playwright E2E (not added to the Python total); Ruff, strict mypy (80 source
+> files) and docs checks clean. P7/P8/P9 are Done for the local release
+> candidate `0.1.0` (`v0.1.0-rc1` after commit; PostgreSQL/Docker runtime not
+> executed; no public deployment claim). Everything below remains deferred or
+> out of scope unless separately re-scoped.
 
 ## 1. Deferred from R1
 
@@ -127,11 +134,11 @@ synthetic diagnostics are not acceptance-eligible.
 
 Revisit this list when:
 
-- R1 acceptance gates A1–A8/G9/G10 are met. Human data/A1 acceptance evidence
-  and DR-01..DR-10 domain review are Deferred (future scope) per D-22 and not
-  current-phase blockers; A1 acceptance is not claimed/passed, and when resumed
-  it requires genuine human-authored held-out and human-reviewed data, not
-  synthetic/diagnostic data;
+- R1 locally evidenced acceptance gates A2–A8/G9/G10 are complete for the local
+  release candidate; A1 acceptance/human data/DR-01..DR-10 domain review remain
+  Deferred (future scope) per D-22 and not current-phase blockers; A1 acceptance
+  is not claimed/passed, and when resumed it requires genuine human-authored
+  held-out and human-reviewed data, not synthetic/diagnostic data;
 - the domain reviewer approves a broader structure registry;
 - a concrete loom/machine format is verified;
 - users require multi-user deployment;

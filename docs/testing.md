@@ -1,16 +1,25 @@
 # WEAVE — Testing and Validation Strategy
 
-Status (2026-12-24): P0–P6 Done; P6 deterministic language path is
-authoritative and the SLM/front-end diagnostic is closed as synthetic
+Status (2026-12-25): **P0–P9 Done for the local release candidate `0.1.0`**
+(to be tagged `v0.1.0-rc1` after the P9 commit). P6 deterministic language path
+is authoritative and the SLM/front-end diagnostic is closed as synthetic
 diagnostic only and not selected for product/default/authority. P7
-visualization and P8 integration are In progress (started 2026-12-24; not
-complete yet); P9 is pending. A1 acceptance is not claimed/passed;
-human-reviewed seeds (0/300–600), human-authored held-out prompts (0/150–300),
-A1 acceptance evidence and DR-01..DR-10 domain review are Deferred (future
-scope) per D-22 (not current-phase blockers); D-09 thresholds unchanged;
-synthetic diagnostics are not acceptance-eligible. Last verified full Python
-suite: 893 passed (2026-12-24, before P7/P8 changes); no new total or P7/P8
-test/build pass is claimed. Canonical P6 evidence:
+visualization is Done (commits `8e8baeb`, `4aa04b9`); P8 integration is Done
+(implementation commit `9c11555`; local SQLite evidence; PostgreSQL/Docker
+runtime not executed); P9 hardening/acceptance is Done for the local release
+candidate (evidence: [`acceptance-evidence.md`](acceptance-evidence.md),
+[`benchmark-report.md`](benchmark-report.md),
+[`release-checklist.md`](release-checklist.md)). A1 acceptance is not
+claimed/passed; human-reviewed seeds (0/300–600), human-authored held-out
+prompts (0/150–300), A1 acceptance evidence and DR-01..DR-10 domain review are
+Deferred (future scope) per D-22 (not current-phase blockers); D-09 thresholds
+unchanged; synthetic diagnostics are not acceptance-eligible. Last verified
+snapshot (2026-12-25): **Python 951 passed** (54 API + 4 hardening tests);
+**frontend separately** production build passes, **9 Vitest** tests pass (3
+files), **5 Playwright E2E** tests pass against live API + Vite + WebSocket;
+frontend tests are not added to the 951 Python total; visual screenshots
+reviewed; NFR-PERF-01..07 measured/met (06/07 headless/software-renderer caveat).
+Canonical P6 evidence:
 [`p6-dataset-and-evaluation.md`](p6-dataset-and-evaluation.md),
 [`p6-model-card.md`](p6-model-card.md).
 
@@ -239,9 +248,11 @@ Also required:
 - Evaluation tests explicitly cover the 180 s timeout control, resumable
   evaluation state, optional `--frontend-prompts`/`router_version` metadata and
   Kaggle eval plumbing (`ml/training/kaggle_eval_kernel_template.py`). Last
-  verified full local suite was 893 passed (2026-12-24, before P7/P8 changes);
-  Ruff, strict mypy (80 source files) and docs checks were clean at that
-  snapshot. No new total or P7/P8 test/build claim is made here.
+  verified snapshot (2026-12-25): Python 951 passed (54 API + 4 hardening);
+  frontend separately build passes + 9 Vitest + 5 Playwright E2E; Ruff, strict
+  mypy (80 source files) and docs checks clean. P7/P8/P9 are Done for the local
+  release candidate `0.1.0` (PostgreSQL/Docker not executed; no public
+  deployment or accepted A1 claim).
 
 ## 8. End-to-end acceptance scenarios
 
@@ -277,12 +288,15 @@ Benchmark against NFR-PERF-01..08 on the recorded reference environment:
 | PERF-04 | Draft within configured bound | ≤ 5 s |
 | PERF-05 | Simulation ≥ 100 picks step mode + accelerated | functional + timing |
 | PERF-06 | 2D 256×256 responsiveness | defined interaction threshold |
-| PERF-07 | 3D reference scene | 30 FPS target, documented scene |
-| PERF-08 | Model inference | reported separately |
+| PERF-07 | 3D reference scene | 60 FPS target, 30 FPS degraded floor, documented scene |
+| PERF-08 | Model inference | reported separately (not applicable to selected deterministic path) |
 
 Also test worst-case configured limits, event volume, reconnect replay, and
 artifact load/save. Record medians/p95 and hardware; a single fast run is not a
-benchmark.
+benchmark. P9 results: NFR-PERF-01..05 backend medians/p95 and NFR-PERF-06/07
+frontend measurements are in [`benchmark-report.md`](benchmark-report.md)
+(NFR-PERF-06/07 measured in headless Chromium 161/SwiftShader at 1280×900;
+software/headless caveat, no physical-GPU profile).
 
 ## 10. Security and isolation testing
 

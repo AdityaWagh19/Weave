@@ -12,8 +12,9 @@ acceptance is not claimed/passed; human-reviewed seeds (0/300–600),
 human-authored held-out prompts (0/150–300) and DR-01..DR-10 domain review are
 Deferred (future scope) per D-22, not current-phase blockers; D-09 thresholds
 unchanged; synthetic diagnostics are not acceptance-eligible. P7 visualization
-and P8 integration are In progress (started 2026-12-24; not complete yet); P9 is
-pending.
+(commits `8e8baeb`/`4aa04b9`), P8 integration (commit `9c11555`) and P9
+hardening/acceptance are Done for the local release candidate `0.1.0`
+(`v0.1.0-rc1` after commit; PostgreSQL/Docker runtime not executed).
 
 Status: **Done as a phase (2026-12-24) — implementation complete locally.**
 The deterministic language layer (T6.1, T6.2, T6.6, T6.7), dataset pipeline
@@ -186,12 +187,15 @@ supported transforms; emitter never performs semantic bypasses.
 
 ## 3. Test evidence
 
-Last verified full local suite: **893 passed** (2026-12-24, before P7/P8
-changes; includes P0–P5 tests, P6 language/dataset/evaluation/local-adapter/
-safety tests, creative/D-21 tests, Colab tooling, normalizer/hybrid and
-evaluation-harness tests); Ruff, strict mypy (80 source files) and docs checks
-were clean at that snapshot. No new total or P7/P8 test/build pass is claimed.
-An earlier P6 snapshot recorded 766 passed; that count is historical only.
+Last verified snapshot (2026-12-25): **Python 951 passed** (includes P0–P5
+tests, P6 language/dataset/evaluation/local-adapter/safety tests, creative/D-21
+tests, P7/P8 API tests, P9 hardening tests, Colab tooling, normalizer/hybrid
+and evaluation-harness tests); frontend separately build passes + **9 Vitest**
++ **5 Playwright E2E** (not added to the Python total); Ruff, strict mypy (80
+source files) and docs checks clean. P7/P8/P9 are Done for the local release
+candidate `0.1.0` (`v0.1.0-rc1` after commit; PostgreSQL/Docker runtime not
+executed). An earlier P6 snapshot recorded 766 passed and a later pre-P7/P8
+snapshot 893 passed; those counts are historical only.
 
 - `tests/language/test_language_design_spec.py`: schema properties/immutability,
   normalization defaults/inferences/provenance, clarification/conflict/

@@ -11,10 +11,14 @@ claimed/passed; human-reviewed seeds (0/300–600), human-authored held-out
 prompts (0/150–300), A1 acceptance evidence and DR-01..DR-10 domain review are
 Deferred (future scope) per D-22, not current-phase blockers; D-09 thresholds
 unchanged; synthetic diagnostics are not acceptance-eligible. P7 visualization
-and P8 integration are In progress (started 2026-12-24; not complete yet); P9 is
-pending. Last verified full Python suite: 893 passed (2026-12-24, before P7/P8
-changes); Ruff, strict mypy (80 source files) and docs checks were clean at that
-snapshot; no new total or P7/P8 test/build pass is claimed.
+(commits `8e8baeb`/`4aa04b9`), P8 integration (commit `9c11555`, local SQLite
+evidence; PostgreSQL/Docker not executed) and P9 hardening/acceptance are Done
+for the local release candidate `0.1.0` (`v0.1.0-rc1` after commit). Last
+verified snapshot: Python suite **951 passed** (2026-12-25; 54 API + 4 hardening
+tests); frontend separately build passes + 9 Vitest + 5 Playwright E2E; Ruff,
+strict mypy (80 source files) and docs checks clean. Frontend tests are not
+added to the 951 Python total; PostgreSQL/Docker/clean-machine execution and
+public deployment are out of local scope.
 
 ML pipeline for the P6 natural-language instruction layer. The deterministic
 core (`packages/*`) never imports ML libraries. Local training and local

@@ -10,8 +10,10 @@ result; pending owner stop/go). A1 acceptance is not claimed/passed;
 human-reviewed seeds (0/300–600), human-authored held-out prompts (0/150–300)
 and DR-01..DR-10 domain review remain Deferred (future scope) per D-22, not
 current-phase blockers; D-09 thresholds unchanged; synthetic diagnostics are
-not acceptance-eligible. P7 visualization and P8 integration are In progress
-(started 2026-12-24; not complete yet); P9 is pending.
+not acceptance-eligible. P7 visualization (commits `8e8baeb`/`4aa04b9`), P8
+integration (commit `9c11555`) and P9 hardening/acceptance are Done for the
+local release candidate `0.1.0` (`v0.1.0-rc1` after commit; PostgreSQL/Docker
+runtime not executed).
 
 Status: **canonical P6 model card and diagnostic evidence record.** The
 historical local v10 adapter (`p6-qwen05b-lora-v10`) was trained locally and
@@ -227,9 +229,11 @@ step-200 checkpoint
 preserved) to free the T4 for the Groq/Gemini front-end diagnostic and is resumable (no
 3B result yet). Tooling milestones `2d984eb` (chunked resume upload), `2039ddd`
 (chunked adapter upload for eval) and `15128f9` (eval sync Windows lock
-resilience) are committed; last verified full local suite: 893 passed (2026-12-24,
-before P7/P8 changes); Ruff, strict mypy (80 source files) and docs checks were
-clean at that snapshot; no new total or P7/P8 test/build pass is claimed.
+resilience) are committed; last verified snapshot (2026-12-25): Python 951
+passed (54 API + 4 hardening); frontend separately build passes + 9 Vitest + 5
+Playwright E2E (not added to the Python total); Ruff, strict mypy (80 source
+files) and docs checks clean. P7/P8/P9 are Done for the local release candidate
+`0.1.0` (`v0.1.0-rc1` after commit; PostgreSQL/Docker runtime not executed).
 
 ## 8. Groq/Gemini front-end diagnostic (synthetic diagnostic only; not acceptance evidence)
 
@@ -399,6 +403,8 @@ change D-09 thresholds. 3B remains paused at the synced step-200 checkpoint
 pending owner stop/go (preserved; resumable; no 3B result). P6 is Done as a
 phase (2026-12-24); the deterministic language path is authoritative and this
 SLM/front-end diagnostic experiment is closed/not selected; P7 visualization
-and P8 integration are In progress (started 2026-12-24; not complete yet); P9
-pending; A1 acceptance and human data/DR-01..DR-10 domain review remain
-Deferred (future scope) per D-22.
+(commits `8e8baeb`/`4aa04b9`), P8 integration (commit `9c11555`) and P9
+hardening/acceptance are Done for the local release candidate `0.1.0`
+(`v0.1.0-rc1` after commit; PostgreSQL/Docker runtime not executed). A1
+acceptance and human data/DR-01..DR-10 domain review remain Deferred (future
+scope) per D-22.

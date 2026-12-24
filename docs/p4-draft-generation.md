@@ -231,7 +231,7 @@ embedding draft cells.
   execution, atomic pick commits, replay/snapshots and concrete `VAL-SIM-001..003`
   rules are implemented and evidenced in [`p5-simulator.md`](p5-simulator.md). Any
   invalid/inconclusive draft or capability failure blocks simulation.
-- **Frontend.** P7 visualization and P8 integration implementation are In progress (started 2026-12-24; not complete yet); P4 adds no web UI changes.
+- **Frontend.** P7 visualization (commits `8e8baeb`/`4aa04b9`), P8 integration (commit `9c11555`) and P9 hardening/acceptance are Done for the local release candidate `0.1.0` (`v0.1.0-rc1` after commit; P7 browser build/9 Vitest/5 Playwright E2E pass; PostgreSQL/Docker runtime not executed); P4 adds no web UI changes.
 
 Reproduce the checks from the repository root:
 

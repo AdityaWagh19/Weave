@@ -1,6 +1,6 @@
 # Phase 6 — Natural-Language Intelligence and SLM
 
-**Status: Done as a phase (2026-12-24) — diagnostic experiment closed and not selected.** P6 is Done as a phase: the deterministic language path (DesignSpec baseline extraction, deterministic DSL emitter, contained gateway, clarification/unsupported handling, creative layer/session) is implemented/tested and selected as the authoritative R1 path. The SLM/front-end experiment (Qwen 0.5B/1.5B/3B bake-off, Groq/Gemini normalizer, hybrid router) is complete as synthetic diagnostic only and not selected for product/default/authority; both Gemini and hybrid evaluations failed D-09 gates and the 85–90% target; reports/provenance are committed (latest `b9c80b1`); no active Kaggle runs remain; 3B remains paused at the synced step-200 checkpoint (resumable; no 3B result; pending owner stop/go). A1 acceptance is not claimed/passed; human-reviewed seeds (0/300–600), human-authored held-out prompts (0/150–300) and DR-01..DR-10 domain review remain Deferred (future scope) per D-22 (not current-phase blockers); D-09 thresholds unchanged; synthetic diagnostics are not acceptance-eligible. P7 visualization and P8 integration are In progress (started 2026-12-24; not complete yet); P9 is pending. Task details below are retained as history; no acceptance is forged.
+**Status: Done as a phase (2026-12-24) — diagnostic experiment closed and not selected.** P6 is Done as a phase: the deterministic language path (DesignSpec baseline extraction, deterministic DSL emitter, contained gateway, clarification/unsupported handling, creative layer/session) is implemented/tested and selected as the authoritative R1 path. The SLM/front-end experiment (Qwen 0.5B/1.5B/3B bake-off, Groq/Gemini normalizer, hybrid router) is complete as synthetic diagnostic only and not selected for product/default/authority; both Gemini and hybrid evaluations failed D-09 gates and the 85–90% target; reports/provenance are committed (latest `b9c80b1`); no active Kaggle runs remain; 3B remains paused at the synced step-200 checkpoint (resumable; no 3B result; pending owner stop/go). A1 acceptance is not claimed/passed; human-reviewed seeds (0/300–600), human-authored held-out prompts (0/150–300) and DR-01..DR-10 domain review remain Deferred (future scope) per D-22 (not current-phase blockers); D-09 thresholds unchanged; synthetic diagnostics are not acceptance-eligible. P7 visualization (commits `8e8baeb`/`4aa04b9`), P8 integration (commit `9c11555`) and P9 hardening/acceptance are Done for the local release candidate `0.1.0` (`v0.1.0-rc1` after commit). Task details below are retained as history; no acceptance is forged.
 
 > **Decision update (D-20/D-21, 2026-12-21):** This plan was originally drafted
 > under the D-17/Q-19 local-only envelope. D-20 amended Q-19 to approve optional
@@ -32,9 +32,10 @@
 > the owner-directed Groq/Gemini front-end diagnostic is synthetic diagnostic
 > only, not acceptance evidence (full Gemini and official hybrid evaluations
 > completed with all exact metrics/provenance in the canonical P6 docs; both
-> failed D-09 gates and the 85–90% target). Last verified full local suite: 893
-> passed (2026-12-24, before P7/P8 changes); Ruff, strict mypy (80 source files)
-> and docs checks were clean at that snapshot.
+> failed D-09 gates and the 85–90% target). Last verified full local Python
+> suite: 951 passed (2026-12-25; includes 54 API + 4 hardening tests); frontend
+> separately build passes + 9 Vitest + 5 Playwright E2E; Ruff, strict mypy (80
+> source files) and docs checks clean at that snapshot.
 
 ## 1. Objective
 

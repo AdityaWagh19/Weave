@@ -102,11 +102,14 @@ verification; LoRA/QLoRA only; local inference first-class; deterministic core
 offline; D-09 thresholds unchanged; 7B+ separate owner decision). Human evidence/
 A1 acceptance and DR-01..DR-10 domain review are Deferred (future scope) per D-22
 (not current-phase blockers; A1 acceptance not claimed/passed); synthetic
-diagnostics are not acceptance-eligible. P7 visualization and P8 integration are
-In progress (started 2026-12-24; not complete yet); P9 pending. Last verified
-full Python suite: 893 passed (2026-12-24, before P7/P8 changes); Ruff, strict
-mypy (80 source files) and docs checks were clean at that snapshot; no new
-P7/P8 test/build claim is made here.
+diagnostics are not acceptance-eligible. P7 visualization (commits
+`8e8baeb`/`4aa04b9`), P8 integration (implementation commit `9c11555`, local
+SQLite evidence; PostgreSQL/Docker not executed) and P9 hardening/acceptance
+are Done for the local release candidate `0.1.0` (`v0.1.0-rc1` after the P9
+commit). Last verified snapshot (2026-12-25): Python 951 passed (54 API + 4
+hardening); frontend separately build passes + 9 Vitest + 5 Playwright E2E (not
+added to the Python total); Ruff, strict mypy (80 source files) and docs checks
+clean.
 
 ## 3. Compilation workflow
 

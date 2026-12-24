@@ -202,7 +202,7 @@ the artifact hash instead of embedding matrix cells.
   and [`p5-simulator.md`](p5-simulator.md).
 - **Correction engine.** Deferred out of R1 by D-15/Q-18; no API/UI placeholder
   exists.
-- **Frontend.** P7 visualization and P8 integration implementation are In progress (started 2026-12-24; not complete yet); P3 adds no web UI changes.
+- **Frontend.** P7 visualization (commits `8e8baeb`/`4aa04b9`), P8 integration (commit `9c11555`) and P9 hardening/acceptance are Done for the local release candidate `0.1.0` (`v0.1.0-rc1` after commit; P7 browser build/9 Vitest/5 Playwright E2E pass; PostgreSQL/Docker runtime not executed); P3 adds no web UI changes.
 
 Reproduce the checks from the repository root:
 

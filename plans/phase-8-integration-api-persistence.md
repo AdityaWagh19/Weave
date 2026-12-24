@@ -1,6 +1,6 @@
 # Phase 8 — Integration, API, Persistence and Exports
 
-**Status: In progress (started 2026-12-24; not complete yet); P7 visualization is also In progress; P9 starts after P8 stabilizes (Not started/pending).** Local environment has no Docker/PostgreSQL, so P8 targets PostgreSQL-compatible SQLAlchemy models/migrations with a SQLite test/dev fallback; not complete until verified.
+**Status: Done (implementation commit `9c11555`; local release candidate `0.1.0` with documented limitations).** P7 visualization is Done (commits `8e8baeb`/`4aa04b9`) and P9 hardening/acceptance is Done for the local release candidate. FastAPI `/api/v1` REST/WebSocket, SQLAlchemy 2 + Alembic metadata, content-addressed filesystem artifact store, orchestration, simulation sessions/recovery, exports, backup/restore and security/observability baseline are implemented and tested locally (54 API tests; 951 Python suite; 5 Playwright E2E against live API/WebSocket). Local environment has no Docker/PostgreSQL, so SQLite fallback + filesystem store are tested and PostgreSQL-compatible DDL/Alembic migration verified; **Docker/PostgreSQL runtime was not executed** (documented G9 limitation). D-14 local/trusted boundary/no auth; no public deployment claim.
 
 ## 1. Objective
 
@@ -21,7 +21,8 @@ event stream and exportable deliverables.
 - PostgreSQL available (Docker) for full R1 validation; the current local
   environment has no Docker/PostgreSQL, so implementation targets
   PostgreSQL-compatible SQLAlchemy models/migrations with a SQLite test/dev
-  fallback (documented honestly; full PostgreSQL verification remains pending).
+  fallback (documented honestly as a local release-candidate limitation;
+  Docker/PostgreSQL runtime remains unexecuted).
   Artifact store path and API skeleton from P0.
 - OpenAPI/error/correlation-ID conventions agreed.
 

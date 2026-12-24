@@ -258,10 +258,11 @@ payloads and ordered events.
   logical command/event replay, snapshot restoration and reconnect primitives.
 - **Pause/phase-step boundaries.** Public `step` is pick-level; `pause` applies
   at pick boundaries and `step_phase` is testing-only (D-13). External event
-  streaming/UI synchronization is P7/P8.
+  streaming/UI synchronization is delivered in P7 (commits `8e8baeb`/`4aa04b9`);
+  durable persistence is delivered in P8 (commit `9c11555`).
 - **Fault injection** is a `Should` test-only hook, disabled by default, and
   never mutates canonical design artifacts.
-- **Frontend.** P7 visualization and P8 integration implementation are In progress (started 2026-12-24; not complete yet); P5 adds no web UI changes.
+- **Frontend.** P7 visualization (commits `8e8baeb`/`4aa04b9`), P8 integration (commit `9c11555`) and P9 hardening/acceptance are Done for the local release candidate `0.1.0` (`v0.1.0-rc1` after commit; P7 browser build/9 Vitest/5 Playwright E2E pass; PostgreSQL/Docker runtime not executed); P5 adds no web UI changes.
 
 Reproduce the checks from the repository root:
 

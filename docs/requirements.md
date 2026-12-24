@@ -6,21 +6,27 @@ from SRS Appendix A unless marked `DR-` (derived requirement). `NFR-*` identifie
 are normalized from SRS §15–16. Acceptance gates A1–A8 are from SRS §18.1;
 gates `G9`/`G10` are derived integration/release gates.
 
-Status: R1 baseline; P0–P6 Done. P6 is Done as a phase (2026-12-24):
-deterministic language path authoritative; SLM/front-end diagnostic closed as
-synthetic diagnostic only and not selected for product/default/authority;
-reports/provenance committed (latest `b9c80b1`); no active Kaggle runs; 3B paused
-at the synced step-200 checkpoint (resumable; no 3B result; pending owner
-stop/go). P7 visualization and P8 integration are In progress (started
-2026-12-24; not complete yet; P8 targets PostgreSQL-compatible SQLAlchemy
-models/migrations with a SQLite dev/test fallback in this local environment);
-P9 is Not started/pending. A1 acceptance is not claimed/passed; human evidence/
-A1 acceptance and DR-01..DR-10 domain review are Deferred (future scope) per
-D-22, not current-phase blockers; D-09 thresholds unchanged; synthetic
-diagnostics are not acceptance-eligible. All R1 decisions were confirmed on
-2026-12-15; textile formulas remain provisional. The creative weaving layer
-(D-18/D-19, implemented and tested, commit `a53bf53`) adds optional creative
-fields and a higher-level preview/`DesignSession` without changing
+Status: R1 baseline; **P0–P9 Done for the local release candidate `0.1.0`**
+(2026-12-25; to be tagged `v0.1.0-rc1` after the P9 commit). P6 is Done as a
+phase (2026-12-24): deterministic language path authoritative; SLM/front-end
+diagnostic closed as synthetic diagnostic only and not selected for product/
+default/authority; reports/provenance committed (latest `b9c80b1`); no active
+Kaggle runs; 3B paused at the synced step-200 checkpoint (resumable; no 3B
+result; pending owner stop/go). P7 visualization is Done (commits `8e8baeb`,
+`4aa04b9`); P8 backend integration is Done (implementation commit `9c11555`;
+local SQLite fallback evidence; PostgreSQL/Docker runtime not executed); P9
+hardening/acceptance is Done as a local release candidate (evidence in
+[`release-checklist.md`](release-checklist.md),
+[`benchmark-report.md`](benchmark-report.md),
+[`security-audit.md`](security-audit.md),
+[`reproducibility-report.md`](reproducibility-report.md),
+[`acceptance-evidence.md`](acceptance-evidence.md)). A1 acceptance is not
+claimed/passed; human evidence/A1 acceptance and DR-01..DR-10 domain review are
+Deferred (future scope) per D-22, not current-phase blockers; D-09 thresholds
+unchanged; synthetic diagnostics are not acceptance-eligible. All R1 decisions
+were confirmed on 2026-12-15; textile formulas remain provisional. The creative
+weaving layer (D-18/D-19, implemented and tested, commit `a53bf53`) adds optional
+creative fields and a higher-level preview/`DesignSession` without changing
 non-creative artifact bytes/hashes. D-20 (optional synthetic-only cloud-assisted
 LoRA/QLoRA training/evaluation, confirmed 2026-12-21; amended 2026-12-24 for
 Kaggle Notebooks T4 x2 alongside Colab tooling/fallback) and D-21 (expanded
@@ -29,10 +35,12 @@ confirmed 2026-12-21) remain in force with local-only default/fallback, local
 inference first-class, human-data budgets/never-upload rules and D-09 thresholds
 unchanged. Exact D-21 dataset/model/diagnostic metrics, hashes and provenance are
 in [`p6-dataset-and-evaluation.md`](p6-dataset-and-evaluation.md) and
-[`p6-model-card.md`](p6-model-card.md). Last verified full Python suite: 893
-passed (2026-12-24, before P7/P8 changes); Ruff, strict mypy (80 source files)
-and docs checks were clean at that snapshot; no new total or P7/P8 test/build
-pass is claimed.
+[`p6-model-card.md`](p6-model-card.md). Last verified snapshot (2026-12-25):
+Python **951 passed** (54 API + 4 hardening tests); frontend separately build
+passes + **9 Vitest** + **5 Playwright E2E** (not added to the Python total);
+Ruff, strict mypy (80 source files) and docs checks clean. Local release-
+candidate limitations: PostgreSQL/Docker runtime and clean-machine install not
+executed; D-14 local/trusted boundary/no auth.
 
 ## 1. Product scope (MVP = R1)
 
@@ -403,10 +411,10 @@ with clear diagnostics; never silently truncate.
 | A4 — Validation | Known positive/negative constraint cases correctly classified, including cyclic float boundaries. | Validation corpus report. | Evidence complete (local); DR-01..DR-10 domain review Deferred (future scope) per D-22 (not current-phase blocker; claims provisional) |
 | A5 — Draft | Supported patterns map to valid draft; reconstructed topology matches intended matrix. | Reconstruction equality tests; capability failures. | Evidence complete (local); DR-01..DR-10 domain review Deferred (future scope) per D-22 (not current-phase blocker; claims provisional) |
 | A6 — Simulator | Valid drafts complete; final topology matches draft; illegal transitions are rejected without partial pick commit. | Execution traces + final matrix comparison; a fault after beat-up preserves only the whole committed row and leaves the pick cycle incomplete. | Evidence complete (local); DR-01..DR-10 domain review Deferred (future scope) per D-22 (not current-phase blocker; claims provisional) |
-| A7 — Visualization | 2D draft/matrix inspectable; 3D loom shows synchronized execution phases. | Playwright/state-sync tests; phase/pick match at 100% of asserted transitions (D-09); visual review against the D-12 reference scene. | In progress — P7 started 2026-12-24 (not complete yet; no A7 acceptance claimed). Higher-level creative DesignPreview is tracked under DR-CRT/D-19, not A7. |
-| A8 — Reproducibility | Artifacts record versions; reload and reproduce under same configuration. | Reload/re-simulate test with hashes. | Not started |
-| G9 — Integration/data (derived) | API + PostgreSQL + artifact store + exports work end-to-end; reload/re-simulate; recovery. | E2E suite. | Derived gate (pending; P8 implementation started 2026-12-24, not complete yet) |
-| G10 — Quality/ops (derived) | Performance targets benchmarked; security/input limits verified; docs and known limitations complete. | Benchmark + security + release checklist. | Derived gate (not started/pending; P9 not started) |
+| A7 — Visualization | 2D draft/matrix inspectable; 3D loom shows synchronized execution phases. | Playwright/state-sync tests; phase/pick match at 100% of asserted transitions (D-09); visual review against the D-12 reference scene. | Evidence complete (local) — P7 Done 2026-12-25 (commits `8e8baeb`, `4aa04b9`): build passes; 9 Vitest + 5 Playwright E2E pass; visual screenshots reviewed; NFR-PERF-06 live 256×256 request 15.12 s / zoom frame 160.8 ms / fit 228.8 ms and NFR-PERF-07 60.16 FPS measured in headless Chromium 161/SwiftShader (software/headless caveat, no physical-GPU profile). Higher-level creative DesignPreview is tracked under DR-CRT/D-19, not A7. |
+| A8 — Reproducibility | Artifacts record versions; reload and reproduce under same configuration. | Reload/re-simulate test with hashes. | Evidence complete (local) — [`reproducibility-report.md`](reproducibility-report.md): offline hash reproduction and backup → fresh restore → re-simulate matched; versions frozen in [`release-checklist.md`](release-checklist.md); DR-01..DR-10 domain review Deferred/provisional per D-22. |
+| G9 — Integration/data (derived) | API + PostgreSQL + artifact store + exports work end-to-end; reload/re-simulate; recovery. | E2E suite. | Complete for local release candidate with documented limitation — P8 commit `9c11555`, 54 API tests, 951 Python suite, repro/demo/backup-restore and 5 Playwright E2E against live API/WebSocket; SQLite fallback + filesystem store tested, PostgreSQL-compatible DDL/Alembic verified, but Docker/PostgreSQL runtime not executed; D-14 local/trusted boundary/no auth. See [`acceptance-evidence.md`](acceptance-evidence.md). |
+| G10 — Quality/ops (derived) | Performance targets benchmarked; security/input limits verified; docs and known limitations complete. | Benchmark + security + release checklist. | Complete for local release candidate with documented limitations — P9 Done 2026-12-25; NFR-PERF-01..07 pass/measured (08 not applicable), security audit closed one medium streamed-body-limit fix, docs/demo/operator/release notes complete; clean-machine/Docker/PostgreSQL execution, public-deployment auth and physical-GPU/frontend license review remain out of local scope. See [`acceptance-evidence.md`](acceptance-evidence.md). |
 
 Acceptance thresholds are unchanged (D-09). The owner deferred human-authored
 held-out (150–300), human-reviewed seeds (300–600), A1 acceptance evidence and
@@ -456,7 +464,7 @@ and [`p6-model-card.md`](p6-model-card.md).
 | FR-DRF | `packages/drafts` | P4 | Reconstruction, capability tests |
 | FR-SIM | `packages/simulator` | P5 | State-machine, replay, completion |
 | FR-VIZ | `apps/web` + `packages/visualization` | P7 | UI, visual regression, sync, accessibility |
-| DR-CRT | `packages/design` (`weave-design`) + additive `language`/`dsl`/`compiler` creative support | Creative layer (implemented D-18/D-19) + P6/D-21 | Unit/integration/negative tests and non-creative golden-hash regression pass (commit `a53bf53`); v2 dataset, Colab tooling, creative layer and normalizer/hybrid/eval-harness tests pass locally; P6/D-21 synthetic diagnostics and Deferred/paused status are in [`p6-dataset-and-evaluation.md`](p6-dataset-and-evaluation.md) and [`p6-model-card.md`](p6-model-card.md); last verified full suite 893 passed (2026-12-24, before P7/P8 changes), Ruff/strict mypy (80 files)/docs clean at snapshot |
+| DR-CRT | `packages/design` (`weave-design`) + additive `language`/`dsl`/`compiler` creative support | Creative layer (implemented D-18/D-19) + P6/D-21 | Unit/integration/negative tests and non-creative golden-hash regression pass (commit `a53bf53`); v2 dataset, Colab tooling, creative layer and normalizer/hybrid/eval-harness tests pass locally; P6/D-21 synthetic diagnostics and Deferred/paused status are in [`p6-dataset-and-evaluation.md`](p6-dataset-and-evaluation.md) and [`p6-model-card.md`](p6-model-card.md); last verified snapshot 2026-12-25: Python 951 passed (54 API + 4 hardening), frontend build + 9 Vitest + 5 Playwright E2E (separate), Ruff/strict mypy (80 files)/docs clean; P7/P8/P9 Done for local release candidate `0.1.0` (PostgreSQL/Docker not executed; A1/DR deferred) |
 | FR-DAT | API persistence + PostgreSQL + artifact store | P8 | Integration, versioning, integrity |
 | FR-EXP/DR-API | `apps/api` + export service | P8 | API contract, export schema |
 | NFR-PERF | All modules | P9 | Benchmarks vs reference environment |
@@ -485,9 +493,11 @@ and [`p6-model-card.md`](p6-model-card.md).
   hashes and provenance: [`p6-dataset-and-evaluation.md`](p6-dataset-and-evaluation.md),
   [`p6-model-card.md`](p6-model-card.md). The dated D-20 amendment (2026-12-24)
   adds Kaggle Notebooks T4 x2 alongside existing Colab tooling/fallback under
-  the same synthetic-only guardrails. Last verified full local suite: 893 passed
-  (2026-12-24, before P7/P8 changes); Ruff, strict mypy (80 source files) and
-  docs checks were clean at that snapshot.
+  the same synthetic-only guardrails. Last verified snapshot (2026-12-25):
+  Python 951 passed (54 API + 4 hardening), frontend build + 9 Vitest + 5
+  Playwright E2E (separate); Ruff, strict mypy (80 source files) and docs checks
+  clean. P7/P8/P9 are Done for the local release candidate `0.1.0`
+  (`v0.1.0-rc1` after commit; PostgreSQL/Docker runtime not executed).
 - Creative layer (D-18/D-19) is implemented and tested (commit `a53bf53`;
   existing creative layer tests pass): non-creative DesignSpec/DSL/IR bytes and
   hashes, and P6 v9/v10 fixtures/evidence, are preserved; creative lowering

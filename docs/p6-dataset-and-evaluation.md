@@ -6,12 +6,13 @@ gateway, clarification/unsupported handling, creative layer/session) is
 implemented, tested and selected as the authoritative R1 path. The SLM/front-end
 diagnostic experiment (Qwen 0.5B/1.5B/3B bake-off, Groq/Gemini normalizer,
 hybrid router) is closed as synthetic diagnostic only and not selected for
-product/default/authority. P7 visualization and P8 integration are In progress
-(started 2026-12-24; not complete yet); P9 is pending. A1 acceptance is not
-claimed/passed; human-reviewed seeds (0/300–600), human-authored held-out
-prompts (0/150–300) and DR-01..DR-10 domain review are Deferred (future scope)
-per D-22, not current-phase blockers; D-09 thresholds unchanged; synthetic
-diagnostics are not acceptance-eligible.
+product/default/authority. P7 visualization (commits `8e8baeb`/`4aa04b9`), P8
+integration (commit `9c11555`) and P9 hardening/acceptance are Done for the
+local release candidate `0.1.0` (`v0.1.0-rc1` after commit; PostgreSQL/Docker
+runtime not executed). A1 acceptance is not claimed/passed; human-reviewed
+seeds (0/300–600), human-authored held-out prompts (0/150–300) and DR-01..DR-10
+domain review are Deferred (future scope) per D-22, not current-phase blockers;
+D-09 thresholds unchanged; synthetic diagnostics are not acceptance-eligible.
 
 Status: **Done as a phase (2026-12-24).** This page is the canonical P6
 dataset/evaluation evidence record: it preserves dataset manifests/hashes,
@@ -446,9 +447,11 @@ training remains paused at that checkpoint pending owner stop/go (resumable;
 no 3B result yet; no owner decision made now). Tooling milestones
 `2d984eb` (chunked resume upload), `2039ddd`
 (chunked adapter upload for eval) and `15128f9` (eval sync Windows lock
-resilience) are committed; last verified full local suite: 893 passed (2026-12-24,
-before P7/P8 changes); Ruff, strict mypy (80 source files) and docs checks were
-clean at that snapshot. No new total or P7/P8 test/build pass is claimed.
+resilience) are committed; last verified snapshot (2026-12-25): Python 951
+passed (54 API + 4 hardening); frontend separately build passes + 9 Vitest + 5
+Playwright E2E (not added to the Python total); Ruff, strict mypy (80 source
+files) and docs checks clean. P7/P8/P9 are Done for the local release candidate
+`0.1.0` (`v0.1.0-rc1` after commit; PostgreSQL/Docker runtime not executed).
 
 ### 4.6 Owner-directed Groq/Gemini front-end diagnostic (synthetic diagnostic only; not acceptance evidence)
 
@@ -614,9 +617,11 @@ The experiment is synthetic diagnostic only, does not meet D-09 gates or the
 owner's 85-90% target, and must not be cited as acceptance evidence. 3B remains
 paused at the synced step-200 checkpoint pending owner stop/go (preserved;
 resumable; no 3B result). P6 is Done as a phase (2026-12-24); this experiment is
-closed/not selected; P7 visualization and P8 integration are In progress
-(started 2026-12-24; not complete yet); P9 pending; A1 acceptance and human data/
-DR-01..DR-10 domain review remain Deferred (future scope) per D-22.
+closed/not selected; P7 visualization (commits `8e8baeb`/`4aa04b9`), P8
+integration (commit `9c11555`) and P9 hardening/acceptance are Done for the
+local release candidate `0.1.0` (`v0.1.0-rc1` after commit; PostgreSQL/Docker
+runtime not executed). A1 acceptance and human data/DR-01..DR-10 domain review
+remain Deferred (future scope) per D-22.
 
 ## 5. Reproduce
 

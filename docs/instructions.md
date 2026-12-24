@@ -2,11 +2,15 @@
 
 This is the contributor/agent guide for implementing and maintaining WEAVE.
 The repository contains the implemented P0–P6 deterministic core, language and
-creative layers. P7 visualization (`apps/web`) and P8 integration/API/
-persistence (`apps/api`) are **In progress** (started 2026-12-24; not complete
-until verified); P9 hardening/acceptance is pending. Use
-[`progress.md`](progress.md) and [`decisions.md`](decisions.md) as the living
-status and decision sources.
+creative layers, P7 visualization (`apps/web`, commits `8e8baeb`/`4aa04b9`),
+P8 backend (commit `9c11555`, local SQLite evidence; PostgreSQL/Docker not
+executed) and P9 hardening/acceptance evidence for the **local release candidate
+`0.1.0`** (to be tagged `v0.1.0-rc1` after the P9 commit; see
+[`progress.md`](progress.md), [`release-checklist.md`](release-checklist.md) and
+[`release-notes.md`](release-notes.md)). P0–P9 are Done locally; A1 acceptance/
+human data/DR-01..DR-10 domain review remain Deferred (future scope) per D-22
+and are not claimed. Use [`progress.md`](progress.md) and
+[`decisions.md`](decisions.md) as the living status and decision sources.
 
 ## 1. Before writing code
 
@@ -24,9 +28,9 @@ status and decision sources.
 
 - Do not alter recorded requirements or decisions without following the change
   procedure in `decisions.md`.
-- Keep code and documentation consistent; implement only in-scope work for the
-  current phase and record status/evidence in `progress.md`. Do not claim P7/P8
-  or later completion before its tests/build are verified.
+- Keep code and documentation consistent; implement only in-scope work and
+  record status/evidence in `progress.md`. Do not claim phase/gate completion
+  before its tests/build are verified.
 - Do not silently convert a **Proposed** decision or an SRS suggestion into a
   confirmed requirement. Update `docs/decisions.md` with rationale/approval.
 - Do not invent textile conventions. If a structure/float/draft definition is
@@ -42,8 +46,8 @@ status and decision sources.
 ## 3. Module boundaries
 
 ```text
-apps/web   → HTTP/WS only; no imports from backend core (P7 in progress)
-apps/api   → orchestration, persistence, auth/limits; depends on packages/* (P8 in progress)
+apps/web   → HTTP/WS only; no imports from backend core (P7 Done)
+apps/api   → orchestration, persistence, auth/limits; depends on packages/* (P8 Done)
 packages/domain      → base types, units, colours, matrix, errors; no dependencies
 packages/dsl         → domain
 packages/compiler    → domain, dsl
@@ -80,28 +84,40 @@ Freeze versions in lockfiles.
   Hypothesis, Ruff, mypy. P8 adds FastAPI, SQLAlchemy 2, Alembic and PostgreSQL
   driver; the local environment has no Docker/PostgreSQL, so P8 targets
   PostgreSQL-compatible models/migrations with a SQLite test/dev fallback.
-- Current commands (verified checks: docs, pytest; last verified full Python
-  suite 893 passed before P7/P8 changes):
+- Current commands (verified 2026-12-25: docs, pytest 951 passed; Ruff and
+  strict mypy 80 core files clean):
 
 ```text
 uv sync --all-groups
 .venv\Scripts\python.exe scripts/check_docs.py
-uv run pytest -q
+.venv\Scripts\python.exe -m pytest -q
+.venv\Scripts\python.exe -m ruff check .
+.venv\Scripts\python.exe -m mypy
 ```
 
-P8/API commands (`uvicorn apps.api.main:app --reload`, migrations, etc.) are
-not yet verified; do not claim them as working until tested.
+P9 hardening helpers: `scripts/benchmark.py`, `scripts/demo.py`,
+`scripts/reproducibility_check.py` (see [`demo-guide.md`](demo-guide.md),
+[`operator-guide.md`](operator-guide.md), [`benchmark-report.md`](benchmark-report.md)).
+P8 API local run/backup commands are documented there and in
+[`../apps/api/README.md`](../apps/api/README.md); PostgreSQL/Docker were not
+executed locally (SQLite fallback tested).
 
 ### Frontend
 
-- Node.js LTS, `pnpm`, TypeScript, React, Vite, Three.js, React Three Fiber,
-  Canvas 2D; Vitest/Playwright planned. P7 is in progress (not complete until
-  verified); root `DESIGN.md`, `tokens.json`, `variables.css` and `theme.css`
-  define the light Geniestudio-style design direction, and the motion stack
-  being integrated includes GSAP/ScrollTrigger, Motion, Lenis smooth scroll,
-  Three.js/R3F/Drei as compatible, Lucide, Radix primitives and 21st.dev-inspired
-  bespoke components.
-- Build check when web changes are ready to verify: `pnpm --dir apps/web build`.
+- Node.js LTS, `pnpm`, TypeScript, React 19, Vite, Three.js, React Three Fiber/
+  Drei, Canvas 2D, GSAP/ScrollTrigger, Motion, Lenis (landing only), Radix
+  primitives, Lucide; Vitest/Playwright tests implemented. P7 is **Done
+  (2026-12-25; commits `8e8baeb`, `4aa04b9`)**; root `DESIGN.md`, `tokens.json`,
+  `variables.css`, `theme.css` and `inspo.mp4` define the light Geniestudio-style
+  design system.
+- Verified frontend commands (2026-12-25; separate from the Python suite):
+
+```powershell
+pnpm --dir apps/web install --frozen-lockfile
+pnpm --dir apps/web build       # tsc --noEmit + vite build (passes)
+pnpm --dir apps/web test        # Vitest: 9 passed (3 files)
+pnpm --dir apps/web test:e2e    # Playwright: 5 passed against live API + Vite + WebSocket
+```
 
 ### Services
 
@@ -224,22 +240,37 @@ If a task depends on an open decision:
 
 ## 12. Current phase
 
-- **P0–P6 done:** deterministic core, creative layer (D-18/D-19) and P6
-  deterministic language path are implemented and tested. P6 phase is **Done as
-  a phase (2026-12-24)**: the deterministic language path is authoritative; the
-  SLM/front-end diagnostic experiment is closed as synthetic diagnostic only and
-  not selected for product/default/authority. Reports/provenance committed
-  (latest `b9c80b1`); no active Kaggle runs remain; 3B is paused at the synced
-  step-200 checkpoint (resumable; pending owner stop/go; no 3B result).
-- **Current active work:** P7 visualization workspace in `apps/web` and P8
-  integration/API/persistence/exports in `apps/api`, both **In progress**
-  (started 2026-12-24; not complete until verified). P9 hardening/acceptance is
-  **Not started/pending** until P7/P8 are stable.
+- **P0–P9 Done for the local release candidate `0.1.0`** (to be tagged
+  `v0.1.0-rc1` after the P9 commit; P9 changes currently in working tree).
+  Deterministic core, creative layer (D-18/D-19), P6 deterministic language path,
+  P7 visualization (Done 2026-12-25; commits `8e8baeb`, `4aa04b9`), P8 backend
+  (Done implementation commit `9c11555`, local SQLite evidence; PostgreSQL/
+  Docker not executed) and P9 hardening/acceptance (Done local RC) are complete.
+  P6 deterministic language path is authoritative; the SLM/front-end diagnostic
+  experiment is closed as synthetic diagnostic only and not selected for
+  product/default/authority; reports/provenance committed (latest `b9c80b1`);
+  no active Kaggle runs remain; 3B is paused at the synced step-200 checkpoint
+  (resumable; pending owner stop/go; no 3B result). P9 evidence:
+  [`release-checklist.md`](release-checklist.md),
+  [`benchmark-report.md`](benchmark-report.md),
+  [`security-audit.md`](security-audit.md),
+  [`reproducibility-report.md`](reproducibility-report.md),
+  [`acceptance-evidence.md`](acceptance-evidence.md),
+  [`release-notes.md`](release-notes.md). A7 and A8 evidence are complete
+  (local); G9/G10 are complete for the local release candidate with documented
+  limitations (PostgreSQL/Docker/clean-machine execution and public-deployment
+  auth out of local scope; D-14 local/trusted boundary).
 - **Deferred future scope (D-22):** human-reviewed seeds (0/300–600),
   human-authored held-out prompts (0/150–300), A1 acceptance evidence and
   DR-01..DR-10 domain review are not current-phase blockers; A1 acceptance is
   not claimed/passed; human data is never fabricated or uploaded; D-09
   thresholds are unchanged and synthetic diagnostics are not acceptance-eligible.
-- **Verification context:** last verified full Python suite was 893 passed
-  (2026-12-24, before P7/P8 changes); do not invent new totals or claim P7/P8
-  tests/build pass until run. Run `scripts/check_docs.py` for doc changes.
+- **Verification context:** verified snapshot 2026-12-25 is Python **951 passed**
+  (54 API tests, 4 hardening tests), **plus separately** frontend production
+  build passing, **9 Vitest** tests passing (3 files) and **5 Playwright E2E**
+  tests passing (live API + Vite + WebSocket); frontend tests are not added to
+  the Python total. Ruff, strict mypy (80 core files) and `scripts/check_docs.py`
+  are clean. Run `scripts/check_docs.py`, Ruff, mypy, pytest and the frontend
+  build/test/E2E commands on a clean checkout; update evidence links before
+  claiming new progress. Do not invent totals or reuse the 951 Python number
+  for frontend tests.

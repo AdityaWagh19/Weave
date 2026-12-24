@@ -1,6 +1,6 @@
 # Phase 7 — Visualization (2D Draft and 3D Loom)
 
-**Status: In progress (started 2026-12-24; not complete yet); P8 integration is also In progress; P9 Not started/pending.** Design direction received: light Geniestudio-style design system from root `DESIGN.md`, `tokens.json`, `variables.css` and `theme.css`; motion stack being integrated includes GSAP/ScrollTrigger, Motion, Lenis smooth scroll, Three.js/R3F/Drei as compatible, Lucide, Radix primitives and 21st.dev-inspired bespoke components. Not complete until verified; no A7 acceptance claimed yet.
+**Status: Done (2026-12-25; commits `8e8baeb` full P7 workspace/design/motion stack and `4aa04b9` large-matrix optimization/perf tests) — local release candidate `0.1.0`.** React 19/Vite workspace in `apps/web`; Geniestudio light design system from root `DESIGN.md`/`tokens.json`/`variables.css`/`theme.css`/`inspo.mp4`; GSAP/ScrollTrigger, Motion, Lenis (landing only), Three.js/R3F/Drei 3D clay loom, Radix, Lucide; landing/gallery/live studio/designs routes; 2D Canvas matrix (fill container, repeat/expanded, zoom/pan/fit, validation highlights, selection/inspector, accessible table, viewport-culled cell cache/fast raster for 256×256); synchronized draft panels; validation/artifact inspectors; WebSocket simulation sync (snapshot + ordered events, duplicate/stale guards, `after_sequence` reconnect, REST controls); non-WebGL SVG/text fallback. Verified: production build passes; 9 Vitest tests pass (3 files); 5 Playwright E2E tests pass against live API + Vite + WebSocket (landing/gallery, live studio full pipeline, sample workspace non-WebGL fallback, NFR-PERF-06, NFR-PERF-07); visual screenshots reviewed. NFR-PERF-06/07 measured in headless Chromium 161/SwiftShader (see [`../docs/benchmark-report.md`](../docs/benchmark-report.md)); A7 evidence complete local with software/headless caveat and no physical-GPU profile. P8/P9 are also Done for the local release candidate with documented limitations (PostgreSQL/Docker not executed; A1/DR deferred per D-22).
 
 ## 1. Objective
 
@@ -15,7 +15,7 @@ authoritative backend state without becoming a second validator.
 ## 2. Prerequisites
 
 - P2/P3 artifacts stable (matrix, draft, validation report shapes).
-- P5 state/event contract stable; P8 API/WebSocket is In progress alongside P7 (started 2026-12-24; not complete yet).
+- P5 state/event contract stable; P8 API/WebSocket Done (commit `9c11555`, local SQLite evidence).
 - P0 frontend scaffold/CI; D-12 3D abstraction/reference scene defined or bounded.
 - Colour/yarn normalization and coordinate convention (D-01).
 - Design references for the 2D matrix/draft panels and loom view.

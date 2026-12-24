@@ -3,7 +3,14 @@ import { fileURLToPath } from "node:url";
 
 const webDir = fileURLToPath(new URL(".", import.meta.url));
 const rootDir = fileURLToPath(new URL("../..", import.meta.url));
-const python = fileURLToPath(new URL("../../.venv/Scripts/python.exe", import.meta.url));
+const python =
+  process.env.WEAVE_PYTHON ??
+  fileURLToPath(
+    new URL(
+      process.platform === "win32" ? "../../.venv/Scripts/python.exe" : "../../.venv/bin/python",
+      import.meta.url,
+    ),
+  );
 
 export default defineConfig({
   testDir: "./e2e",
