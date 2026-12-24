@@ -3,13 +3,13 @@ name = "weave"
 version = "0.1.0"
 description = "WEAVE deterministic design compiler and simulator workspace"
 requires-python = ">=3.12"
-dependencies = ["weave-domain", "weave-dsl", "weave-compiler", "weave-patterns", "weave-validation", "weave-drafts", "weave-simulator", "weave-language", "weave-design"]
+dependencies = ["weave-domain", "weave-dsl", "weave-compiler", "weave-patterns", "weave-validation", "weave-drafts", "weave-simulator", "weave-language", "weave-design", "weave-api"]
 
 [tool.uv]
 package = false
 
 [tool.uv.workspace]
-members = ["packages/*"]
+members = ["packages/*", "apps/api"]
 
 [tool.uv.sources]
 weave-domain = { workspace = true }
@@ -21,20 +21,24 @@ weave-drafts = { workspace = true }
 weave-simulator = { workspace = true }
 weave-language = { workspace = true }
 weave-design = { workspace = true }
+weave-api = { workspace = true }
 
 [dependency-groups]
 dev = [
   "hypothesis>=6.100",
+  "httpx>=0.27,<1",
   "lark>=1.2",
   "mypy>=1.13",
   "pytest>=8.3",
+  "pytest-asyncio>=0.24,<2",
   "ruff>=0.8",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["packages/domain/src", "packages/dsl/src", "packages/compiler/src", "packages/patterns/src", "packages/validation/src", "packages/drafts/src", "packages/simulator/src", "packages/language/src", "packages/design/src"]
+pythonpath = ["packages/domain/src", "packages/dsl/src", "packages/compiler/src", "packages/patterns/src", "packages/validation/src", "packages/drafts/src", "packages/simulator/src", "packages/language/src", "packages/design/src", "apps/api/src"]
 addopts = "-ra"
+asyncio_default_fixture_loop_scope = "function"
 
 [tool.ruff]
 line-length = 100

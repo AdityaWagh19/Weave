@@ -1,0 +1,56 @@
+# Optional local/demo topology (Postgres + API + web).
+# NOTE: Docker is not available in the Phase 8 implementation environment, so
+# this compose file is provided as configuration only and was not executed.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: weave
+      POSTGRES_PASSWORD: weave-local-dev-only
+      POSTGRES_DB: weave
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U weave -d weave"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      WEAVE_DATABASE_URL: postgresql://weave:weave-local-dev-only@postgres:5432/weave
+      WEAVE_ARTIFACT_ROOT: /data/artifacts
+      WEAVE_API_HOST: 0.0.0.0
+      WEAVE_CORS_ORIGINS: http://localhost:5173
+    ports:
+      - "8000:8000"
+    volumes:
+      - artifact-data:/data/artifacts
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: >
+      sh -c "/app/.venv/bin/python -m alembic -c alembic.ini upgrade head &&
+             /app/.venv/bin/python -m uvicorn weave_api.main:app --host 0.0.0.0 --port 8000"
+
+  web:
+    image: node:20-alpine
+    working_dir: /app
+    volumes:
+      - ./apps/web:/app
+    environment:
+      VITE_API_BASE_URL: http://localhost:8000
+    ports:
+      - "5173:5173"
+    command: sh -c "corepack enable && pnpm install --frozen-lockfile && pnpm dev --host 0.0.0.0"
+    depends_on:
+      - api
+
+volumes:
+  postgres-data:
+  artifact-data:
