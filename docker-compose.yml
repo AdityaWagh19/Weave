@@ -44,7 +44,8 @@ services:
     volumes:
       - ./apps/web:/app
     environment:
-      VITE_API_BASE_URL: http://localhost:8000
+      VITE_API_BASE: http://localhost:8000/api/v1
+      VITE_WS_BASE: ws://localhost:8000/api/v1
     ports:
       - "5173:5173"
     command: sh -c "corepack enable && pnpm install --frozen-lockfile && pnpm dev --host 0.0.0.0"

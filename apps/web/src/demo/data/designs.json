@@ -1,0 +1,50 @@
+[
+  {
+    "id": "dsg_demo_scarf",
+    "name": "Navy & cream twill scarf",
+    "created_at": "2026-12-24T10:00:00Z",
+    "updated_at": "2026-12-24T10:00:00Z"
+  },
+  {
+    "id": "dsg_demo_cushion",
+    "name": "Sage & oat cushion cover",
+    "created_at": "2026-12-24T10:00:00Z",
+    "updated_at": "2026-12-24T10:00:00Z"
+  },
+  {
+    "id": "dsg_demo_throw",
+    "name": "Rust throw",
+    "created_at": "2026-12-24T10:00:00Z",
+    "updated_at": "2026-12-24T10:00:00Z"
+  },
+  {
+    "id": "dsg_demo_apron",
+    "name": "Stone & charcoal apron",
+    "created_at": "2026-12-24T10:00:00Z",
+    "updated_at": "2026-12-24T10:00:00Z"
+  },
+  {
+    "id": "dsg_demo_placemat",
+    "name": "Indigo herringbone placemat",
+    "created_at": "2026-12-24T10:00:00Z",
+    "updated_at": "2026-12-24T10:00:00Z"
+  },
+  {
+    "id": "dsg_demo_invalid_symmetry",
+    "name": "Invalid symmetry example",
+    "created_at": "2026-12-24T10:00:00Z",
+    "updated_at": "2026-12-24T10:00:00Z"
+  },
+  {
+    "id": "dsg_demo_unsupported_waffle",
+    "name": "Unsupported waffle example",
+    "created_at": "2026-12-24T10:00:00Z",
+    "updated_at": "2026-12-24T10:00:00Z"
+  },
+  {
+    "id": "dsg_demo_clarify",
+    "name": "Needs clarification example",
+    "created_at": "2026-12-24T10:00:00Z",
+    "updated_at": "2026-12-24T10:00:00Z"
+  }
+]
