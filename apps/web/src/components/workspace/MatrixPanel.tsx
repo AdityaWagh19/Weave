@@ -60,6 +60,33 @@ const SEVERITY_SYMBOL: Record<SeverityKey, string> = {
   info: "i",
 };
 
+function parseHexRgb(value: string | null): [number, number, number] | null {
+  if (!value) return null;
+  const raw = value.trim().replace(/^#/, "");
+  if (/^[0-9a-fA-F]{3}$/.test(raw)) {
+    return [
+      parseInt(raw[0] + raw[0], 16),
+      parseInt(raw[1] + raw[1], 16),
+      parseInt(raw[2] + raw[2], 16),
+    ];
+  }
+  if (/^[0-9a-fA-F]{6}$/.test(raw)) {
+    return [
+      parseInt(raw.slice(0, 2), 16),
+      parseInt(raw.slice(2, 4), 16),
+      parseInt(raw.slice(4, 6), 16),
+    ];
+  }
+  return null;
+}
+
+function packAbgr(rgb: [number, number, number]): number {
+  return (255 << 24) | (rgb[2] << 16) | (rgb[1] << 8) | rgb[0];
+}
+
+const PACKED_WARP = packAbgr([24, 29, 39]);
+const PACKED_WEFT = packAbgr([204, 231, 255]);
+
 interface Transform {
   cell: number;
   ox: number;
@@ -161,19 +188,36 @@ export function MatrixPanel({
     [view, vw, vh],
   );
 
+  const cellCache = useMemo(() => {
+    const grid: Array<Array<{ binary: number; colour: string | null; packed: number | null }>> = [];
+    let fastColoursOk = true;
+    for (let y = 0; y < data.rows; y += 1) {
+      const row: Array<{ binary: number; colour: string | null; packed: number | null }> = [];
+      for (let x = 0; x < data.columns; x += 1) {
+        const binary = data.cells[y]?.[x] ?? 0;
+        const preview = data.previewCells?.[y]?.[x] ?? null;
+        const colour = preview ? resolveCssColour(preview.colour ?? preview.color) : null;
+        let packed: number | null = null;
+        if (colour) {
+          const rgb = parseHexRgb(colour);
+          if (rgb) packed = packAbgr(rgb);
+          else fastColoursOk = false;
+        } else {
+          packed = binary ? PACKED_WARP : PACKED_WEFT;
+        }
+        row.push({ binary, colour, packed });
+      }
+      grid.push(row);
+    }
+    return { grid, fastColoursOk };
+  }, [data]);
+
   const cellAt = useCallback(
     (x: number, y: number): { binary: number; colour: string | null; full: Coord } => {
-      const fullX = view === "expanded" ? x : x;
-      const fullY = view === "expanded" ? y : y;
-      const binary = data.cells[fullY % data.rows]?.[fullX % data.columns] ?? 0;
-      let preview = data.previewCells ? data.previewCells[fullY % data.rows]?.[fullX % data.columns] : null;
-      if (!preview && data.previewCells && view === "repeat") {
-        preview = data.previewCells[y % data.rows]?.[x % data.columns] ?? null;
-      }
-      const colour = preview ? resolveCssColour(preview.colour ?? preview.color) : null;
-      return { binary, colour, full: { x: fullX, y: fullY } };
+      const cached = cellCache.grid[y % data.rows]?.[x % data.columns];
+      return { binary: cached?.binary ?? 0, colour: cached?.colour ?? null, full: { x, y } };
     },
-    [data, view],
+    [cellCache, data.rows, data.columns],
   );
 
   /* ----------------------------------------------------------------------- */
@@ -352,31 +396,72 @@ export function MatrixPanel({
 
     const showGlyph = cell >= 7;
     const glyphLine = Math.max(1, Math.min(3, cell * 0.09));
-    for (let y = r0; y < r1; y += 1) {
-      const py = matrixY + y * cell;
-      for (let x = c0; x < c1; x += 1) {
-        const px = matrixX + x * cell;
-        const { binary, colour } = cellAt(x, y);
-        const fill = colour ?? (binary ? "#181d27" : "#cce7ff");
-        ctx.fillStyle = fill;
-        const gap = cell >= 3 ? 0.5 : 0;
-        ctx.fillRect(px, py, cell + gap, cell + gap);
-        if (showGlyph) {
-          const ink = colour ? inkFor(fill) : binary ? "#ffffff" : "#0b3f7a";
-          ctx.globalAlpha = colour ? 0.72 : 0.9;
-          ctx.strokeStyle = ink;
-          ctx.lineWidth = glyphLine;
-          ctx.lineCap = "round";
-          ctx.beginPath();
-          if (binary) {
-            ctx.moveTo(px + cell / 2, py + cell * 0.24);
-            ctx.lineTo(px + cell / 2, py + cell * 0.76);
-          } else {
-            ctx.moveTo(px + cell * 0.24, py + cell / 2);
-            ctx.lineTo(px + cell * 0.76, py + cell / 2);
+    const visibleCells = (c1 - c0) * (r1 - r0);
+    const useFastRaster =
+      cell <= 4 && visibleCells > 8000 && cellCache.fastColoursOk && typeof document !== "undefined";
+    if (useFastRaster) {
+      const dprScale = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+      const aw = Math.max(1, Math.ceil(areaW * dprScale));
+      const ah = Math.max(1, Math.ceil(areaH * dprScale));
+      const off = document.createElement("canvas");
+      off.width = aw;
+      off.height = ah;
+      const octx = off.getContext("2d");
+      if (octx) {
+        const image = octx.createImageData(aw, ah);
+        const pixels = new Uint32Array(image.data.buffer);
+        const bg = packAbgr([246, 247, 248]);
+        pixels.fill(bg);
+        const cols = data.columns;
+        const rows = data.rows;
+        const grid = cellCache.grid;
+        for (let py = 0; py < ah; py += 1) {
+          const cssY = py / dprScale;
+          const fy = Math.floor((cssY - t.oy) / cell);
+          if (fy < r0 || fy >= r1) continue;
+          const rowCells = grid[fy % rows];
+          if (!rowCells) continue;
+          const base = py * aw;
+          for (let px = 0; px < aw; px += 1) {
+            const cssX = px / dprScale;
+            const fx = Math.floor((cssX - t.ox) / cell);
+            if (fx < c0 || fx >= c1) continue;
+            const cached = rowCells[fx % cols];
+            if (cached?.packed != null) pixels[base + px] = cached.packed;
           }
-          ctx.stroke();
-          ctx.globalAlpha = 1;
+        }
+        octx.putImageData(image, 0, 0);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(off, originX, originY, areaW, areaH);
+        ctx.imageSmoothingEnabled = true;
+      }
+    } else {
+      for (let y = r0; y < r1; y += 1) {
+        const py = matrixY + y * cell;
+        for (let x = c0; x < c1; x += 1) {
+          const px = matrixX + x * cell;
+          const { binary, colour } = cellAt(x, y);
+          const fill = colour ?? (binary ? "#181d27" : "#cce7ff");
+          ctx.fillStyle = fill;
+          const gap = cell >= 3 ? 0.5 : 0;
+          ctx.fillRect(px, py, cell + gap, cell + gap);
+          if (showGlyph) {
+            const ink = colour ? inkFor(fill) : binary ? "#ffffff" : "#0b3f7a";
+            ctx.globalAlpha = colour ? 0.72 : 0.9;
+            ctx.strokeStyle = ink;
+            ctx.lineWidth = glyphLine;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            if (binary) {
+              ctx.moveTo(px + cell / 2, py + cell * 0.24);
+              ctx.lineTo(px + cell / 2, py + cell * 0.76);
+            } else {
+              ctx.moveTo(px + cell * 0.24, py + cell / 2);
+              ctx.lineTo(px + cell * 0.76, py + cell / 2);
+            }
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+          }
         }
       }
     }
@@ -596,6 +681,7 @@ export function MatrixPanel({
     view,
     highlights,
     selection,
+    cellCache,
     toViewCoord,
     committedRowCount,
     currentPick,
