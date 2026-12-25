@@ -1,129 +1,35 @@
 # WEAVE
 
-![WEAVE](readme.png)
+![WEAVE banner: a cream loom and yarn ball beside the word WEAVE on a blue background](readme.png)
 
-**A deterministic, inspectable design and simulation system for shaft-based dobby weaving.**
+**A deterministic design and simulation system for shaft-based dobby weaving.**
 
-WEAVE turns an everyday weaving brief — or a short, typed WEAVE program — into a reproducible pipeline: typed DesignSpec → WEAVE DSL → canonical IR → interlacement matrix → validation → dobby draft → simulated loom run → preview and exports. It is a local-first research system; the current R1 release candidate is `0.1.0` (P9 baseline tagged `v0.1.0-rc1`), not a public or production deployment.
+WEAVE turns a short weaving brief — within a documented vocabulary — or a typed WEAVE program into a reproducible, inspectable pipeline: a design specification with provenance, a declarative WEAVE language program, a canonical intermediate representation (IR), an interlacement matrix, validation reports, a dobby draft, a simulated loom run, a preview, and exports.
 
-## Introduction
+> **Status:** local `0.1.0` release candidate; the original release baseline is tagged `v0.1.0-rc1`. The current `main` branch includes later workspace and documentation updates. This is not a public or production deployment.
+
+## What is WEAVE?
 
 Weaving design bridges informal intent and precise loom mechanics. A brief such as *"a navy 2/2 twill scarf with a four-pick float limit"* leaves choices implicit, while a dobby loom needs a threading, tie-up or lift plan, treadling, and a fabric that satisfies every float and symmetry constraint. A matrix can look plausible yet be unrealizable on the available shafts, or fail at a repeat boundary.
 
-WEAVE makes each interpretation explicit. It extracts a DesignSpec with field-level provenance, asks for clarification or records unsupported requests instead of guessing, then uses deterministic modules to validate the result or return a structured failure. Every accepted artifact is immutable, hash-linked, and reproducible.
+WEAVE makes each interpretation explicit. It records where each value came from, asks for clarification or flags unsupported requests instead of guessing, and uses deterministic stages to validate the design or return a structured failure. Every accepted artifact is immutable, linked by SHA-256 hashes, and reproducible.
 
-The key idea is **model containment**. Language interpretation is separated from correctness: model output, if used, is untrusted data with no tools, filesystem, database, or simulator access. The current R1 path uses a deterministic baseline extractor and DSL emitter; no model, GPU, or hosted inference is needed at request time.
+The key idea is **model containment**. Language interpretation is separated from correctness: model output, if used, is untrusted data with no tools, filesystem, database, or simulator access. The current release uses a deterministic, bounded-vocabulary baseline extractor and DSL emitter; no model, GPU, or hosted inference is needed at request time.
 
-## Key Features
+### Weaving terms used here
 
-- **End-to-end deterministic pipeline:** brief → DesignSpec → DSL → canonical IR → matrix → validation → draft → simulation → preview and exports.
-- **Provenance-aware language layer:** explicit/inferred/defaulted fields, clarifications, unsupported items, bounded gateway, and deterministic WEAVE DSL emission.
-- **WEAVE DSL v1.0:** Lark LALR(1) grammar, typed AST with spans, semantic diagnostics, explicit units, palette keys, and no host-language execution.
-- **Pattern and validation engines:** frozen R1 structure registry (plain, basket, twill, satin/sateen, diamond, herringbone); 14 pattern, 9 draft/loom, and 3 simulation rules with coordinate-level findings.
-- **Exact draft generation and simulation:** signature-grouping threading, heddle splitting, lift plans/tie-ups/treadling, capability errors, and a six-operation pick simulator with atomic `BEAT_UP`, snapshots, replay, and WebSocket sync.
-- **Creative layer:** optional motifs, colourways, panels, and construction; structured capability limitations; deterministic `DesignPreview`/SVG; separate `DesignSession`.
-- **API and web workspace:** FastAPI REST/WebSocket service, SQLite + content-addressed artifact store, exports and backup; React 19 + TypeScript + Vite workspace with 2D canvas, draft/validation inspectors, 3D loom fallback, and frozen guided demo.
-- **Reproducibility and evaluation:** canonical SHA-256 artifacts, golden/property/security tests, benchmarks, offline reproduction/backup scripts, and offline ML dataset/evaluation tooling.
-
-## System Architecture
-
-```mermaid
-flowchart TD
-    User["User / browser"]
-    Web["Web app<br/>apps/web<br/>React, Canvas 2D, Three.js"]
-    API["API service<br/>apps/api<br/>FastAPI REST and WebSocket"]
-    Core["Deterministic core<br/>language, compiler, patterns, validation, drafts, simulator, creative"]
-    Store[("Persistence<br/>SQLite metadata + content-addressed artifacts")]
-    Exports["Exports<br/>.weave, ZIP bundle, SVG, PNG, CSV"]
-    Offline["Offline ML and evaluation<br/>ml/* - diagnostic only, not request-time"]
-
-    User --> Web
-    Web -->|"REST /api/v1"| API
-    API -->|"WebSocket snapshots and events"| Web
-    API --> Core
-    Core --> Store
-    API --> Store
-    API --> Exports
-    Exports --> Store
-```
-
-| Component | Responsibility |
+| Term | Meaning |
 |---|---|
-| `apps/web` | Browser workspace and pages. Displays backend artifacts and labeled frozen sample fixtures; never the authority for validation or simulation state. |
-| `apps/api` | `/api/v1` routes, WebSocket stream, orchestration, bounds/rate limits, simulation session manager, exports, and backup/restore. |
-| `packages/*` | Pure-Python deterministic core: DesignSpec/language gateway, DSL/compiler, pattern registry, validation, drafts, simulator, and creative layer. No API, database, frontend, or ML imports. |
-| Persistence | SQLAlchemy metadata DB (SQLite local fallback; PostgreSQL-compatible schema/Alembic) and a SHA-256 content-addressed filesystem store. |
-| `ml/*` | Offline synthetic dataset generation, LoRA/QLoRA training configs, and evaluation harness. Not part of the request-time topology. |
+| Warp / weft | Lengthwise yarns held under tension / the crosswise yarn inserted on each pick. |
+| End / pick | One warp yarn / one weft insertion. |
+| Shaft / dobby | A shaft raises a group of warp ends together; a dobby loom controls groups of shafts, not individual ends. |
+| Draft | The loom-control plan: which ends go on which shafts, which shafts raise, and optional tie-up/treadling. |
+| Float | Consecutive crossings where a yarn stays on the same face of the cloth. |
+| Repeat | The repeating unit of a structure; a design may expand it to a larger region. |
 
-The loom simulator and the creative `DesignSession`/`DesignPreview` are separate layers: the simulator executes a draft and emits pick events/fabric state; the creative layer lowers motifs/panels and renders a non-loom preview.
+## Quick start
 
-## Technical Approach
-
-- **DesignSpec and containment:** `BaselineAdapter` extracts a typed DesignSpec; ambiguities produce `Clarification` records and out-of-registry requests produce `UnsupportedItem` records. `LanguageGateway` bounds input size, timeouts, repair attempts, concurrency, and provider retries. Model-authored DSL is optional, disabled by default, and would still face the normal parser/semantic gates.
-- **DSL, IR, and artifacts:** Grammar v1.0 compiles via Lark LALR(1); semantic checks cover types, units, registry names, colours, constraints, and version. `WeaveIR` is immutable and holds the requested interlacement specification; the generated matrix belongs to a separate `PatternArtifact`. Canonical JSON excludes timestamps/volatile fields, and SHA-256 hashes link each stage.
-- **Validation and drafting:** Rules cover matrix invariants, float runs (linear/cyclic), repeat tiling, symmetry, conflicts, draft references/reconstruction, loom capability, and simulation consistency. Drafting groups identical column signatures into shafts exactly under R1 assumptions, applies heddle splits, and realises direct lift plans or tie-up/treadling for seeded profiles (`r1-default`, `dobby-4`, `dobby-8`, `dobby-16`). Unrealizable patterns return capability errors, never lossy drafts.
-- **Simulation:** Six ordered operations per pick (`SELECT_SHED`, `OPEN_SHED`, `INSERT_WEFT`, `BEAT_UP`, `TAKE_UP`, `ADVANCE`), with `BEAT_UP` as the atomic commit point. Faults preserve committed rows and never produce partial picks. The simulator supports pause/resume/step/reset/fast-forward, snapshots, deterministic replay, and final matrix equality checks.
-- **Creative extension:** Additive optional fields cover application, physical dimensions, colourways, motifs (`grid`, `stripes`, `checker`, `diamond`, `border`; effects `invert`, `warp_over`, `weft_over`, `keep`), panels, and construction. Lowering records clipping, out-of-bounds, repeat, and downstream failures as structured `CapabilityLimitation` records. `DesignPreview` produces a deterministic SVG; `DesignSession` handles interpretation, clarification, patch/update, and completion.
-- **Containment and reproducibility:** DSL input is parsed, never executed. API inputs are bounded; errors use a structured envelope without stack traces; logs carry correlation IDs and omit prompts/bodies. The artifact store verifies SHA-256 on read. Reloaders reject tampered or inconsistent artifacts instead of upgrading them to valid.
-
-## Technology Stack
-
-| Area | Technologies |
-|---|---|
-| Core and API | Python 3.12, Lark 1.3.1, FastAPI, Pydantic v2, Uvicorn, WebSockets, SQLAlchemy 2, Alembic, psycopg v3; pure-Python deterministic core (no NumPy/ML dependency) |
-| Storage | SQLite fallback + content-addressed filesystem store; PostgreSQL-compatible schema/migration (runtime not verified locally) |
-| Frontend | React 19, TypeScript 5.7, Vite 6, Canvas 2D, Three.js 0.188, React Three Fiber/Drei, Radix UI, Lucide, GSAP/ScrollTrigger, Motion, Lenis, local Geist fonts |
-| Testing and quality | pytest, Hypothesis, Vitest, Testing Library, Playwright, Ruff, strict mypy, `scripts/check_docs.py` |
-| Offline ML | PyTorch 2.4.1, Transformers 4.40.2, PEFT 0.10.0, bitsandbytes 0.45.5, Datasets 2.18.0 (`ml/requirements-spike.txt`) |
-| Tooling and CI | uv, pnpm 10, Node 22, GitHub Actions (`ubuntu-latest`) |
-
-## Project Structure
-
-```text
-WEAVE/
-├── apps/
-│   ├── api/              FastAPI service, WebSocket, persistence, exports, Alembic migration
-│   └── web/              React + TypeScript + Vite workspace, Playwright E2E
-├── packages/
-│   ├── domain/           Types, units, matrix/repeat helpers, canonical JSON/hashing
-│   ├── dsl/              Grammar, parser/AST, semantic analysis
-│   ├── compiler/         WeaveIR builder and compiler CLI
-│   ├── patterns/         Structure registry, transforms, PatternArtifact
-│   ├── validation/       Pattern, draft/loom, simulation rules
-│   ├── drafts/           Signature grouping, profiles, reconstruction
-│   ├── simulator/        Pick state machine, events, snapshots, replay
-│   ├── language/         DesignSpec, BaselineAdapter, gateway, emitter
-│   └── design/           Creative motifs, lowering, preview, DesignSession
-├── ml/                   Data generation, training, evaluation, inference, spike
-├── scripts/              demo.py, benchmark.py, reproducibility_check.py, check_docs.py
-├── tests/                Unit, golden, property, API, security, training suites
-├── docs/                 Canonical documentation 01-08
-├── .github/workflows/    CI (Python + frontend)
-├── pyproject.toml        Python workspace and tool configuration
-├── docker-compose.yml    Optional local Postgres/API/web topology (not executed locally)
-└── LICENSE               MIT
-```
-
-`artifacts/`, `datasets/raw/`, adapters, checkpoints, and local ML outputs are gitignored.
-
-### Documentation
-
-| Document | Focus |
-|---|---|
-| [`docs/01-project-overview.md`](docs/01-project-overview.md) | Scope, domain primer, actors, principles, requirements summary |
-| [`docs/02-architecture.md`](docs/02-architecture.md) | Components, domain model, API, persistence, workflows, frontend |
-| [`docs/03-implementation-review.md`](docs/03-implementation-review.md) | Phase history, deviations, decisions D-01–D-22, change control, future scope |
-| [`docs/04-language-and-compiler.md`](docs/04-language-and-compiler.md) | DesignSpec, DSL/IR, validation rules, drafting, gateway, creative extension |
-| [`docs/05-evaluation-and-testing.md`](docs/05-evaluation-and-testing.md) | Test strategy, golden corpus, model evaluation, benchmarks, gates |
-| [`docs/06-operations-and-reproducibility.md`](docs/06-operations-and-reproducibility.md) | Environment, configuration, runbook, backup/restore, troubleshooting |
-| [`docs/07-security-and-privacy.md`](docs/07-security-and-privacy.md) | Audit findings, containment, privacy, dependencies, residual risks |
-| [`docs/08-release-and-demo.md`](docs/08-release-and-demo.md) | Release scope, frozen versions, demo guide, checklist, history |
-
-Pre-consolidation docs are preserved in git tag `v0.1.0-rc1`. Component notes: [`apps/api/README.md`](apps/api/README.md), [`apps/web/README.md`](apps/web/README.md), [`ml/README.md`](ml/README.md).
-
-## Installation and Setup
-
-Prerequisites: Python 3.12 with `uv`, Node 22 with `pnpm 10`, and Chromium via Playwright for E2E tests. No model, GPU, API key, database server, or network service is required for the default path.
+Prerequisites: Python 3.12 with `uv`; Node 22 with `pnpm 10`; Chromium via Playwright for browser tests.
 
 ```bash
 git clone https://github.com/AdityaWagh19/Weave.git
@@ -134,64 +40,188 @@ pnpm --dir apps/web install --frozen-lockfile
 pnpm --dir apps/web exec playwright install chromium  # add --with-deps on Linux
 ```
 
-No environment variables are required for local defaults. The API binds to `127.0.0.1:8000` and writes to `artifacts/weave.db` and `artifacts/store` (gitignored).
+### Try the deterministic demo
 
-| Variable | Default | Purpose |
-|---|---|---|
-| `WEAVE_DATABASE_URL` | `sqlite:///./artifacts/weave.db` | Metadata DB; `postgresql://` is normalized for psycopg |
-| `WEAVE_ARTIFACT_ROOT` | `./artifacts/store` | Content-addressed artifact root |
-| `WEAVE_API_HOST` / `WEAVE_API_PORT` | `127.0.0.1` / `8000` | Bind address and port |
-| `WEAVE_CORS_ORIGINS` | localhost `:5173` / `:3000` origins | Allowed browser origins |
-| `WEAVE_MAX_BODY_BYTES`, `WEAVE_MAX_PROMPT_CHARS`, `WEAVE_MAX_MATRIX_DIMENSION` | `1000000`, `4000`, `256` | Request bounds; see [`docs/06-operations-and-reproducibility.md`](docs/06-operations-and-reproducibility.md) for the full list |
-
-PostgreSQL-compatible SQLAlchemy/Alembic migration `0001_initial` and `docker-compose.yml` exist, but PostgreSQL/Docker runtime was not executed here. The API is single-user/local with no authentication; add auth, TLS, and shared rate limiting before any untrusted exposure.
-
-## Usage
-
-Start the API:
-
-```bash
-export WEAVE_DATABASE_URL="sqlite:///./artifacts/weave.db"
-export WEAVE_ARTIFACT_ROOT="./artifacts/store"
-uv run python -m uvicorn weave_api.main:app --host 127.0.0.1 --port 8000
-```
-
-On PowerShell use `$env:NAME = "value"`. OpenAPI is at `http://127.0.0.1:8000/docs`; probes are `/api/v1/health`, `/api/v1/ready`, and `/api/v1/metrics`.
-
-Start the web app in another terminal:
-
-```bash
-pnpm --dir apps/web dev
-```
-
-Open `http://127.0.0.1:5173`. Routes: `#/` (landing/demo), `#/about`, `#/demo` (guided frozen demo), `#/demo/:key` (sample workspace), `#/samples`, `#/designs`, and `#/studio` (live API-backed workspace). The guided demo is labeled frozen sample data; only the studio and saved designs use the running API.
-
-### Deterministic demo
-
-No server or network required:
+No server, API key, model, or network is required:
 
 ```bash
 uv run python scripts/demo.py --work-dir artifacts/demo --output artifacts/demo/demo.json
 ```
 
-It exits `0` and writes `demo.json` with `"ok": true`. Verified cases:
+The script exits `0` and writes a `weave-demo-v1` report with `"ok": true`. It runs six successful designs (including a creative scarf), rejects `Waffle weave.` as `unsupported`, and asks for clarification on `A twill.` without creating a draft.
 
-| Prompt | Status | Result |
-|---|---|---|
-| Navy 2/2 twill scarf, 4×4 repeat, 20×160 cm, four-pick float limit | `ok` | Full pipeline; 14 artifacts |
-| Wool throw, twill 2/2, 8×8, 140×200 cm | `ok` | Full pipeline; 14 artifacts |
-| Linen apron, plain weave, 8×8, 60×80 cm | `ok` | Full pipeline; 14 artifacts |
-| Cotton cushion, 8-end satin, 8×8, 45×45 cm | `ok` | Full pipeline; 14 artifacts |
-| Placemat, 2/2 basket, 4×4, 30×45 cm | `ok` | Full pipeline; 14 artifacts |
-| 2/2 twill scarf with horizontal stripes motif and fringe finish | `ok` | Creative layer + preview; 15 artifacts |
-| `Waffle weave.` | `unsupported` | Structured unsupported item; no fabricated draft |
-| `A twill.` | `clarify` | Asks which twill variant; no DSL/draft created |
+### Run the workspace
 
-The demo also checks artifact SHA-256 downloads, simulation commands/events, exports (`.weave`, ZIP, SVG, PNG, CSV; PDF returns `422 EXPORT_FORMAT_UNSUPPORTED`), ZIP manifest reproduction, and reload hash consistency.
+Start the API in one terminal. Defaults use SQLite under `artifacts/weave.db` and an artifact store under `artifacts/store`:
 
-### CLI and checks
+```bash
+uv run python -m uvicorn weave_api.main:app --host 127.0.0.1 --port 8000
+```
 
-Installed CLI entry points: `weave` (`compile`, `validate`, `print-ir`), `weave-draft`, and `weave-simulate`. See [`apps/api/README.md`](apps/api/README.md) for the REST/WebSocket endpoint list.
+Start the web app in a second terminal:
+
+```bash
+pnpm --dir apps/web dev
+```
+
+Open `http://127.0.0.1:5173`. Routes: `#/` (landing and demo walkthrough), `#/about`, `#/demo` (guided frozen demo), `#/demo/:key` (sample workspace), `#/samples`, `#/designs` (saved designs), and `#/studio` (live API-backed workspace). The guided demo uses bundled frozen sample data and is labeled as such; only the studio and saved designs use the running API. Keep the API on localhost: no authentication is implemented.
+
+Optional settings include `WEAVE_DATABASE_URL`, `WEAVE_ARTIFACT_ROOT`, `WEAVE_API_HOST`, `WEAVE_API_PORT`, and `WEAVE_CORS_ORIGINS`. See the [operations guide](docs/06-operations-and-reproducibility.md) for the full configuration and troubleshooting details.
+
+## Example workflow
+
+Using the verified demo prompt *"A navy 2/2 twill scarf with a 4x4 repeat, 20 cm wide and 160 cm long, and a four-pick float limit."*:
+
+1. The brief is interpreted into a typed design specification: 2/2 twill, a 4×4 repeat, 20×160 cm, and a four-pick float limit, with the source of each choice recorded.
+2. The design is emitted as WEAVE DSL, compiled to canonical IR, generated as a 4×4 interlacement matrix, validated, drafted to four shafts and four treadles, simulated, and turned into a preview.
+3. The run completes with status `ok` and 14 immutable artifacts. The simulated fabric matrix matches the draft expectation. Exports include `.weave`, a ZIP bundle with manifest, SVG, PNG, and CSV; PDF is not supported and returns `422`.
+
+![Live WEAVE studio showing a 4x4 twill interlacement matrix, repeat controls, validation status, and a cloth preview](docs/assets/studio-workspace.png)
+
+The workspace also exposes draft panels (threading, tie-up, treadling, lift plan), validation findings with matrix coordinates, artifact/export inspection, a 3D clay loom with a non-WebGL fallback, and animation that follows authoritative simulation events over WebSocket.
+
+## Key capabilities
+
+- **Explicit interpretation:** provenance, clarification questions, and structured unsupported items instead of silent assumptions.
+- **Deterministic language and artifacts:** WEAVE DSL v1.0, typed parser/semantic checks, canonical IR, and SHA-256-linked immutable artifacts.
+- **Pattern generation and validation:** plain, 2/2 basket, twill 2/2, 2/1 and 3/1, satin/sateen 5-end move 2 and 8-end move 3, diamond, and herringbone; checks for matrix shape, floats, repeat tiling, symmetry, conflicts, draft/loom capability, and simulation consistency.
+- **Exact drafting and simulation:** identical warp columns are grouped into shafts exactly under the current model, with heddle splitting, direct lift plans or tie-up/treadling, and capability errors when a loom cannot realize the design. The simulator runs a six-operation pick cycle with atomic pick commit, snapshots, replay, and final matrix comparison.
+- **Creative layer:** optional motifs, panels, colourways, and construction metadata; structured capability limitations instead of silent clipping; a deterministic preview and SVG; a separate design-session workflow.
+- **API, persistence, and exports:** FastAPI REST and WebSocket service, SQLite fallback or PostgreSQL-compatible schema, content-addressed artifact storage, exports, backup/restore, and integrity checks.
+- **Web workspace:** benchmarked 2D matrix rendering, draft and validation panels, frozen guided demo, 3D loom with fallback, and responsive layouts.
+- **Reproducibility and evaluation:** golden, property, security, API, and browser tests; offline reproduction and backup/restore scripts; offline ML dataset and evaluation tooling.
+
+## How it works
+
+```mermaid
+flowchart TD
+    User["Designer / reviewer"] --> Web["Web app<br/>apps/web<br/>React, Canvas 2D, Three.js"]
+    Web -->|"REST /api/v1 + WebSocket"| API["API service<br/>apps/api<br/>FastAPI"]
+    API -->|"orchestrates"| Core["Deterministic pipeline<br/>packages/*<br/>specification, DSL/IR, patterns, validation, drafts, simulator, creative"]
+    Core -->|"validated artifacts"| API
+    API -->|"persists and verifies"| Store[("Metadata DB +<br/>content-addressed artifact store")]
+    API -->|"serves"| Exports["Exports<br/>.weave, ZIP, SVG, PNG, CSV"]
+
+    subgraph OFFLINE["Offline ML and evaluation - not part of the running app"]
+        Offline["Dataset generation<br/>LoRA/QLoRA training<br/>Evaluation harness"]
+    end
+```
+
+**Diagram explanation:** the browser is a client of the API and never computes authoritative validation or simulation state. The API orchestrates the pure-Python pipeline packages and is the only layer that persists data: it stores metadata in the database and artifact bytes in a hash-verified store. Exports are served through the API. The offline ML and evaluation tools are separate from the running application and do not participate in requests.
+
+| Component | Responsibility |
+|---|---|
+| `apps/web` | Browser workspace and pages. Displays API artifacts and labeled frozen sample fixtures; includes 2D matrix, draft/validation panels, simulation controls, 3D loom with fallback, and exports. |
+| `apps/api` | `/api/v1` routes, WebSocket events, orchestration, input bounds, rate limits, simulation session manager, exports, and backup/restore. |
+| `packages/*` | Pure-Python deterministic core: language extraction, DSL/compiler, pattern registry, validation, drafting, simulator, and creative layer. No API, database, frontend, or ML imports. |
+| Persistence | SQLAlchemy metadata DB (SQLite local fallback; PostgreSQL-compatible schema and migration) plus a content-addressed filesystem artifact store. |
+| `ml/*` | Offline synthetic dataset generation, LoRA/QLoRA training configuration, and evaluation harness. |
+
+## Technical highlights
+
+- **Language and containment:** the deterministic baseline extractor works over the documented vocabulary, records field provenance, emits clarifications/unsupported items, and is bounded in input size, timeout, repair attempts, concurrency, and provider retries. Model-authored DSL is disabled by default and would still pass through normal parser and semantic gates.
+- **DSL, IR, and artifacts:** the WEAVE DSL uses a frozen Lark grammar that parses without conflicts, produces a typed AST with source spans, and reports lexical, syntax, and semantic diagnostics. The canonical IR holds the requested specification; the generated matrix is a separate immutable artifact. Canonical JSON excludes timestamps and volatile fields, and each stage links by SHA-256.
+- **Validation and drafting:** deterministic rules report findings with expected/actual values and bounded coordinates. Drafting groups identical column signatures into shafts, applies heddle splits, builds canonical lift plans and optional tie-ups/treadlings, and requires exact reconstruction of the source matrix; unrealizable designs return capability errors rather than lossy drafts.
+- **Simulation and synchronization:** each pick runs six ordered operations with `BEAT_UP` as the atomic commit point. Faults preserve committed rows and never leave partial picks. Snapshots, bounded fast-forward, deterministic replay, and final matrix comparison are implemented; the browser ignores duplicate/stale events and reconnects using event sequence numbers.
+- **Creative handling:** optional motifs, panels, colourways, and construction metadata are lowered deterministically; clipping, out-of-bounds panels, repeat expansion, and downstream failures become structured capability limitations. The preview renderer and creative session state machine are separate from the loom simulator.
+- **Security and reproducibility:** DSL input is parsed, never executed; API errors use a structured envelope without stack traces; logs use correlation IDs and omit prompts/bodies; the artifact store verifies SHA-256 on read; input and matrix/event sizes are bounded.
+
+## Technology stack and layout
+
+| Area | Technologies |
+|---|---|
+| Core and API | Python 3.12, Lark, FastAPI, Pydantic v2, Uvicorn, WebSockets, SQLAlchemy 2, Alembic, psycopg; pure-Python deterministic core with no NumPy or ML dependency |
+| Storage | SQLite fallback and content-addressed filesystem store; PostgreSQL-compatible schema and migration (PostgreSQL/Docker runtime not verified locally) |
+| Frontend | React 19, TypeScript 5.7, Vite 6, Canvas 2D, Three.js, React Three Fiber/Drei, Radix UI, Lucide, GSAP/ScrollTrigger, Motion, Lenis, local Geist fonts |
+| Testing and quality | pytest, Hypothesis, Vitest, Testing Library, Playwright, Ruff, strict mypy, docs checker |
+| Offline ML | PyTorch, Transformers, PEFT (LoRA/QLoRA), bitsandbytes, Datasets (`ml/requirements-spike.txt`) |
+| CI | GitHub Actions on Ubuntu: docs check, Ruff, mypy, Python tests; frontend build, Vitest, and non-performance Playwright tests |
+
+```text
+WEAVE/
+├── apps/
+│   ├── api/              FastAPI service, WebSocket, persistence, exports, Alembic migration
+│   └── web/              React + TypeScript + Vite workspace, Playwright E2E
+├── packages/
+│   ├── domain/           Types, units, matrix/repeat helpers, canonical JSON/hashing
+│   ├── dsl/              Grammar, parser/AST, semantic analysis
+│   ├── compiler/         Canonical IR builder and compiler CLI
+│   ├── patterns/         Structure registry, transforms, matrix artifacts
+│   ├── validation/       Pattern, draft/loom, and simulation rules
+│   ├── drafts/           Threading, profiles, lift plans, reconstruction
+│   ├── simulator/        Pick state machine, events, snapshots, replay
+│   ├── language/         Design specification, baseline extractor, gateway, emitter
+│   └── design/           Creative lowering, preview, design session
+├── ml/                   Data generation, training, evaluation, inference, spike
+├── scripts/              demo.py, benchmark.py, reproducibility_check.py, check_docs.py
+├── tests/                Unit, golden, property, API, security, training suites
+├── docs/                 Canonical documentation 01-08 and assets
+├── .github/workflows/    CI for Python and frontend
+├── pyproject.toml        Python workspace and tool configuration
+├── docker-compose.yml    Optional local Postgres/API/web topology (not executed locally)
+└── LICENSE               MIT
+```
+
+`artifacts/`, `datasets/raw/`, adapters, checkpoints, and local ML outputs are gitignored.
+
+## Evaluation and verification
+
+Snapshot from 25 December 2026; Python and frontend counts are reported separately.
+
+| Check | Result |
+|---|---|
+| Python suite | **951 passed** locally, 1 warning; CI on Ubuntu: **950 passed, 1 skipped** because a gitignored raw ML dataset is absent |
+| Static checks | Ruff clean; strict mypy clean across 80 core source files; documentation check clean |
+| Frontend | Build passes (existing warning about chunks >500 kB); **17 Vitest** tests pass; **7 Playwright** tests pass locally, **5** functional tests in CI |
+| CI | Python and frontend jobs pass on `main` at this snapshot |
+| Reproducibility | Offline recompilation reproduces the recorded IR, pattern, validation, draft, simulation, and final-matrix hashes; backup restore verified 14/14 artifacts and reproduced the same simulation and matrix hashes |
+
+**Selected measurements** on the reference Windows laptop (Python 3.12.1, 8 GB RAM, GTX 1650; deterministic workloads use CPU only):
+
+- Parse + semantic validation of a 9,800-byte DSL program: 6.21 ms median / 8.62 ms p95.
+- Pattern generation at 64×64: up to 26.05 ms p95; 256×256 validation: 1.28 s p95 in the worst invalid case; 256×256 draft: 0.24 s p95; 100-pick simulation: under 0.25 s with matching final matrices.
+- Browser checks used headless Chromium with software WebGL, not a physical GPU: a live 256×256 run took 18.7 s; 2D zoom/fit frames took 48/54 ms; the on-screen 3D loom sustained 34.6 FPS with reduced-detail software rendering (above the 30 FPS floor, below the unprofiled 60 FPS hardware-GPU target).
+
+**Offline language-model diagnostics:** language-model experiments are diagnostic only and are not part of the running app. On synthetic and assistant-authored datasets, a historical 0.5B adapter passed all fixed acceptance gates only on a 129-prompt assistant-authored diagnostic set — not human evidence. Later full 1.5B, Gemini front-end, and hybrid runs missed one or more gates (for example, full 1.5B validation had schema 0.991, exact 0.9369, E2E 0.991, but p95 latency 39.1 s; its independent exact match was 0.3882). No model was selected. All such results are diagnostic; human-reviewed data remains at 0, human acceptance and textile domain review are deferred, and 3B training was paused at step 200. Full tables are in [Evaluation and testing](docs/05-evaluation-and-testing.md).
+
+Run the reproducibility check with:
+
+```bash
+uv run python scripts/reproducibility_check.py --work-dir artifacts/repro
+```
+
+## Research context and scope
+
+WEAVE explores whether a deterministic, contained pipeline can turn underspecified weaving briefs into verifiable loom programs while keeping language models out of the correctness path. It also tests how far small instruction-tuned models can go under fixed acceptance gates, without letting model output bypass validation or capability checks.
+
+The current release implements the deterministic path. Offline language-model experiments are closed as diagnostics and were not selected for the application. Human evaluation and textile domain review remain future work; structure formulas and golden data are provisional until that review resumes.
+
+## Limitations and future work
+
+**Current limitations**
+
+- Single-user local/trusted deployment: no authentication, authorization, or TLS; one API worker with in-memory sessions and rate limits. Do not expose it to an untrusted network.
+- SQLite and the filesystem artifact store are the tested configuration. Automated checks run on Ubuntu CI and manual verification used Windows 11; PostgreSQL/Docker runtime, macOS manual setup, and clean-machine installs were not verified.
+- Human language acceptance, human-authored held-out evaluation, and textile domain review are deferred; formulas and golden data remain provisional.
+- The supported scope excludes rib, broken twill, arbitrary satin moves, multi-layer/Jacquard, loom machine files, interactive matrix/draft editing, automatic correction, and PDF export (`422`).
+- The simulator models dobby mechanics, not physically accurate yarn or loom behavior; fault injection is an internal test hook.
+- The frontend build has a chunk-size warning; browser performance has no physical-GPU profile; full frontend dependency/license and security review remains a follow-up.
+
+**Planned or deferred**
+
+- Resume human-reviewed seeds (target 300–600), human-authored held-out prompts (target 150–300), and textile domain review; update provisional formulas/goldens through recorded decisions.
+- If model work reopens, continue under the existing containment, dataset, and acceptance-gate rules; larger-model training requires an explicit decision.
+- Verify PostgreSQL/Docker and clean-machine installs; add shared session/rate-limit storage and authentication/TLS before public exposure.
+- Add interactive editing, a separately designed correction engine, additional structures/exports, and physical-GPU profiling.
+
+## Contributing and further reading
+
+There is no separate `CONTRIBUTING.md`. Contributions should follow the documented engineering rules:
+
+- Run the checks below before proposing a change.
+- Changes to documented decisions, acceptance thresholds, canonical serialization/grammar/IR major versions, or golden outputs require documented review; never regenerate goldens to hide failures.
+- Distinguish implemented behavior from deferred or experimental work; synthetic/assistant-authored diagnostics are not human acceptance evidence.
+- Never commit secrets, keys, raw or human data, model weights/adapters, checkpoints, or generated artifacts.
 
 ```bash
 uv run python scripts/check_docs.py
@@ -203,91 +233,24 @@ pnpm --dir apps/web test
 pnpm --dir apps/web test:e2e
 ```
 
-`test:e2e` reuses or starts API/Vite on ports `8000`/`5173`. CI runs Playwright with `--grep-invert "NFR-PERF"` (5 smoke tests); the 2 NFR performance tests run locally.
+`test:e2e` reuses or starts API and Vite on ports `8000` and `5173`. CI excludes the two performance browser tests; they run locally.
 
-## Research Context
+**Documentation and component notes**
 
-The project is based on requirements source `WEAVE-SRS-001` (Version 1.0, 10 December 2026). No formal numbered hypotheses are defined; the work is organized around four questions:
+- [Project overview and scope](docs/01-project-overview.md)
+- [Architecture and domain model](docs/02-architecture.md)
+- [Implementation review and decision register](docs/03-implementation-review.md)
+- [Language, compiler, validation, and drafting](docs/04-language-and-compiler.md)
+- [Evaluation, testing, and benchmarks](docs/05-evaluation-and-testing.md)
+- [Operations and reproducibility](docs/06-operations-and-reproducibility.md)
+- [Security and privacy](docs/07-security-and-privacy.md)
+- [Release and demo guide](docs/08-release-and-demo.md)
+- [API notes](apps/api/README.md), [web workspace notes](apps/web/README.md), and [ML notes](ml/README.md)
 
-- Can an informal brief become a typed, provenance-aware specification that records ambiguity and unsupported requests instead of silently guessing?
-- Can a fabric-level specification be mapped exactly to a bounded dobby model and verified by reconstruction?
-- Can a small language model be contained and evaluated under fixed gates, and does it improve on a deterministic baseline?
-- Can every stage be hashed, reloaded, exported, and re-simulated to the same logical artifacts?
+Pre-consolidation documents are preserved in git tag `v0.1.0-rc1`. CI runs on pushes and pull requests.
 
-The current scope is the deterministic R1 pipeline. The P6 SLM/front-end experiment is closed as synthetic diagnostic only and **not selected**. Human-reviewed seeds (0 supplied; budget 300–600), human-authored held-out prompts (0 supplied; budget 150–300), A1 language acceptance, and DR-01–DR-10 domain review remain deferred; synthetic/assistant-authored diagnostics are not acceptance-eligible. The 3B fallback is paused at a synced step-200 checkpoint with no result.
+## License and citation
 
-## Evaluation and Results
+MIT License — see [the license file](LICENSE). Copyright (c) 2026 Aditya Wagh.
 
-### Verification snapshot (2026-12-25)
-
-| Check | Result |
-|---|---|
-| Python (`uv run pytest -q`) | **951 passed** locally, 1 warning; CI: **950 passed, 1 skipped** (gitignored raw P6 dataset absent) |
-| Static checks | Ruff clean; strict mypy clean (80 core files); docs checker clean |
-| Frontend | Build passes (existing >500 kB chunk warning); **17 Vitest** passed; **7 Playwright** passed locally (**5** non-performance tests in CI) |
-| CI | Python and frontend jobs pass on `main` |
-
-### Deterministic performance
-
-Reference environment: Windows 11, i5-11320H, 8 GB RAM, GTX 1650, Python 3.12.1; browser measurements in headless Chromium 161 with software WebGL (SwiftShader), not a physical GPU. Command: `uv run python scripts/benchmark.py --output <path>`.
-
-| NFR | Workload | Target | Measured (median / p95 unless noted) |
-|---|---|---|---|
-| PERF-01 | Parse + semantic, 9,800-byte DSL | ≤ 500 ms | **6.21 ms / 8.62 ms** |
-| PERF-02 | Pattern 64×64, twill / diamond | ≤ 1,000 ms | **10.23 / 26.05 ms**; **15.72 / 24.12 ms** |
-| PERF-03 | Validation 256×256, worst invalid / valid | ≤ 2,000 ms | **1112.64 / 1275.68 ms**; **162.92 / 306.43 ms** |
-| PERF-04 | Draft 256×256, auto `dobby-4` | ≤ 5,000 ms | **231.11 / 239.92 ms** |
-| PERF-05 | 100-pick simulation, step / accelerated | functional + timing | **186.68 / 226.50 ms**; **188.28 / 243.50 ms**; matrices match |
-| PERF-06 | Live 256×256 end-to-end; zoom / fit frames | responsive 2D | **18.735 s**; **47.7 ms / 54.3 ms** (post-revamp full suite, headless SwiftShader) |
-| PERF-07 | 3D loom on-screen, headless SwiftShader | 30 FPS floor; 60 FPS target | **34.59 FPS** full suite (**39.51 FPS** isolated; software LOD); hardware-GPU 60 FPS target unprofiled |
-| PERF-08 | Model inference latency | reported separately | **Not applicable** to selected deterministic path |
-
-API smoke (in-process, SQLite): full synchronous design request 99.79 ms median / 121.61 ms p95; ZIP export + verification 58.95 / 65.65 ms.
-
-### Language-model diagnostics
-
-D-09 gates were unchanged: schema ≥ 95%, exact supported ≥ 85%, zero unsupported hallucinations, deterministic emitter validity 100%, clarification precision ≥ 80%, E2E ≥ 90%, and p95 latency ≤ 8 s (0.5B) / ≤ 15 s (1.5B). Datasets were synthetic or assistant-authored: `p6-synthetic-v9` (3,647), `p6-creative-v2` (17,355), and `p6-creative-independent-v1` (680).
-
-- **Historical local 0.5B LoRA v10:** passed all D-09 gates on the 129-prompt assistant-authored independent set (schema 0.975, exact 0.9375, E2E 0.950, p95 5.700 s), but is diagnostic only.
-- **Full 1.5B QLoRA:** validation 400 passed quality checks (schema 0.991, exact 0.9369, E2E 0.991) but failed `latency_p95` (39.137 s); independent 680 failed exact match (0.3882) and latency (61.875 s).
-- **Gemini front-end and deterministic hybrid:** both failed D-09 gates on validation and independent sets (independent exact 0.5411, E2E 0.8487, clarification precision 0.4878, p95 58.48 / 56.269 s); hybrid accuracy matched Gemini on the independent set.
-- **Outcome:** all runs had deterministic emitter validity 1.0 and zero unsupported structures accepted as supported. All results are synthetic/assistant-authored and **not acceptance evidence**; A1 is not claimed. Full tables and hashes are in [`docs/05-evaluation-and-testing.md`](docs/05-evaluation-and-testing.md).
-
-### Reproducibility
-
-`uv run python scripts/reproducibility_check.py --work-dir artifacts/repro` exits `0` with `"ok": true`. Offline recompilation reproduces the recorded IR, pattern, validation, draft, simulation, and final-matrix hashes; backup → fresh SQLite/artifact-store restore verified 14/14 artifacts and reproduced the same simulation and matrix hashes. Golden data is unchanged through P9; frozen versions are listed in [`docs/08-release-and-demo.md`](docs/08-release-and-demo.md).
-
-## Limitations and Future Work
-
-**Current limitations**
-
-- Single-user local/trusted deployment: no authentication, authorization, or TLS; single API worker with in-memory sessions and rate limits.
-- SQLite + filesystem store are the executed configuration; PostgreSQL/Docker runtime, Linux/macOS workstation installs, and clean-machine installs are unverified.
-- A1 language acceptance, human data, and DR-01–DR-10 textile domain review are deferred; formulas and golden data remain provisional.
-- Frozen R1 scope excludes rib, broken twill, arbitrary satin moves, multi-layer/Jacquard, machine files, interactive matrix/draft editing, the correction engine, and PDF export (`422`).
-- The simulator is a software dobby model, not a physical-loom or yarn-mechanics simulation; fault injection is an internal test hook.
-- Frontend build has a >500 kB chunk warning; browser performance has no physical-GPU profile; full frontend dependency/license and CSP/XSS review remains a follow-up.
-
-**Planned or deferred**
-
-- Resume human-reviewed seeds (300–600), held-out prompts (150–300), and DR-01–DR-10 review; update provisional formulas/goldens through recorded decisions.
-- If model work reopens, keep the containment, dataset, and D-09 guardrails; 3B training requires an owner decision.
-- Verify PostgreSQL/Docker and clean-machine installs; add shared session/rate-limit storage and authentication/TLS before public exposure.
-- Add interactive editing, a separately designed correction engine, more structures/exports, and hardware-GPU profiling.
-
-## Contributing
-
-No separate `CONTRIBUTING.md` exists. Contributions should follow the documented engineering rules:
-
-- Run docs, Ruff, mypy, pytest, frontend build/Vitest, and relevant Playwright checks before opening a pull request.
-- Changes to D-01–D-22, D-09 thresholds, canonical serialization/grammar/IR major versions, or golden outputs require a documented decision and review; never regenerate goldens to hide failures.
-- Distinguish implemented behavior from deferred/experimental work; synthetic diagnostics are never acceptance evidence.
-- Never commit secrets, keys, raw/human data, model weights/adapters, checkpoints, or generated artifacts.
-
-CI runs on pushes and pull requests. See [`docs/03-implementation-review.md`](docs/03-implementation-review.md) and [`docs/07-security-and-privacy.md`](docs/07-security-and-privacy.md) for change control and security rules.
-
-## License and Citation
-
-MIT License — see [`LICENSE`](LICENSE). Copyright (c) 2026 Aditya Wagh.
-
-No formal publication or BibTeX citation exists yet. Reference the repository directly: `https://github.com/AdityaWagh19/Weave` (version `0.1.0`; P9 baseline tag `v0.1.0-rc1`).
+No formal publication or BibTeX citation exists yet. Reference the repository directly: `https://github.com/AdityaWagh19/Weave` (version `0.1.0`; original release baseline tag `v0.1.0-rc1`).
