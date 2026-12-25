@@ -38,9 +38,11 @@
    Shared workspace primitives (WorkspacePrimitives.tsx)
    -------------------------------------------------------------------------- */
 
+/* base.css sets scroll-padding-top: 88px; the extra margin only has to cover
+   the part of a sticky site header that extends beyond that padding. */
 .ws-section {
   margin-top: 68px;
-  scroll-margin-top: calc(var(--ws-sticky-top, 0px) + 96px);
+  scroll-margin-top: max(0px, calc(var(--ws-sticky-top, 0px) - 26px));
 }
 
 .ws-section:focus {
@@ -81,7 +83,7 @@
 }
 
 #preview {
-  scroll-margin-top: calc(var(--ws-sticky-top, 0px) + 96px);
+  scroll-margin-top: max(0px, calc(var(--ws-sticky-top, 0px) - 26px));
 }
 
 .ws-panel {
@@ -3894,7 +3896,6 @@
 
   .ws-section {
     margin-top: 52px;
-    scroll-margin-top: calc(var(--ws-sticky-top, 0px) + 84px);
   }
 
   .ws-section__head {
