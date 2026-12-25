@@ -35,7 +35,13 @@ jobs:
           node-version: 22
           cache: pnpm
           cache-dependency-path: apps/web/pnpm-lock.yaml
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
       - run: pnpm install --frozen-lockfile
+      - run: uv sync --all-groups
+        working-directory: ${{ github.workspace }}
       - run: pnpm build
       - run: pnpm test
       - run: pnpm exec playwright install --with-deps chromium
