@@ -33,6 +33,28 @@ const WARP_SPAN = WARP_HALF * 2;
 const MAX_VISIBLE_ENDS = 48;
 const SHAFT_COLOURS = ["#c9b6ff", "#a7dcff", "#b1ecd0", "#ffe391", "#ffc7a8", "#bfe2ff"];
 
+/**
+ * Software WebGL (SwiftShader, llvmpipe) can render the clay scene at a usable
+ * frame rate with reduced detail, while hardware GPUs keep the full-quality
+ * path. D-12 explicitly allows reduced detail for the 30 FPS degraded floor.
+ */
+function isSoftwareWebGL(): boolean {
+  if (typeof document === "undefined") return false;
+  try {
+    const probe = document.createElement("canvas");
+    const gl = probe.getContext("webgl2") ?? probe.getContext("webgl");
+    if (!gl) return false;
+    const ext = gl.getExtension("WEBGL_debug_renderer_info");
+    const renderer = String(
+      ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
+    );
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return /swiftshader|llvmpipe|software|basic render/i.test(renderer);
+  } catch {
+    return false;
+  }
+}
+
 const UP = new THREE.Vector3(0, 1, 0);
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
@@ -884,6 +906,7 @@ function SceneContent(props: LoomSceneProps & { active: boolean }) {
 export default function Loom3DScene(props: LoomSceneProps) {
   const { onContextLost, reducedMotion, viewRequest } = props;
   const [sceneVisible, setSceneVisible] = useState(false);
+  const softwareRenderer = useMemo(() => isSoftwareWebGL(), []);
   const handleVisibility = useCallback((visible: boolean) => setSceneVisible(visible), []);
   const handleCreated = useCallback(
     ({ gl }: { gl: THREE.WebGLRenderer }) => {
@@ -903,8 +926,12 @@ export default function Loom3DScene(props: LoomSceneProps) {
   return (
     <Canvas
       frameloop="demand"
-      dpr={[1, 1.75]}
-      gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+      dpr={softwareRenderer ? 0.75 : [1, 1.75]}
+      gl={{
+        antialias: !softwareRenderer,
+        alpha: true,
+        powerPreference: "high-performance",
+      }}
       camera={{ position: [4.8, 3.5, 6.6], fov: 36, near: 0.1, far: 60 }}
       onCreated={handleCreated}
       style={{ width: "100%", height: "100%" }}

@@ -345,21 +345,27 @@ separate from the Python suite: Python 951 passed; frontend build + 17 Vitest +
 - Build: `pnpm --dir apps/web build` passes (`tsc --noEmit && vite build`;
   existing >500 kB chunk warning).
 - Vitest: **17 passed** across 4 files.
-- Playwright: full suite **7 passed** (27.8 s) against live API + Vite +
+- Playwright: full suite **7 passed** (34.3 s) against live API + Vite +
   WebSocket: landing/About/How-it-works navigation, samples gallery, guided
   demo interactions, live studio full pipeline, sample workspace non-WebGL
   fallback, NFR-PERF-06, NFR-PERF-07. Final measured PERF-06:
-  end-to-end 16.842 s, zoom frame 64.4 ms, fit frame 93.8 ms, canvas 783×380
-  CSS px, DPR 1; PERF-07: 181 frames / 3010.1 ms = 60.13 FPS, renderer ANGLE
-  (Google, Vulkan 1.3.0 SwiftShader), viewport 1280×900.
+  end-to-end 18.735 s, zoom frame 47.7 ms, fit frame 54.3 ms, canvas 783×380
+  CSS px, DPR 1; PERF-07 (loom scrolled on-screen, `inViewport=true`):
+  104 frames / 3006.9 ms = 34.59 FPS in the full suite (isolated perf run:
+  119 frames / 3011.7 ms = 39.51 FPS), renderer ANGLE (Google, Vulkan 1.3.0
+  SwiftShader), canvas 580×290, viewport 1280×900. The on-screen software-LOD
+  path is above the 30 FPS floor and below the unprofiled 60 FPS hardware-GPU
+  target; see [05-evaluation-and-testing.md](05-evaluation-and-testing.md) §9.4.
 - Visual verification at 1440 desktop and 390 mobile for all routes, studio
-  start/loaded states and the clay cast: no horizontal overflow
-  (`scrollWidth == clientWidth`), console errors `[]`; refreshed screenshots
-  stored only in the temp session folder.
+  start/loaded states, on-screen 3D loom and the clay cast: no horizontal
+  overflow (`scrollWidth == clientWidth`), console errors `[]`; refreshed
+  screenshots stored only in the temp session folder.
 - Studio revamp preserves all working workflows (prompt run, sample load,
   matrix/draft/validation/artifact inspection, simulation controls, loom/fallback,
-  exports) and leaves backend/API/DSL/state logic unchanged. The earlier R3F
-  console error was eliminated in the rewritten LoomView; mobile overflow was
+  exports) and leaves backend/API/DSL/state logic unchanged. No console or page
+  errors were observed in clean post-revamp runs across all sample routes,
+  prompt-hash updates and forced WebGL fallback; the earlier mid-edit R3F
+  error was not reproducible from the final source state. Mobile overflow was
   fixed via `position: relative` on `.sample-tabs` and `.pipeline__track`;
   `AppShell` hides the "Open the studio" CTA on `/studio`.
 - Docs: canonical `README.md` + `docs/01`–`08`; pre-consolidation docs preserved

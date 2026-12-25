@@ -533,7 +533,7 @@ server, SwiftShader; documented scene):
 | PERF-06 | 2D interaction fit frame | **228.8 ms** |
 | PERF-06 | Canvas size in viewport | **809×380 CSS px** |
 | PERF-06 | Giant-grid table handling | No table-open on the giant matrix (accessible table toggle remains available) |
-| PERF-07 | 3D loom reference scene in headless Chromium WebGL (ANGLE/SwiftShader) | **181 frames / 3.01 s = 60.16 FPS** (above 60 target and 30 floor) |
+| PERF-07 | 3D loom reference scene in headless Chromium WebGL (ANGLE/SwiftShader) | **181 frames / 3.01 s = 60.16 FPS** (P9 rAF sample; on-screen sampling correction below) |
 
 Caveats: PERF-06 is measured/pass for 2D responsiveness with the
 software/headless caveat (large matrices use viewport-culled cell cache + fast
@@ -544,6 +544,23 @@ not R1 runtime acceptance. The current Playwright `perf.spec.ts` checks zoom
 and fit frames against `< 250 ms` and the 3D scene against ≥ 30 FPS; a full-suite
 run can exhibit timing variance on the shared host, so isolated reruns are used
 only to confirm the measurement, never to hide a regression.
+
+Post-RC sampling correction and software LOD: the revamped workspace places the
+3D loom below the matrix/draft sections, and the scene pauses rendering while
+offscreen. The P9 PERF-07 script did not scroll the loom into view before
+sampling; in the revamped layout the canvas is below the fold and
+visibility-gated, so sampling at the workspace top counted browser
+`requestAnimationFrame` callbacks rather than on-screen scene rendering. The
+Playwright test now scrolls `#loom` into view and asserts the loom is inside the
+viewport before sampling. Software WebGL
+(SwiftShader/llvmpipe) uses reduced detail allowed by D-12 — 0.75 internal DPR
+and antialiasing off, while hardware GPUs keep `dpr` 1–1.75 with antialiasing.
+Post-RC on-screen headless SwiftShader measurements: **104 frames / 3006.9 ms =
+34.59 FPS** in the full suite (isolated perf run: 119 frames / 3011.7 ms =
+39.51 FPS) at canvas 580×290 and viewport 1280×900 (above the 30 FPS degraded
+floor, below the 60 FPS target). An on-screen probe before the LOD ran at
+~12.5 FPS under SwiftShader; the 60 FPS target on a physical GPU remains
+unprofiled.
 
 ## 10. Frontend testing, visual verification and post-RC revamp
 

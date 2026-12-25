@@ -100,7 +100,7 @@ interactive matrix/draft editing and the correction engine (D-15 waiver).
 | NFR-PERF-04 | Draft generation ≤ 5 s for supported patterns within configured shaft bound. | 256×256 twill, 4 shafts: median 231.11 ms / p95 239.92 ms. |
 | NFR-PERF-05 | Simulation supports ≥ 100 picks step mode plus configurable accelerated mode. | step median 186.68 ms (605 events); accelerated median 188.28 ms (606 events); final matrix matches. |
 | NFR-PERF-06 | 2D rendering responsive for 256×256 matrix on reference browser. | live request 15.12 s; zoom 160.8 ms; fit 228.8 ms; headless SwiftShader caveat. |
-| NFR-PERF-07 | 3D target 60 FPS with 30 FPS degraded floor for documented reference scene; reduced detail acceptable. | 60.16 FPS headless Chromium/SwiftShader; no physical-GPU profile. |
+| NFR-PERF-07 | 3D target 60 FPS with 30 FPS degraded floor for documented reference scene; reduced detail acceptable. | P9 snapshot 60.16 FPS; post-RC on-screen SwiftShader software-LOD 34.59 FPS full suite / 39.51 FPS isolated (above 30 FPS floor; see [05](05-evaluation-and-testing.md) §9.4); no physical-GPU profile. |
 | NFR-PERF-08 | Model inference latency measured/reported separately with model, quantization and hardware. | Not applicable to selected deterministic path; P6 diagnostics recorded separately. |
 
 Reliability: failed model call does not corrupt an existing design; failed

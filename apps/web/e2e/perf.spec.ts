@@ -78,6 +78,7 @@ test("NFR-PERF-07: 3D loom reference scene sustains the 30 FPS floor", async ({ 
   await page.goto("/#/demo/scarf");
   await expect(page.getByTestId("loom-view")).toBeVisible();
   await expect(page.getByTestId("loom-canvas-host").locator("canvas")).toBeVisible();
+  await page.locator("#loom").scrollIntoViewIfNeeded();
   await page.waitForTimeout(1200);
 
   const sample = await page.evaluate(async () => {
@@ -86,6 +87,8 @@ test("NFR-PERF-07: 3D loom reference scene sustains the 30 FPS floor", async ({ 
       '[data-testid="loom-canvas-host"] canvas',
     ) as HTMLCanvasElement | null;
     if (!canvas) throw new Error("loom canvas missing");
+    const rect = view?.getBoundingClientRect();
+    const inViewport = Boolean(rect && rect.bottom > 0 && rect.top < window.innerHeight);
     let renderer = "unknown";
     try {
       const gl = canvas.getContext("webgl2") || canvas.getContext("webgl");
@@ -115,6 +118,8 @@ test("NFR-PERF-07: 3D loom reference scene sustains the 30 FPS floor", async ({ 
       elapsedMs,
       fps: (frames * 1000) / elapsedMs,
       gpuRenderer: renderer,
+      canvasSize: `${canvas.width}x${canvas.height}`,
+      inViewport,
       viewport: `${window.innerWidth}x${window.innerHeight}`,
     };
   });
@@ -122,5 +127,6 @@ test("NFR-PERF-07: 3D loom reference scene sustains the 30 FPS floor", async ({ 
   const report = { nfr: "NFR-PERF-07", ...sample };
   console.log(`FRONTEND_PERF ${JSON.stringify(report)}`);
   expect(sample.rendererKind).toBe("webgl");
+  expect(sample.inViewport).toBe(true);
   expect(sample.fps).toBeGreaterThanOrEqual(30);
 });
