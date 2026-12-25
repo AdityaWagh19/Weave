@@ -1,6 +1,6 @@
 import clsx from "clsx";
-import { Filter, ShieldCheck, X } from "lucide-react";
-import { useId } from "react";
+import { ArrowUp, CircleHelp, Filter, MapPin, ShieldCheck, TriangleAlert, X } from "lucide-react";
+import { memo, useId } from "react";
 
 import {
   ALL_FILTERS,
@@ -12,6 +12,14 @@ import {
 } from "../../lib/findings";
 import { shortHash } from "../../lib/hooks";
 import { EmptyState, StatusChip } from "../ui";
+import {
+  Callout,
+  Collapsible,
+  StatTile,
+  Tag,
+  WorkspaceSection,
+  type WsTone,
+} from "./WorkspacePrimitives";
 
 export interface ValidationInspectorProps {
   validation: NormalizedValidation;
@@ -56,23 +64,21 @@ function FindingsList({
 }) {
   if (validation.findings.length === 0) {
     return (
-      <div className="validation-empty" role="status">
+      <div className="ws-panel validation-empty" role="status">
         {validation.statusKind === "valid" ? (
           <>
             <ShieldCheck size={20} aria-hidden="true" />
             <p>
-              <strong>No findings.</strong> The backend report marked this validation{" "}
-              <strong>valid ✓</strong> with zero findings. This panel only displays the returned report.
+              <strong>No findings.</strong> The server marked this validation valid with zero findings.
+              This panel only shows the report it returned.
             </p>
           </>
         ) : validation.statusKind === "inconclusive" ? (
           <>
-            <span className="validation-empty__mark" aria-hidden="true">
-              ?
-            </span>
+            <CircleHelp size={20} aria-hidden="true" />
             <p>
-              <strong>Inconclusive — not a pass.</strong> The report contains no findings, but its status is
-              inconclusive, so validity was not confirmed.
+              <strong>Inconclusive — not a pass.</strong> The report has no findings, but its status is
+              inconclusive, so validity wasn&apos;t confirmed.
             </p>
           </>
         ) : (
@@ -81,8 +87,8 @@ function FindingsList({
               –
             </span>
             <p>
-              The report did not include any findings and its status ({validation.statusRaw ?? "not reported"})
-              does not confirm validity.
+              The report didn&apos;t include any findings, and its status (
+              {validation.statusRaw ?? "not reported"}) doesn&apos;t confirm validity.
             </p>
           </>
         )}
@@ -102,8 +108,9 @@ function FindingsList({
           </button>
         }
       >
-        {validation.findings.length} finding(s) exist in the report; widen the severity, direction or rule
-        filter to see them.
+        {validation.findings.length}{" "}
+        {validation.findings.length === 1 ? "finding exists" : "findings exist"} in the report. Widen or
+        clear the severity, direction or rule filter to see them.
       </EmptyState>
     );
   }
@@ -114,109 +121,140 @@ function FindingsList({
         const active = activeFindingId === finding.id;
         const meta = SEVERITY_META[finding.severity];
         const hasCoords = finding.coordinates.length > 0 || finding.span != null;
+        const hasEvidence = Object.keys(finding.evidence).length > 0;
+        const hasDetails =
+          hasCoords ||
+          finding.expected.length > 0 ||
+          finding.actual != null ||
+          finding.totalOccurrences > 1 ||
+          Boolean(finding.suggestion) ||
+          hasEvidence;
+        const cellCount = finding.coordinates.length;
         return (
           <li key={finding.id}>
             <article
               className={clsx("finding", `finding--${finding.severity}`, active && "is-active")}
-              role="button"
-              tabIndex={0}
-              aria-pressed={active}
-              aria-label={`${meta.label} finding ${finding.ruleId}: ${finding.message}. ${
-                hasCoords ? "Activate to highlight its coordinates in the matrix." : "No coordinates reported."
-              }`}
-              onClick={() => (active ? onClearActive() : onActivate(finding))}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  if (active) onClearActive();
-                  else onActivate(finding);
-                }
-              }}
               data-testid={`finding-${finding.ruleId}`}
             >
-              <div className="finding__head">
-                <StatusChip tone={meta.tone as "error" | "warn" | "info" | "inconclusive"} symbol={meta.symbol} size="sm">
-                  {meta.label}
-                </StatusChip>
-                <code className="code-pill finding__rule">{finding.ruleId}</code>
-                {finding.category ? <span className="meta-chip">{finding.category}</span> : null}
-                {finding.direction ? (
-                  <span className="meta-chip" title={finding.directionInferred ? "Direction inferred from the finding message" : "Direction reported by the backend"}>
-                    direction: {finding.direction}
-                    {finding.directionInferred ? " (inferred)" : ""}
-                  </span>
-                ) : null}
-                {finding.boundaryCrossing ? (
-                  <span className="meta-chip meta-chip--warn">boundary-crossing</span>
-                ) : null}
-                {finding.inconclusive ? (
-                  <span className="meta-chip meta-chip--inconclusive">inconclusive</span>
-                ) : null}
-                <span className="finding__linked" aria-hidden="true">
-                  {active ? "Highlighted in matrix" : hasCoords ? "Select to locate" : ""}
+              <button
+                type="button"
+                className="finding__main"
+                aria-pressed={active}
+                aria-label={`${meta.label} finding ${finding.ruleId}: ${finding.message}. ${
+                  hasCoords
+                    ? "Activate to highlight its coordinates in the matrix."
+                    : "No coordinates reported."
+                }`}
+                onClick={() => (active ? onClearActive() : onActivate(finding))}
+              >
+                <span className="finding__tags">
+                  <StatusChip
+                    tone={meta.tone as "error" | "warn" | "info" | "inconclusive"}
+                    symbol={meta.symbol}
+                    size="sm"
+                  >
+                    {meta.label}
+                  </StatusChip>
+                  <code className="finding__rule">{finding.ruleId}</code>
+                  {finding.category ? <Tag>{finding.category}</Tag> : null}
+                  {finding.direction ? (
+                    <Tag
+                      title={
+                        finding.directionInferred
+                          ? "Direction inferred from the finding message"
+                          : "Direction reported by the server"
+                      }
+                    >
+                      direction: {finding.direction}
+                      {finding.directionInferred ? " (inferred)" : ""}
+                    </Tag>
+                  ) : null}
+                  {finding.boundaryCrossing ? <Tag tone="warn">boundary crossing</Tag> : null}
+                  {finding.inconclusive ? <Tag tone="inconclusive">inconclusive</Tag> : null}
                 </span>
-              </div>
-              <p className="finding__message">{finding.message}</p>
-              <div className="finding__evidence">
-                {finding.expected.length > 0 ? (
-                  <div className="finding__kv">
-                    <span className="finding__k">Expected</span>
-                    <span className="finding__v">{finding.expected.join(" · ")}</span>
-                  </div>
-                ) : null}
-                {finding.actual != null ? (
-                  <div className="finding__kv">
-                    <span className="finding__k">Actual</span>
-                    <span className="finding__v">{finding.actual}</span>
-                  </div>
-                ) : null}
-                {finding.coordinates.length > 0 ? (
-                  <div className="finding__kv finding__kv--coords">
-                    <span className="finding__k">Coordinates</span>
-                    <span className="finding__v finding__coords">
-                      {finding.coordinates.slice(0, 8).map((coord, index) => (
-                        <code key={`${coord.x},${coord.y},${index}`} className="coord-chip">
-                          end {coord.x + 1}, pick {coord.y + 1}
-                        </code>
-                      ))}
-                      {finding.coordinates.length > 8 ? (
-                        <span className="meta-text">+{finding.coordinates.length - 8} more</span>
-                      ) : null}
-                    </span>
-                  </div>
-                ) : null}
-                {finding.span && (finding.span.start || finding.span.end) ? (
-                  <div className="finding__kv">
-                    <span className="finding__k">Span</span>
-                    <span className="finding__v">
-                      {finding.span.start
-                        ? `start end ${finding.span.start.x + 1}, pick ${finding.span.start.y + 1}`
-                        : "start —"}{" "}
-                      →{" "}
-                      {finding.span.end
-                        ? `end end ${finding.span.end.x + 1}, pick ${finding.span.end.y + 1}`
-                        : "end —"}
-                    </span>
-                  </div>
-                ) : null}
-                {finding.totalOccurrences > 1 ? (
-                  <div className="finding__kv">
-                    <span className="finding__k">Total occurrences</span>
-                    <span className="finding__v">{finding.totalOccurrences}</span>
-                  </div>
-                ) : null}
-                {finding.suggestion ? (
-                  <div className="finding__kv">
-                    <span className="finding__k">Suggested action</span>
-                    <span className="finding__v">{finding.suggestion}</span>
-                  </div>
-                ) : null}
-              </div>
-              {Object.keys(finding.evidence).length > 0 ? (
-                <details className="finding__details" onClick={(event) => event.stopPropagation()}>
-                  <summary>Evidence JSON</summary>
-                  <pre>{JSON.stringify(finding.evidence, null, 2)}</pre>
-                </details>
+                <span className="finding__message">{finding.message}</span>
+                <span className="finding__locate">
+                  <MapPin size={13} aria-hidden="true" />
+                  {active
+                    ? "Highlighted in the matrix — select again to clear"
+                    : hasCoords
+                      ? `Select to highlight in the matrix${
+                          cellCount > 0
+                            ? ` (${cellCount} ${cellCount === 1 ? "cell" : "cells"})`
+                            : ""
+                        }`
+                      : "No coordinates in the matrix"}
+                </span>
+              </button>
+              {hasDetails ? (
+                <Collapsible
+                  className="finding__details"
+                  summary="Evidence & coordinates"
+                >
+                  <dl className="finding__evidence">
+                    {finding.expected.length > 0 ? (
+                      <div className="finding__kv">
+                        <dt>Expected</dt>
+                        <dd>{finding.expected.join(" · ")}</dd>
+                      </div>
+                    ) : null}
+                    {finding.actual != null ? (
+                      <div className="finding__kv">
+                        <dt>Actual</dt>
+                        <dd>{finding.actual}</dd>
+                      </div>
+                    ) : null}
+                    {finding.coordinates.length > 0 ? (
+                      <div className="finding__kv finding__kv--coords">
+                        <dt>Coordinates</dt>
+                        <dd className="finding__coords">
+                          {finding.coordinates.slice(0, 8).map((coord, index) => (
+                            <code key={`${coord.x},${coord.y},${index}`} className="coord-chip">
+                              end {coord.x + 1}, pick {coord.y + 1}
+                            </code>
+                          ))}
+                          {finding.coordinates.length > 8 ? (
+                            <span className="meta-text">
+                              +{finding.coordinates.length - 8} more
+                            </span>
+                          ) : null}
+                        </dd>
+                      </div>
+                    ) : null}
+                    {finding.span && (finding.span.start || finding.span.end) ? (
+                      <div className="finding__kv">
+                        <dt>Span</dt>
+                        <dd>
+                          {finding.span.start
+                            ? `start: end ${finding.span.start.x + 1}, pick ${finding.span.start.y + 1}`
+                            : "start: —"}{" "}
+                          →{" "}
+                          {finding.span.end
+                            ? `end: end ${finding.span.end.x + 1}, pick ${finding.span.end.y + 1}`
+                            : "end: —"}
+                        </dd>
+                      </div>
+                    ) : null}
+                    {finding.totalOccurrences > 1 ? (
+                      <div className="finding__kv">
+                        <dt>Total occurrences</dt>
+                        <dd>{finding.totalOccurrences}</dd>
+                      </div>
+                    ) : null}
+                    {finding.suggestion ? (
+                      <div className="finding__kv">
+                        <dt>Suggested action</dt>
+                        <dd>{finding.suggestion}</dd>
+                      </div>
+                    ) : null}
+                  </dl>
+                  {hasEvidence ? (
+                    <div className="finding__json">
+                      <span className="finding__json-label">Raw evidence</span>
+                      <pre>{JSON.stringify(finding.evidence, null, 2)}</pre>
+                    </div>
+                  ) : null}
+                </Collapsible>
               ) : null}
             </article>
           </li>
@@ -226,7 +264,7 @@ function FindingsList({
   );
 }
 
-export function ValidationInspector({
+function ValidationInspectorView({
   validation,
   filters,
   onFiltersChange,
@@ -252,25 +290,17 @@ export function ValidationInspector({
   }
 
   return (
-    <section id="validation" className="ws-card validation-card" aria-labelledby="validation-title">
-      <div className="ws-card__head">
-        <div>
-          <p className="eyebrow">Validation</p>
-          <h2 id="validation-title" className="card-title">
-            Findings & evidence
-          </h2>
-          <p className="card-subtitle">
-            Findings are reported by the backend validator. Inconclusive is shown separately and is never
-            styled as a pass.
-          </p>
-        </div>
-        <div className="ws-card__chips">
+    <WorkspaceSection
+      id="validation"
+      index="03"
+      eyebrow="Validation"
+      title="Findings & evidence."
+      titleId="validation-title"
+      lede="Every finding comes straight from the server's validator, with exact end and pick coordinates where reported. Inconclusive results are never shown as a pass."
+      meta={
+        <>
           {validation.present ? (
-            <StatusChip
-              tone={summaryTone(validation.statusKind)}
-              symbol={validation.statusSymbol}
-              size="md"
-            >
+            <StatusChip tone={summaryTone(validation.statusKind)} symbol={validation.statusSymbol} size="md">
               {validation.statusLabel}
               {validation.scope ? ` · ${validation.scope} scope` : ""}
             </StatusChip>
@@ -279,113 +309,113 @@ export function ValidationInspector({
               No report
             </StatusChip>
           )}
-          {validation.reportId ? <span className="meta-chip">{validation.reportId}</span> : null}
-        </div>
-      </div>
-
+          {validation.reportId ? (
+            <Tag mono title={validation.reportId}>
+              {validation.reportId}
+            </Tag>
+          ) : null}
+        </>
+      }
+    >
       {!validation.present ? (
-        <EmptyState
-          tone="mist"
-          icon={<span aria-hidden="true">◇</span>}
-          title="No validation report in this result"
-        >
-          Validation only runs once an upstream artifact exists. Clarify or unsupported requests never
-          reach it, and failed earlier stages produce no report.
-        </EmptyState>
+        <div className="ws-panel">
+          <EmptyState tone="mist" title="No validation report in this result">
+            Validation only runs once a pattern exists. Requests that stop for clarification or fall
+            outside the supported range never reach it, and earlier failures produce no report.
+          </EmptyState>
+        </div>
       ) : (
-        <>
-          <div className="validation-summary">
-            <div className="validation-counts" role="group" aria-label="Finding counts">
-              {(
-                [
-                  ["errors", "error", "Errors"],
-                  ["warnings", "warning", "Warnings"],
-                  ["info", "info", "Info"],
-                  ["inconclusive", "inconclusive", "Inconclusive"],
-                ] as Array<[keyof NormalizedValidation["counts"], SeverityKey, string]>
-              ).map(([key, severity, label]) => {
-                const meta = SEVERITY_META[severity];
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    className={clsx(
-                      "count-tile",
-                      `count-tile--${meta.tone}`,
-                      filters.severity === severity && "is-active",
-                    )}
-                    aria-pressed={filters.severity === severity}
-                    onClick={() =>
-                      onFiltersChange({
-                        ...filters,
-                        severity: filters.severity === severity ? "all" : severity,
-                      })
-                    }
-                  >
-                    <span className="count-tile__symbol" aria-hidden="true">
-                      {meta.symbol}
-                    </span>
-                    <span className="count-tile__value">{validation.counts[key]}</span>
-                    <span className="count-tile__label">{label}</span>
-                  </button>
-                );
-              })}
-              <div className="count-tile count-tile--total" aria-label={`Total findings: ${validation.counts.total}`}>
-                <span className="count-tile__symbol" aria-hidden="true">
-                  Σ
-                </span>
-                <span className="count-tile__value">{validation.counts.total}</span>
-                <span className="count-tile__label">Total</span>
-              </div>
-            </div>
-            <div className="validation-report-meta">
-              <span>
-                <span className="meta-text">report hash </span>
+        <div className="validation-body">
+          <div className="validation-counts" role="group" aria-label="Finding counts">
+            {(
+              [
+                ["errors", "error", "Errors"],
+                ["warnings", "warning", "Warnings"],
+                ["info", "info", "Info"],
+                ["inconclusive", "inconclusive", "Inconclusive"],
+              ] as Array<[keyof NormalizedValidation["counts"], SeverityKey, string]>
+            ).map(([key, severity, label]) => {
+              const meta = SEVERITY_META[severity];
+              const selected = filters.severity === severity;
+              return (
+                <StatTile
+                  key={key}
+                  value={validation.counts[key]}
+                  label={label}
+                  tone={meta.tone as WsTone}
+                  active={selected}
+                  ariaPressed={selected}
+                  ariaLabel={`${label}: ${validation.counts[key]}${selected ? ", filter active" : ""}`}
+                  onClick={() =>
+                    onFiltersChange({
+                      ...filters,
+                      severity: selected ? "all" : severity,
+                    })
+                  }
+                />
+              );
+            })}
+            <StatTile
+              value={validation.counts.total}
+              label="Total"
+              tone="total"
+              ariaLabel={`Total findings: ${validation.counts.total}`}
+            />
+          </div>
+
+          <dl className="validation-meta">
+            <div>
+              <dt>Report hash</dt>
+              <dd>
                 <code className="code-pill" title={validation.reportHash ?? undefined}>
                   {shortHash(validation.reportHash, 14)}
                 </code>
-              </span>
-              {validation.artifactHash ? (
-                <span>
-                  <span className="meta-text">artifact hash </span>
+              </dd>
+            </div>
+            {validation.artifactHash ? (
+              <div>
+                <dt>Artifact hash</dt>
+                <dd>
                   <code className="code-pill" title={validation.artifactHash}>
                     {shortHash(validation.artifactHash, 14)}
                   </code>
-                </span>
-              ) : null}
-              {validation.statusRaw ? (
-                <span className="meta-text">
-                  backend status: <code className="inline-code">{validation.statusRaw}</code>
-                  {validation.ok != null ? ` · ok=${String(validation.ok)}` : ""}
-                </span>
-              ) : null}
-            </div>
-          </div>
+                </dd>
+              </div>
+            ) : null}
+            {validation.statusRaw ? (
+              <div>
+                <dt>Reported status</dt>
+                <dd>
+                  <code className="inline-code">{validation.statusRaw}</code>
+                  {validation.ok != null ? (
+                    <span className="meta-text"> · ok={String(validation.ok)}</span>
+                  ) : null}
+                </dd>
+              </div>
+            ) : null}
+          </dl>
 
           {validation.statusKind === "inconclusive" || validation.counts.inconclusive > 0 ? (
-            <div className="inconclusive-note" role="note">
-              <span className="inconclusive-note__mark" aria-hidden="true">
-                ?
-              </span>
+            <Callout tone="note" icon={<CircleHelp size={18} />} title="Inconclusive is not a pass">
               <p>
-                <strong>Inconclusive is not valid.</strong>{" "}
-                {validation.counts.inconclusive} inconclusive finding(s) were reported; the checker could
-                not decide them. Treat this result as unresolved until the backend reports a conclusive
-                validation.
+                {validation.counts.inconclusive} inconclusive{" "}
+                {validation.counts.inconclusive === 1 ? "finding was" : "findings were"} reported — the
+                checker couldn&apos;t decide {validation.counts.inconclusive === 1 ? "it" : "them"}. Treat
+                this result as unresolved until the server returns a conclusive validation.
               </p>
-            </div>
+            </Callout>
           ) : null}
           {validation.statusKind === "valid_with_warnings" ? (
-            <div className="warning-note" role="note">
-              <span aria-hidden="true">!</span>
+            <Callout tone="warn" icon={<TriangleAlert size={18} />} title="Valid, with warnings">
               <p>
-                <strong>Valid with warnings.</strong> The backend marked the artifact valid while reporting{" "}
-                {validation.counts.warnings} warning(s). Review them below.
+                The server marked this artifact valid while reporting {validation.counts.warnings}{" "}
+                {validation.counts.warnings === 1 ? "warning" : "warnings"}. Review{" "}
+                {validation.counts.warnings === 1 ? "it" : "them"} below.
               </p>
-            </div>
+            </Callout>
           ) : null}
 
-          <div className="filter-bar" role="search" aria-label="Filter findings">
+          <div className="filter-bar ws-panel" role="search" aria-label="Filter findings">
             <div className="filter-bar__field">
               <label htmlFor={severityId} className="field-label">
                 Severity
@@ -395,14 +425,17 @@ export function ValidationInspector({
                 className="select"
                 value={filters.severity}
                 onChange={(event) =>
-                  onFiltersChange({ ...filters, severity: event.target.value as FindingFilters["severity"] })
+                  onFiltersChange({
+                    ...filters,
+                    severity: event.target.value as FindingFilters["severity"],
+                  })
                 }
               >
                 <option value="all">All severities</option>
-                <option value="error">✕ Error</option>
-                <option value="warning">! Warning</option>
-                <option value="info">i Info</option>
-                <option value="inconclusive">? Inconclusive</option>
+                <option value="error">Error</option>
+                <option value="warning">Warning</option>
+                <option value="info">Info</option>
+                <option value="inconclusive">Inconclusive</option>
               </select>
             </div>
             <div className="filter-bar__field">
@@ -443,7 +476,8 @@ export function ValidationInspector({
             </div>
             <div className="filter-bar__meta">
               <span role="status" aria-live="polite">
-                Showing {filteredFindings.length} of {validation.findings.length} findings
+                Showing {filteredFindings.length} of {validation.findings.length}{" "}
+                {validation.findings.length === 1 ? "finding" : "findings"}
               </span>
               {filtersActive ? (
                 <button
@@ -455,8 +489,12 @@ export function ValidationInspector({
                 </button>
               ) : null}
               {activeFindingId && onLocateActive ? (
-                <button type="button" className="btn btn--primary btn--sm" onClick={onLocateActive}>
-                  Show active finding in matrix ↑
+                <button
+                  type="button"
+                  className="btn btn--primary btn--sm filter-bar__locate"
+                  onClick={onLocateActive}
+                >
+                  <ArrowUp size={14} aria-hidden="true" /> Locate in matrix
                 </button>
               ) : null}
             </div>
@@ -470,8 +508,10 @@ export function ValidationInspector({
             onClearActive={onClearActive}
             onResetFilters={() => onFiltersChange({ ...ALL_FILTERS })}
           />
-        </>
+        </div>
       )}
-    </section>
+    </WorkspaceSection>
   );
 }
+
+export const ValidationInspector = memo(ValidationInspectorView);

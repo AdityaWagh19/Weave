@@ -1,83 +1,115 @@
 /*
- * WEAVE design tokens — adapted from the Geniestudio reference
- * (variables.css / tokens.json / DESIGN.md at the repo root).
- * Light "soft daylight notebook": sky canvas, bone cards, charcoal pills,
- * iris accent only, pastel washes. CSS custom properties only.
+ * WEAVE design system tokens
+ * Visual direction: soft daylight studio editorial — pale sky canvas, ink type,
+ * charcoal actions, restrained geometry, pastel washes, soft clay assets.
+ * Reference: inspo.mp4 / Geniestudio language adapted for a weaving studio.
  */
-:root {
-  /* Colors */
-  --color-sky-tint: #ebf5ff;
-  --color-paper-white: #ffffff;
-  --color-bone-white: #fafdff;
-  --color-mist-gray: #f6f7f8;
-  --color-ink: #0a0d12;
-  --color-charcoal: #181d27;
-  --color-graphite: #535862;
-  --color-fog: #93979f;
-  --color-slate-shadow: #3b3d41;
-  --color-iris-blue: #0069e0;
-  --color-iris-bright: rgb(71, 157, 255);
-  --gradient-iris-blue: linear-gradient(rgb(71, 157, 255) 11.43%, rgb(0, 105, 224) 78.2%);
-  --color-sky-blue: #0099ff;
-  --color-lavender-wash: #f1e6ff;
-  --color-mint-wash: #d3f6e3;
-  --color-powder-blue: #cce7ff;
-  --color-solar-wash: #fff2be;
-  --gradient-solar-gradient: linear-gradient(rgb(255, 249, 224) 0%, rgb(255, 236, 163) 100%);
-  --color-violet-gradient: #e4ccff;
-  --gradient-violet-gradient: linear-gradient(rgb(244, 235, 255) 0%, rgb(228, 204, 255) 100%);
-  --color-aqua-gradient: #c2e9ff;
-  --gradient-aqua-gradient: linear-gradient(rgb(229, 246, 255) 0%, rgb(194, 233, 255) 100%);
-  --color-peach-wash: #ffd1b8;
-  --gradient-peach-gradient: linear-gradient(rgb(255, 242, 235) 0%, rgb(255, 209, 184) 100%);
 
-  /* Typography — Font Families */
-  --font-aeonik: "Aeonik", "Söhne", "Inter", ui-sans-serif, system-ui, -apple-system,
+:root {
+  /* Typography — self-hosted variable fonts loaded in main.tsx */
+  --font-display: "Geist Variable", "Geist", "Inter", ui-sans-serif, system-ui, -apple-system,
     BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-geist: "Geist", "Inter", ui-sans-serif, system-ui, -apple-system,
+  --font-geist: "Geist Variable", "Geist", "Inter", ui-sans-serif, system-ui, -apple-system,
     BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "Geist Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas,
+  --font-aeonik: var(--font-display);
+  --font-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas,
     monospace;
 
-  /* Typography — Scale */
-  --text-caption: 10px;
-  --leading-caption: 1.4;
-  --tracking-caption: -0.1px;
-  --text-body-sm: 14px;
-  --leading-body-sm: 1.14;
-  --tracking-body-sm: -0.14px;
-  --text-body: 16px;
-  --leading-body: 1.35;
-  --tracking-body: 0px;
-  --text-body-lg: 18px;
-  --leading-body-lg: 1.33;
-  --tracking-body-lg: -0.18px;
-  --text-subheading: 20px;
-  --leading-subheading: 1.4;
-  --tracking-subheading: -0.2px;
-  --text-heading-sm: 24px;
-  --leading-heading-sm: 1.17;
-  --tracking-heading-sm: -0.48px;
-  --text-heading: 32px;
-  --leading-heading: 1.25;
-  --tracking-heading: -0.64px;
-  --text-heading-lg: 48px;
-  --leading-heading-lg: 1.17;
-  --tracking-heading-lg: -0.96px;
-  --text-display: 72px;
-  --leading-display: 1.11;
-  --tracking-display: -1.44px;
-  --text-hero: 148px;
-  --leading-hero: 1.05;
-  --tracking-hero: -2.96px;
+  /* Core palette */
+  --color-sky-tint: #ebf5ff;
+  --color-sky-soft: #f4f9ff;
+  --color-paper-white: #ffffff;
+  --color-bone-white: #fafdff;
+  --color-mist-gray: #f2f5f8;
+  --color-line: #d8e2ec;
+  --color-line-strong: #bfcfdd;
 
-  /* Typography — Weights (display never goes above 500) */
+  --color-ink: #0a0d12;
+  --color-charcoal: #181d27;
+  --color-graphite: #4d5561;
+  --color-fog: #667080;
+  --color-muted: #7c8592;
+  --color-slate-shadow: #3b3d41;
+
+  --color-iris-blue: #0069e0;
+  --color-iris-deep: #0052b4;
+  --color-iris-bright: #479dff;
+  --color-sky-blue: #0077d4;
+  --gradient-iris-blue: linear-gradient(rgb(71, 157, 255) 11.43%, rgb(0, 105, 224) 78.2%);
+
+  /* Pastel washes (reference palette) */
+  --color-lavender-wash: #f1e6ff;
+  --color-lavender-deep: #e4ccff;
+  --color-mint-wash: #d3f6e3;
+  --color-mint-deep: #bfe9d2;
+  --color-powder-blue: #cce7ff;
+  --color-powder-deep: #c2e9ff;
+  --color-solar-wash: #fff2be;
+  --color-peach-wash: #ffd1b8;
+  --gradient-solar-gradient: linear-gradient(rgb(255, 249, 224) 0%, rgb(255, 236, 163) 100%);
+  --gradient-violet-gradient: linear-gradient(rgb(244, 235, 255) 0%, rgb(228, 204, 255) 100%);
+  --gradient-aqua-gradient: linear-gradient(rgb(229, 246, 255) 0%, rgb(194, 233, 255) 100%);
+  --gradient-peach-gradient: linear-gradient(rgb(255, 242, 235) 0%, rgb(255, 209, 184) 100%);
+
+  /* Semantic status */
+  --color-ok-bg: #e6f5ed;
+  --color-ok-fg: #0f6b46;
+  --color-warn-bg: #fff3cf;
+  --color-warn-fg: #7a5200;
+  --color-error-bg: #ffe9e3;
+  --color-error-fg: #a43218;
+  --color-info-bg: #e7f1ff;
+  --color-info-fg: #0b5fbf;
+  --color-inconclusive-bg: #f1e6ff;
+  --color-inconclusive-fg: #55318c;
+
+  /* Surfaces */
+  --surface-sky-canvas: var(--color-sky-tint);
+  --surface-paper-card: var(--color-bone-white);
+  --surface-pure-white: var(--color-paper-white);
+  --surface-mist-section: var(--color-mist-gray);
+
+  /* Typography scale */
+  --text-caption: 11px;
+  --leading-caption: 1.4;
+  --tracking-caption: 0.02em;
+  --text-body-sm: 13px;
+  --leading-body-sm: 1.45;
+  --tracking-body-sm: -0.003em;
+  --text-body: 15px;
+  --leading-body: 1.55;
+  --tracking-body: -0.008em;
+  --text-body-lg: 17px;
+  --leading-body-lg: 1.55;
+  --tracking-body-lg: -0.012em;
+  --text-subheading: 19px;
+  --leading-subheading: 1.35;
+  --tracking-subheading: -0.02em;
+  --text-heading-sm: 22px;
+  --leading-heading-sm: 1.25;
+  --tracking-heading-sm: -0.025em;
+  --text-heading: 30px;
+  --leading-heading: 1.18;
+  --tracking-heading: -0.03em;
+  --text-heading-lg: 44px;
+  --leading-heading-lg: 1.08;
+  --tracking-heading-lg: -0.035em;
+  --text-display: 64px;
+  --leading-display: 1.02;
+  --tracking-display: -0.04em;
+  --text-hero: 82px;
+  --leading-hero: 0.98;
+  --tracking-hero: -0.045em;
+
+  --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
 
   /* Spacing */
-  --spacing-unit: 8px;
+  --spacing-unit: 4px;
+  --spacing-4: 4px;
   --spacing-8: 8px;
+  --spacing-12: 12px;
   --spacing-16: 16px;
   --spacing-24: 24px;
   --spacing-32: 32px;
@@ -87,66 +119,44 @@
   --spacing-64: 64px;
   --spacing-80: 80px;
   --spacing-88: 88px;
+  --spacing-96: 96px;
   --spacing-120: 120px;
   --spacing-160: 160px;
 
   /* Layout */
   --page-max-width: 1200px;
-  --section-gap: 80px;
-  --card-padding: 40px;
-  --element-gap: 24px;
+  --page-narrow-width: 760px;
+  --section-gap: 96px;
+  --card-padding: 28px;
+  --element-gap: 20px;
 
-  /* Border Radius */
-  --radius-lg: 8px;
-  --radius-2xl: 16px;
-  --radius-3xl: 24px;
-  --radius-3xl-2: 32px;
-  --radius-3xl-3: 36px;
-  --radius-full: 90px;
-  --radius-full-2: 9999px;
+  /* Radii — restrained by default; no pill-default UI */
+  --radius-xs: 3px;
+  --radius-sm: 5px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-cards: 16px;
+  --radius-images: 12px;
+  --radius-inputs: 8px;
+  --radius-buttons: 8px;
+  --radius-tags: 4px;
+  --radius-full: 9999px;
 
-  /* Named Radii */
-  --radius-tags: 9999px;
-  --radius-cards: 32px;
-  --radius-images: 24px;
-  --radius-inputs: 16px;
-  --radius-buttons: 32px;
-  --radius-cardssmall: 16px;
-  --radius-buttonspill: 9999px;
-
-  /* Shadows */
-  --shadow-lg: rgba(4, 69, 144, 0.08) 0px 14px 20px 4px;
-  --shadow-subtle: rgba(10, 13, 18, 0.8) 0px 1px 2px 0px, rgb(10, 13, 18) 0px 0px 0px 1px;
-
-  /* Surfaces */
-  --surface-sky-canvas: #ebf5ff;
-  --surface-paper-card: #fafdff;
-  --surface-pure-white: #ffffff;
-  --surface-mist-section: #f6f7f8;
+  /* Elevation — flat-first; minimal shadows */
+  --shadow-subtle: 0 1px 2px rgba(10, 13, 18, 0.1);
+  --shadow-cta: 0 1px 2px rgba(10, 13, 18, 0.35);
+  --shadow-menu: 0 12px 32px rgba(16, 24, 40, 0.12);
+  --shadow-lg: 0 18px 40px rgba(16, 24, 40, 0.08);
 
   /* Motion */
   --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
-  --motion-fast: 0.3s;
-  --motion-slow: 0.65s;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --duration-fast: 160ms;
+  --duration-base: 280ms;
+  --duration-slow: 520ms;
 
-  /* Status colours (always paired with symbol + text) */
-  --status-ok-bg: #d3f6e3;
-  --status-ok-fg: #0b5130;
-  --status-warn-bg: #fff2be;
-  --status-warn-fg: #5c4300;
-  --status-error-bg: #ffe1d6;
-  --status-error-fg: #8a1c12;
-  --status-info-bg: #cce7ff;
-  --status-info-fg: #0b3f7a;
-  --status-neutral-bg: #f6f7f8;
-  --status-neutral-fg: #3b3d41;
-  --status-inconclusive-bg: #f1e6ff;
-  --status-inconclusive-fg: #4b2585;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --motion-fast: 0.001s;
-    --motion-slow: 0.001s;
-  }
+  /* Focus */
+  --focus-ring: 0 0 0 3px rgba(0, 105, 224, 0.28);
 }

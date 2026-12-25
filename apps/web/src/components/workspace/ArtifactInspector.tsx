@@ -1,13 +1,20 @@
 import * as Tabs from "@radix-ui/react-tabs";
 import clsx from "clsx";
-import { Check, Copy, FileJson, FileText, PenLine } from "lucide-react";
-import { useMemo, useState } from "react";
+import { ArrowUpRight, Check, Copy, FileJson, PenLine } from "lucide-react";
+import { memo, useMemo, useState } from "react";
 
 import { formatBytes } from "../../api";
 import type { DesignRun } from "../../types";
 import { isRecord } from "../../lib/matrix";
 import { shortHash } from "../../lib/hooks";
 import { EmptyState, StatusChip } from "../ui";
+import {
+  CodePanel,
+  Panel,
+  Tag,
+  WorkspaceSection,
+  copyTextToClipboard,
+} from "./WorkspacePrimitives";
 
 export interface ArtifactEntry {
   hash: string;
@@ -35,7 +42,14 @@ export function buildArtifactInventory(run: DesignRun): ArtifactEntry[] {
   const push = (hash: unknown, artifactType: string, mediaType?: string) => {
     if (typeof hash !== "string" || hash.length === 0) return;
     if (derived.some((entry) => entry.hash === hash && entry.artifactType === artifactType)) return;
-    derived.push({ hash, artifactType, mediaType: mediaType ?? null, sizeBytes: null, uri: null, source: "derived" });
+    derived.push({
+      hash,
+      artifactType,
+      mediaType: mediaType ?? null,
+      sizeBytes: null,
+      uri: null,
+      source: "derived",
+    });
   };
   if (typeof run.ir_hash === "string") push(run.ir_hash, "weave_ir", "application/json");
   if (run.pattern?.artifact_hash) push(run.pattern.artifact_hash, "pattern", "application/json");
@@ -61,79 +75,13 @@ function patternView(run: DesignRun): string | null {
   }
   if (rowStrings.length > 0) {
     const limit = rowStrings.length <= 64 ? rowStrings.length : 32;
-    lines.push(`matrix (rows = picks, columns = ends; 0/1 row strings):`, ...rowStrings.slice(0, limit));
-    if (rowStrings.length > limit) lines.push(`… ${rowStrings.length - limit} more rows omitted for display (full matrix has ${rowStrings.length} rows).`);
+    lines.push("matrix (rows = picks, columns = ends; 0/1 row strings):", ...rowStrings.slice(0, limit));
+    if (rowStrings.length > limit)
+      lines.push(
+        `… ${rowStrings.length - limit} more rows omitted for display (the full matrix has ${rowStrings.length} rows).`,
+      );
   }
   return lines.join("\n");
-}
-
-async function copyToClipboard(text: string): Promise<boolean> {
-  try {
-    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    /* fall through to legacy path */
-  }
-  try {
-    if (typeof document === "undefined") return false;
-    const area = document.createElement("textarea");
-    area.value = text;
-    area.setAttribute("readonly", "");
-    area.style.position = "fixed";
-    area.style.opacity = "0";
-    document.body.appendChild(area);
-    area.select();
-    const ok = document.execCommand?.("copy") ?? false;
-    area.remove();
-    return ok;
-  } catch {
-    return false;
-  }
-}
-
-function CodePanel({
-  text,
-  emptyLabel,
-  onToast,
-  label,
-}: {
-  text: string | null;
-  emptyLabel: string;
-  onToast: (message: string) => void;
-  label: string;
-}) {
-  if (!text) {
-    return (
-      <div className="code-empty" role="status">
-        <FileText size={18} aria-hidden="true" />
-        <p>{emptyLabel}</p>
-      </div>
-    );
-  }
-  return (
-    <div className="code-panel">
-      <div className="code-panel__bar">
-        <span className="meta-text">
-          {label} · {text.split("\n").length} lines · {text.length.toLocaleString()} chars
-        </span>
-        <button
-          type="button"
-          className="btn btn--quiet btn--sm"
-          onClick={async () => {
-            const ok = await copyToClipboard(text);
-            onToast(ok ? `${label} copied to clipboard.` : "Clipboard is unavailable — select the text and copy manually.");
-          }}
-        >
-          <Copy size={13} aria-hidden="true" /> Copy
-        </button>
-      </div>
-      <pre className="code-view" tabIndex={0} aria-label={`${label} source`}>
-        <code>{text}</code>
-      </pre>
-    </div>
-  );
 }
 
 const DEFAULT_DSL_SAMPLE = `weave "sample-placeholder" version "1.0" {
@@ -158,8 +106,8 @@ function ManualFallback({
       return {
         ok: trimmed.length > 0,
         message: trimmed
-          ? `${trimmed.split("\n").length} line(s) · ${trimmed.length} chars — inspected as plain text only.`
-          : "Paste DSL source to inspect it. Nothing is parsed as a weave program by the client.",
+          ? `${trimmed.split("\n").length} lines · ${trimmed.length} characters — inspected as plain text only.`
+          : "Paste DSL source to inspect it. The browser doesn't parse it as a weave program.",
       };
     }
     if (!trimmed) {
@@ -168,13 +116,14 @@ function ManualFallback({
     try {
       const parsed = JSON.parse(trimmed);
       if (!isRecord(parsed)) {
-        return { ok: false, message: "JSON is valid but the top level should be a DesignSpec object." };
+        return { ok: false, message: "The JSON is valid, but the top level should be a DesignSpec object." };
       }
+      const keys = Object.keys(parsed);
       return {
         ok: true,
-        message: `Valid JSON · ${Object.keys(parsed).length} top-level field(s): ${Object.keys(parsed).slice(0, 8).join(", ")}${
-          Object.keys(parsed).length > 8 ? "…" : ""
-        }`,
+        message: `Valid JSON · ${keys.length} top-level ${keys.length === 1 ? "field" : "fields"}: ${keys
+          .slice(0, 8)
+          .join(", ")}${keys.length > 8 ? "…" : ""}`,
       };
     } catch (error) {
       return {
@@ -188,13 +137,13 @@ function ManualFallback({
     if (kind === "dsl") {
       if (run.dsl_source) {
         setText(run.dsl_source);
-        onToast("Loaded the current DSL source into the manual fallback editor.");
+        onToast("Loaded the current DSL source into the manual inspector.");
       } else {
         onToast("This result has no DSL source to load.");
       }
     } else if (run.design_spec) {
       setText(JSON.stringify(run.design_spec, null, 2));
-      onToast("Loaded the current DesignSpec JSON into the manual fallback editor.");
+      onToast("Loaded the current DesignSpec JSON into the manual inspector.");
     } else {
       onToast("This result has no DesignSpec to load.");
     }
@@ -204,12 +153,12 @@ function ManualFallback({
     <div className="manual-fallback" data-testid="manual-fallback">
       <div className="manual-fallback__head">
         <div>
-          <h3 className="manual-fallback__title">
+          <h4 className="manual-fallback__title">
             <PenLine size={16} aria-hidden="true" /> Manual DSL / DesignSpec fallback
-          </h3>
-          <p className="meta-text">
-            Development and fallback entry (SRS §20.4). Clearly labelled and inspection-only in this
-            client.
+          </h4>
+          <p className="manual-fallback__lead">
+            For development and fallback. Text pasted here is inspected in your browser and never
+            compiled, validated or sent.
           </p>
         </div>
         <div className="segmented" role="group" aria-label="Manual input kind">
@@ -232,20 +181,31 @@ function ManualFallback({
         </div>
       </div>
       <div className="manual-fallback__actions">
-        <button type="button" className="btn btn--quiet btn--sm" onClick={loadFromRun}>
+        <button type="button" className="btn btn--ghost btn--sm" onClick={loadFromRun}>
           Load current {kind === "dsl" ? "DSL" : "DesignSpec"}
         </button>
         <button
           type="button"
-          className="btn btn--quiet btn--sm"
-          onClick={() => setText(kind === "dsl" ? DEFAULT_DSL_SAMPLE : JSON.stringify(run.design_spec ?? {}, null, 2))}
+          className="btn btn--ghost btn--sm"
+          onClick={() =>
+            setText(kind === "dsl" ? DEFAULT_DSL_SAMPLE : JSON.stringify(run.design_spec ?? {}, null, 2))
+          }
         >
           {kind === "dsl" ? "Insert DSL example" : "Insert shape example"}
         </button>
-        <button type="button" className="btn btn--quiet btn--sm" onClick={() => setText("")} disabled={!text}>
+        <button
+          type="button"
+          className="btn btn--quiet btn--sm"
+          onClick={() => setText("")}
+          disabled={!text}
+        >
           Clear
         </button>
-        <StatusChip tone={parseState.ok ? "info" : "neutral"} symbol={parseState.ok ? "i" : "–"} size="sm">
+        <StatusChip
+          tone={parseState.ok ? "info" : "neutral"}
+          symbol={parseState.ok ? "●" : "–"}
+          size="sm"
+        >
           {parseState.ok ? "Inspectable" : "Awaiting input"}
         </StatusChip>
       </div>
@@ -265,25 +225,27 @@ function ManualFallback({
             : '{\n  "schema_version": "1.0",\n  "structure": "twill",\n  "variant": "2/2"\n}'
         }
       />
-      <p className={clsx("manual-fallback__status", parseState.ok ? "is-ok" : "")} role="status" aria-live="polite">
+      <p
+        className={clsx("manual-fallback__status", parseState.ok && "is-ok")}
+        role="status"
+        aria-live="polite"
+      >
         <span aria-hidden="true">{parseState.ok ? "✓ " : "– "}</span>
         {parseState.message}
       </p>
       <div className="manual-fallback__notice" role="note">
         <FileJson size={16} aria-hidden="true" />
         <p>
-          <strong>Not compiled, validated or sent.</strong> The P7 client contract has no manual
-          compile/validate endpoint, so the browser never runs the pipeline on pasted text. Manual
-          submission would require a backend route (for example a request carrying an explicit DSL or
-          DesignSpec payload) and the deterministic core behind it. Use the brief composer for
-          authoritative live results.
+          <strong>Inspection only — nothing is compiled, validated or sent.</strong> This client has no
+          manual compile endpoint, so the browser never runs the pipeline on pasted text. Use the brief
+          composer for real results.
         </p>
       </div>
     </div>
   );
 }
 
-export function ArtifactInspector({
+function ArtifactInspectorView({
   run,
   mode,
   onToast,
@@ -308,30 +270,37 @@ export function ArtifactInspector({
   const patternText = useMemo(() => patternView(run), [run]);
 
   return (
-    <div className="artifact-inspector" id="artifacts">
+    <WorkspaceSection
+      id="artifacts"
+      index="05"
+      eyebrow="Artifacts"
+      title="Hashes, source & exports."
+      titleId="artifacts-title"
+      lede="The documents behind this result. Copy a hash, open the source, or inspect a draft manually."
+      meta={
+        <Tag mono>
+          {inventory.length} {inventory.length === 1 ? "artifact" : "artifacts"}
+        </Tag>
+      }
+    >
       <div className="artifact-grid">
-        <section className="ws-card artifact-list-card" aria-labelledby="artifact-list-title">
-          <div className="ws-card__head">
-            <div>
-              <p className="eyebrow">Artifacts</p>
-              <h2 id="artifact-list-title" className="card-title">
-                Hashes & files
-              </h2>
-            </div>
-            <StatusChip tone={inventory.length > 0 ? "info" : "neutral"} symbol="◈" size="sm">
-              {inventory.length} artifact{inventory.length === 1 ? "" : "s"}
-            </StatusChip>
-          </div>
+        <Panel
+          as="section"
+          className="artifact-list-panel"
+          eyebrow="Inventory"
+          title="Hashes & files"
+          titleId="artifact-list-title"
+        >
           {inventory.length === 0 ? (
             <EmptyState tone="mist" title="No artifacts in this result">
-              No artifact hashes were reported and none could be derived from the result fields.
+              No artifact hashes were reported, and none could be derived from the result fields.
             </EmptyState>
           ) : (
             <>
               {derivedOnly ? (
-                <p className="meta-text artifact-list-card__note" role="note">
-                  The backend did not include an artifact list; these entries were derived from the
-                  result fields (hashes / report IDs) for inspection.
+                <p className="artifact-note" role="note">
+                  The server didn&apos;t return an artifact list, so these entries were derived from the
+                  result&apos;s hashes and report ids.
                 </p>
               ) : null}
               <ul className="artifact-list">
@@ -339,9 +308,15 @@ export function ArtifactInspector({
                   <li key={`${entry.artifactType}-${entry.hash}-${index}`} className="artifact-row">
                     <div className="artifact-row__top">
                       <span className="artifact-row__type">{entry.artifactType}</span>
-                      {entry.mediaType ? <span className="meta-chip">{entry.mediaType.split(";")[0]}</span> : null}
-                      {entry.sizeBytes != null ? <span className="meta-text">{formatBytes(entry.sizeBytes)}</span> : null}
-                      {entry.source === "derived" ? <span className="meta-chip">derived</span> : null}
+                      <span className="artifact-row__tags">
+                        {entry.mediaType ? (
+                          <Tag mono>{entry.mediaType.split(";")[0]}</Tag>
+                        ) : null}
+                        {entry.sizeBytes != null ? (
+                          <span className="artifact-row__size">{formatBytes(entry.sizeBytes)}</span>
+                        ) : null}
+                        {entry.source === "derived" ? <Tag>derived</Tag> : null}
+                      </span>
                     </div>
                     <div className="artifact-row__hash">
                       <code title={entry.hash}>{shortHash(entry.hash, 28)}</code>
@@ -350,13 +325,17 @@ export function ArtifactInspector({
                         className="icon-btn icon-btn--sm"
                         aria-label={`Copy full ${entry.artifactType} hash`}
                         onClick={async () => {
-                          const ok = await copyToClipboard(entry.hash);
+                          const ok = await copyTextToClipboard(entry.hash);
                           if (ok) {
                             setCopiedHash(entry.hash);
-                            setTimeout(() => setCopiedHash((current) => (current === entry.hash ? null : current)), 1500);
+                            setTimeout(
+                              () =>
+                                setCopiedHash((current) => (current === entry.hash ? null : current)),
+                              1500,
+                            );
                             onToast(`${entry.artifactType} hash copied.`);
                           } else {
-                            onToast("Clipboard unavailable — select the hash and copy manually.");
+                            onToast("Clipboard is unavailable — select the hash and copy it manually.");
                           }
                         }}
                       >
@@ -374,7 +353,7 @@ export function ArtifactInspector({
                         target="_blank"
                         rel="noreferrer noopener"
                       >
-                        Open artifact URI ↗
+                        Open artifact <ArrowUpRight size={12} aria-hidden="true" />
                       </a>
                     ) : null}
                   </li>
@@ -385,7 +364,7 @@ export function ArtifactInspector({
           <dl className="artifact-facts">
             {run.version_id ? (
               <div>
-                <dt>version</dt>
+                <dt>Version</dt>
                 <dd>
                   <code className="code-pill">{run.version_id}</code>
                 </dd>
@@ -409,24 +388,22 @@ export function ArtifactInspector({
             ) : null}
             {run.pattern?.pattern_id ? (
               <div>
-                <dt>pattern id</dt>
+                <dt>Pattern id</dt>
                 <dd>
                   <code className="code-pill">{run.pattern.pattern_id}</code>
                 </dd>
               </div>
             ) : null}
           </dl>
-        </section>
+        </Panel>
 
-        <section className="ws-card inspector-card" aria-labelledby="inspector-title">
-          <div className="ws-card__head">
-            <div>
-              <p className="eyebrow">Inspector</p>
-              <h2 id="inspector-title" className="card-title">
-                DSL, IR & JSON
-              </h2>
-            </div>
-          </div>
+        <Panel
+          as="section"
+          className="inspector-panel"
+          eyebrow="Inspector"
+          title="DSL, IR & JSON"
+          titleId="inspector-title"
+        >
           <Tabs.Root defaultValue={defaultTab} className="tabs">
             <Tabs.List className="tabs__list" aria-label="Artifact inspectors">
               <Tabs.Trigger className="tabs__trigger" value="spec">
@@ -455,7 +432,7 @@ export function ArtifactInspector({
               <CodePanel
                 text={specText}
                 label="DesignSpec JSON"
-                emptyLabel="No DesignSpec in this result (the interpreter returned clarifications or refused the request)."
+                emptyLabel="No DesignSpec in this result — the interpreter returned clarifications or declined the request."
                 onToast={onToast}
               />
             </Tabs.Content>
@@ -473,7 +450,7 @@ export function ArtifactInspector({
                 label="Canonical IR JSON"
                 emptyLabel={
                   run.ir_hash
-                    ? `The IR body was not included in this response; only its hash is present (${shortHash(run.ir_hash, 20)}).`
+                    ? `The IR body wasn't included in this response; only its hash is present (${shortHash(run.ir_hash, 20)}).`
                     : "No canonical IR in this result."
                 }
                 onToast={onToast}
@@ -498,7 +475,7 @@ export function ArtifactInspector({
             <Tabs.Content className="tabs__content" value="raw">
               <CodePanel
                 text={rawText}
-                label="Raw DesignRun JSON"
+                label="Raw result JSON"
                 emptyLabel="No result payload."
                 onToast={onToast}
               />
@@ -507,8 +484,11 @@ export function ArtifactInspector({
               <ManualFallback run={run} onToast={onToast} />
             </Tabs.Content>
           </Tabs.Root>
-        </section>
+        </Panel>
       </div>
-    </div>
+    </WorkspaceSection>
   );
 }
+
+/* Artifacts are static for a given run; skip rebuilds caused by live stream ticks. */
+export const ArtifactInspector = memo(ArtifactInspectorView);

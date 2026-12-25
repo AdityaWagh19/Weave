@@ -3,20 +3,19 @@ import {
   ArrowUpRight,
   CheckCircle2,
   Feather,
-  FileStack,
   Grid3X3,
   Image as ImageIcon,
-  Layers,
   PlayCircle,
-  ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 import {
+  memo,
   useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
+  type ReactNode,
 } from "react";
 
 import {
@@ -27,9 +26,8 @@ import {
   toErrorInfo,
   type ErrorInfo,
 } from "../../api";
-import type { Design, DesignRun, ExportFormat } from "../../types";
-import { buildMatrixData, normalizeFinalMatrix } from "../../lib/matrix";
-import { normalizeDraft } from "../../lib/matrix";
+import type { Design, DesignRun } from "../../types";
+import { buildMatrixData, normalizeDraft, normalizeFinalMatrix } from "../../lib/matrix";
 import {
   ALL_FILTERS,
   applyFindingFilters,
@@ -40,7 +38,7 @@ import {
 import { derivePipeline, runStatusBadge } from "../../lib/pipeline";
 import { loadDemoRunByDesignId, loadDemoRunByKey } from "../../lib/demo";
 import { demoEntryByDesignId, demoEntryByKey, type DemoEntry } from "../../lib/demoMeta";
-import { prefersReducedMotion, shortHash, usePrefersReducedMotion } from "../../lib/hooks";
+import { shortHash, usePrefersReducedMotion } from "../../lib/hooks";
 import { scrollToId } from "../../lib/dom";
 import {
   dedupeSortEvents,
@@ -50,13 +48,7 @@ import {
 import { initialFromRun, useSimulation } from "../../state/useSimulation";
 import { buildLoomModel } from "../loom/loomModel";
 import { LoomView } from "../loom/LoomView";
-import {
-  ErrorCard,
-  EmptyState,
-  LoadingPanel,
-  Skeleton,
-  StatusChip,
-} from "../ui";
+import { ErrorCard, EmptyState, LoadingPanel, Skeleton, StatusChip } from "../ui";
 import { ExportBar } from "./ExportBar";
 import { ArtifactInspector } from "./ArtifactInspector";
 import { CellInspector } from "./CellInspector";
@@ -72,6 +64,8 @@ import {
   SimulationControls,
   SimulationLog,
 } from "./SimulationPanel";
+import { Collapsible, Panel, Tag, WorkspaceSection } from "./WorkspacePrimitives";
+import { initialPromptFromLocation, traceStatusLabel } from "./workspaceUtils";
 
 export interface StudioPageProps {
   mode: "live" | "demo";
@@ -79,6 +73,36 @@ export interface StudioPageProps {
   demoKey?: string | null;
   navigate: (to: string, options?: { replace?: boolean }) => void;
 }
+
+const SECTION_IDS = ["design-spec", "matrix", "draft", "validation", "loom", "artifacts"] as const;
+
+const NAV_ITEMS: Array<{ id: (typeof SECTION_IDS)[number]; label: string }> = [
+  { id: "design-spec", label: "Summary" },
+  { id: "matrix", label: "Matrix" },
+  { id: "draft", label: "Draft" },
+  { id: "validation", label: "Validation" },
+  { id: "loom", label: "Loom" },
+  { id: "artifacts", label: "Artifacts" },
+];
+
+const START_STEPS: Array<{ title: string; body: string }> = [
+  {
+    title: "Interpret",
+    body: "Your brief is read on the server and turned into a structured design spec: structure, repeat, yarns and size. Missing details are flagged, never guessed.",
+  },
+  {
+    title: "Specify",
+    body: "The spec compiles into a precise weave program and an interlacement matrix — one row per pick, one column per end.",
+  },
+  {
+    title: "Check",
+    body: "A rule checker tests floats, symmetry, density and more, reporting exact end and pick coordinates for anything it finds.",
+  },
+  {
+    title: "Draft & run",
+    body: "Threading, tie-up and treadling are generated, then a dobby loom simulation commits each pick in a clay 3D view.",
+  },
+];
 
 function nameFromPrompt(prompt: string): string {
   const clean = prompt.trim().replace(/\s+/g, " ");
@@ -95,44 +119,172 @@ function syncUrlSilently(hash: string): void {
   }
 }
 
-function traceStatusLabel(state: ReturnType<typeof stateAtTraceIndex>): string {
-  if (!state) return "no state";
-  const phase = String(state.phase ?? "idle");
-  const pick = Math.min(Number(state.total_picks) || 0, (Number(state.current_pick) || 0) + 1);
-  const total = Number(state.total_picks) || 0;
-  return `${phase} · pick ${total > 0 ? pick : "–"} / ${total || "–"} · committed ${Number(state.committed_row_count) || 0}`;
+function measureStickyHeader(): number {
+  if (typeof document === "undefined") return 0;
+  const header = document.querySelector<HTMLElement>(".site-header");
+  if (!header) return 0;
+  try {
+    const position = window.getComputedStyle(header).position;
+    if (position === "sticky" || position === "fixed") {
+      return Math.round(header.getBoundingClientRect().height);
+    }
+  } catch {
+    /* ignore */
+  }
+  return 0;
 }
 
-function WorkspaceNav() {
-  const items = [
-    { id: "design-spec", label: "DesignSpec", icon: <Feather size={14} aria-hidden="true" /> },
-    { id: "matrix", label: "Matrix & preview", icon: <Grid3X3 size={14} aria-hidden="true" /> },
-    { id: "draft", label: "Draft", icon: <Layers size={14} aria-hidden="true" /> },
-    { id: "validation", label: "Validation", icon: <ShieldCheck size={14} aria-hidden="true" /> },
-    { id: "loom", label: "Loom & simulation", icon: <PlayCircle size={14} aria-hidden="true" /> },
-    { id: "artifacts", label: "Artifacts", icon: <FileStack size={14} aria-hidden="true" /> },
-  ];
+/** Keeps the workspace section nav tucked just below a sticky site header. */
+function useStickyHeaderOffset(): number {
+  const [offset, setOffset] = useState(0);
+  useEffect(() => {
+    const update = () => {
+      const next = measureStickyHeader();
+      setOffset((previous) => (previous === next ? previous : next));
+    };
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
+  return offset;
+}
+
+/** Tracks which section the reader is currently looking at. */
+function useActiveSection(enabled: boolean): string {
+  const [active, setActive] = useState<string>(SECTION_IDS[0]);
+  useEffect(() => {
+    if (!enabled) {
+      setActive(SECTION_IDS[0]);
+      return;
+    }
+    let raf: number | null = null;
+    const compute = () => {
+      raf = null;
+      const offset = measureStickyHeader() + 140;
+      let current: string = SECTION_IDS[0];
+      for (const id of SECTION_IDS) {
+        const element = document.getElementById(id);
+        if (!element) continue;
+        if (element.getBoundingClientRect().top <= offset) current = id;
+      }
+      const doc = document.documentElement;
+      if (window.innerHeight + window.scrollY >= doc.scrollHeight - 4) {
+        current = SECTION_IDS[SECTION_IDS.length - 1];
+      }
+      setActive((previous) => (previous === current ? previous : current));
+    };
+    const onScroll = () => {
+      if (raf == null) raf = requestAnimationFrame(compute);
+    };
+    compute();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (raf != null) cancelAnimationFrame(raf);
+    };
+  }, [enabled]);
+  return active;
+}
+
+function WorkspaceNav({ activeId }: { activeId: string }) {
   return (
-    <nav className="workspace-nav" aria-label="Workspace sections">
-      <span className="workspace-nav__label">Jump to</span>
-      <div className="workspace-nav__items">
-        {items.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className="workspace-nav__item"
-            onClick={() => scrollToId(item.id)}
-          >
-            {item.icon}
-            {item.label}
-          </button>
-        ))}
+    <nav className="ws-nav" aria-label="Workspace sections">
+      <div className="ws-nav__inner">
+        {NAV_ITEMS.map((item) => {
+          const active = activeId === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              className={active ? "ws-nav__link is-active" : "ws-nav__link"}
+              aria-current={active ? "location" : undefined}
+              onClick={() => scrollToId(item.id)}
+            >
+              {item.label}
+            </button>
+          );
+        })}
       </div>
     </nav>
   );
 }
 
-function CreativePreviewCard({ run }: { run: DesignRun }) {
+function StartGuide() {
+  return (
+    <aside className="start-guide" aria-labelledby="start-guide-title">
+      <p className="eyebrow">What happens next</p>
+      <h2 id="start-guide-title" className="start-guide__title">
+        From a sentence to checked cloth.
+      </h2>
+      <ol className="start-steps">
+        {START_STEPS.map((step, index) => (
+          <li key={step.title} className="start-step">
+            <span className="start-step__num" aria-hidden="true">
+              {String(index + 1).padStart(2, "0")}
+            </span>
+            <div className="start-step__body">
+              <h3 className="start-step__title">{step.title}</h3>
+              <p>{step.body}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <div className="start-guide__links">
+        <a href="#/demo" className="btn btn--secondary btn--sm">
+          See how it works <ArrowUpRight size={14} aria-hidden="true" />
+        </a>
+        <a href="#/samples" className="text-link">
+          Browse the sample library
+        </a>
+      </div>
+      <p className="start-guide__note">
+        The deterministic interpreter runs server-side; nothing is validated in your browser.
+      </p>
+    </aside>
+  );
+}
+
+function StudioStart({
+  composer,
+  existingDesignName,
+}: {
+  composer: ReactNode;
+  existingDesignName?: string | null;
+}) {
+  return (
+    <div className="studio-start">
+      <header className="studio-start__intro">
+        <p className="eyebrow">Design workspace</p>
+        <h1 id="composer-title" className="studio-start__title">
+          What shall we weave?
+        </h1>
+        <p className="studio-start__lede">
+          Describe a woven object in plain words. WEAVE turns the brief into a checked design —
+          interpreted, drafted and simulated on the server — so you can inspect every crossing before
+          you make it.
+        </p>
+      </header>
+      <div className="studio-start__grid">
+        <div className="studio-start__form">
+          {existingDesignName ? (
+            <p className="studio-start__existing" role="note">
+              <Tag tone="info">Saved design</Tag>
+              <span>
+                “{existingDesignName}” has no woven result yet. Submit a brief below to run it.
+              </span>
+            </p>
+          ) : null}
+          {composer}
+        </div>
+        <StartGuide />
+      </div>
+    </div>
+  );
+}
+
+const CreativePreviewCard = memo(function CreativePreviewCard({ run }: { run: DesignRun }) {
   const preview = run.preview;
   const svg = run.preview_svg;
   const previewSrc = useMemo(() => {
@@ -146,55 +298,58 @@ function CreativePreviewCard({ run }: { run: DesignRun }) {
   const limitations = preview && Array.isArray(preview.limitations) ? preview.limitations : [];
 
   return (
-    <section id="preview" className="ws-card preview-card" aria-labelledby="preview-title">
-      <div className="ws-card__head">
-        <div>
-          <p className="eyebrow">Creative preview</p>
-          <h2 id="preview-title" className="card-title">
-            Cloth preview
-          </h2>
-        </div>
-        {preview?.preview_id ? <span className="meta-chip">{preview.preview_id}</span> : null}
-      </div>
+    <Panel
+      as="section"
+      id="preview"
+      className="preview-card"
+      title="Cloth preview"
+      titleId="preview-title"
+    >
       {!hasPreview ? (
-        <EmptyState
-          tone="mist"
-          icon={<ImageIcon size={20} />}
-          title="No creative preview"
-        >
-          The preview stage did not run for this result. It is only produced after validation, drafting
-          and simulation succeed.
+        <EmptyState tone="mist" icon={<ImageIcon size={20} />} title="No cloth preview">
+          A cloth preview is only produced after validation, drafting and simulation all succeed.
         </EmptyState>
       ) : (
         <>
-          <div className="preview-frame">
+          <figure className="preview-frame">
             {previewSrc ? (
               <img
                 src={previewSrc}
-                alt={`Deterministic creative preview${width && height ? `, ${height} by ${width} interlacement cells` : ""}${preview?.active_colourway ? `, colourway ${preview.active_colourway}` : ""}`}
+                alt={`Deterministic cloth preview${width && height ? `, ${height} by ${width} interlacement cells` : ""}${preview?.active_colourway ? `, colourway ${preview.active_colourway}` : ""}`}
                 className="preview-image"
                 draggable={false}
               />
             ) : (
               <div className="preview-fallback-grid" aria-label="Preview cells unavailable as SVG">
-                <p className="meta-text">SVG rendering not included; preview cells are shown in the matrix.</p>
+                <p className="meta-text">
+                  SVG rendering isn&apos;t included in this result; the preview cells are visible in the
+                  matrix.
+                </p>
               </div>
             )}
-          </div>
-          <div className="preview-facts">
+          </figure>
+          <dl className="preview-facts">
+            {preview?.preview_id ? (
+              <div>
+                <dt>Preview id</dt>
+                <dd>
+                  <code className="code-pill" title={preview.preview_id}>
+                    {preview.preview_id}
+                  </code>
+                </dd>
+              </div>
+            ) : null}
             <div>
-              <span className="meta-text">Preview size</span>
-              <span>
-                {width && height ? `${height} picks × ${width} ends` : "not reported"}
-              </span>
+              <dt>Preview size</dt>
+              <dd>{width && height ? `${height} picks × ${width} ends` : "not reported"}</dd>
             </div>
             <div>
-              <span className="meta-text">Active colourway</span>
-              <span>{preview?.active_colourway ?? "base yarn colours"}</span>
+              <dt>Active colourway</dt>
+              <dd>{preview?.active_colourway ?? "base yarn colours"}</dd>
             </div>
             <div>
-              <span className="meta-text">Panels</span>
-              <span>
+              <dt>Panels</dt>
+              <dd>
                 {panels.length === 0
                   ? "none"
                   : panels
@@ -204,30 +359,32 @@ function CreativePreviewCard({ run }: { run: DesignRun }) {
                           : "panel",
                       )
                       .join(", ")}
-              </span>
+              </dd>
             </div>
             <div>
-              <span className="meta-text">Limitations</span>
-              <span>{limitations.length === 0 ? "none reported" : `${limitations.length} reported`}</span>
+              <dt>Limitations</dt>
+              <dd>{limitations.length === 0 ? "none reported" : `${limitations.length} reported`}</dd>
             </div>
             {preview?.content_hash ? (
               <div>
-                <span className="meta-text">Preview hash</span>
-                <code className="code-pill" title={preview.content_hash}>
-                  {shortHash(preview.content_hash, 14)}
-                </code>
+                <dt>Preview hash</dt>
+                <dd>
+                  <code className="code-pill" title={preview.content_hash}>
+                    {shortHash(preview.content_hash, 14)}
+                  </code>
+                </dd>
               </div>
             ) : null}
-          </div>
-          <p className="preview-caption meta-text">
-            Deterministic DesignPreview produced by the backend. It is separate from the loom simulation
-            view; both are shown side by side without conflating them.
+          </dl>
+          <p className="preview-caption">
+            A deterministic preview rendered by the server from the design and its preview cells. It is
+            a separate view from the clay loom simulation below.
           </p>
         </>
       )}
-    </section>
+    </Panel>
   );
-}
+});
 
 function Toast({ toast }: { toast: { id: number; message: string } | null }) {
   return (
@@ -238,10 +395,10 @@ function Toast({ toast }: { toast: { id: number; message: string } | null }) {
             key={toast.id}
             className="toast"
             role="status"
-            initial={{ opacity: 0, y: 16, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.97 }}
-            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 8 }}
+            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
           >
             <CheckCircle2 size={16} aria-hidden="true" />
             <span>{toast.message}</span>
@@ -252,17 +409,17 @@ function Toast({ toast }: { toast: { id: number; message: string } | null }) {
   );
 }
 
-export function StudioPage({ mode, designId = null, demoKey = null, navigate }: StudioPageProps) {
+export function StudioPage({ mode, designId = null, demoKey = null, navigate: _navigate }: StudioPageProps) {
   const reducedMotion = usePrefersReducedMotion();
 
   /* ---------------- state ---------------- */
   const [design, setDesign] = useState<Design | null>(null);
   const [run, setRun] = useState<DesignRun | null>(null);
-  const [prompt, setPrompt] = useState("");
+  const [prompt, setPrompt] = useState(() => (mode === "live" ? initialPromptFromLocation() : ""));
   const [submitting, setSubmitting] = useState(false);
   const [progressLabel, setProgressLabel] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<ErrorInfo | null>(null);
-  const [loadingDesign, setLoadingDesign] = useState(false);
+  const [loadingDesign, setLoadingDesign] = useState(mode === "live" && Boolean(designId));
   const [loadError, setLoadError] = useState<ErrorInfo | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
   const [demoRun, setDemoRun] = useState<DesignRun | null>(null);
@@ -299,7 +456,6 @@ export function StudioPage({ mode, designId = null, demoKey = null, navigate }: 
     if (!designId) {
       setDesign(null);
       setRun(null);
-      setPrompt("");
       setSubmitError(null);
       setLoadError(null);
       setLoadingDesign(false);
@@ -330,6 +486,17 @@ export function StudioPage({ mode, designId = null, demoKey = null, navigate }: 
     };
   }, [mode, designId, reloadNonce]);
 
+  /* pick up a prompt shared via #/studio?prompt=… if the studio is already open */
+  useEffect(() => {
+    if (mode !== "live") return;
+    const applyPromptFromHash = () => {
+      const next = initialPromptFromLocation();
+      if (next) setPrompt(next);
+    };
+    window.addEventListener("hashchange", applyPromptFromHash);
+    return () => window.removeEventListener("hashchange", applyPromptFromHash);
+  }, [mode]);
+
   /* ---------------- demo: load frozen fixture ---------------- */
   useEffect(() => {
     if (mode !== "demo") {
@@ -351,7 +518,7 @@ export function StudioPage({ mode, designId = null, demoKey = null, navigate }: 
         if (cancelled) return;
         if (!result) {
           setDemoError(
-            `Sample “${demoKey ?? designId ?? "scarf"}” was not found. Pick another sample from the gallery.`,
+            `Sample “${demoKey ?? designId ?? "scarf"}” wasn’t found. Pick another sample from the gallery.`,
           );
           setDemoRun(null);
           setDesign(null);
@@ -378,7 +545,7 @@ export function StudioPage({ mode, designId = null, demoKey = null, navigate }: 
   }, [mode, demoKey, designId]);
 
   const activeRun = mode === "demo" ? demoRun : run;
-  const activeDesign = mode === "demo" ? design : design;
+  const activeDesign = design;
 
   /* reset local view state whenever the shown result changes */
   useEffect(() => {
@@ -418,7 +585,10 @@ export function StudioPage({ mode, designId = null, demoKey = null, navigate }: 
           active,
         });
       }
-      if (finding.span?.start && !finding.coordinates.some((c) => c.x === finding.span!.start!.x && c.y === finding.span!.start!.y)) {
+      if (
+        finding.span?.start &&
+        !finding.coordinates.some((c) => c.x === finding.span!.start!.x && c.y === finding.span!.start!.y)
+      ) {
         list.push({
           x: finding.span.start.x,
           y: finding.span.start.y,
@@ -428,7 +598,10 @@ export function StudioPage({ mode, designId = null, demoKey = null, navigate }: 
           active,
         });
       }
-      if (finding.span?.end && !finding.coordinates.some((c) => c.x === finding.span!.end!.x && c.y === finding.span!.end!.y)) {
+      if (
+        finding.span?.end &&
+        !finding.coordinates.some((c) => c.x === finding.span!.end!.x && c.y === finding.span!.end!.y)
+      ) {
         list.push({
           x: finding.span.end.x,
           y: finding.span.end.y,
@@ -457,13 +630,13 @@ export function StudioPage({ mode, designId = null, demoKey = null, navigate }: 
     [activeRun],
   );
   const simFinalMatrix = useMemo(
-    () =>
-      normalizeFinalMatrix(activeRun?.simulation?.final_matrix) ?? ui.finalMatrix ?? null,
+    () => normalizeFinalMatrix(activeRun?.simulation?.final_matrix) ?? ui.finalMatrix ?? null,
     [activeRun, ui.finalMatrix],
   );
 
   /* demo: recorded trace position → reconstructed state + event prefix */
-  const safeTraceIndex = mode === "demo" ? Math.min(simEvents.length, Math.max(0, traceIndex)) : simEvents.length;
+  const safeTraceIndex =
+    mode === "demo" ? Math.min(simEvents.length, Math.max(0, traceIndex)) : simEvents.length;
   const traceState = useMemo(
     () =>
       mode === "demo"
@@ -496,9 +669,12 @@ export function StudioPage({ mode, designId = null, demoKey = null, navigate }: 
       ? atTraceEnd && typeof activeRun?.simulation?.matches === "boolean"
         ? activeRun.simulation.matches
         : null
-      : ui.matches ?? (typeof activeRun?.simulation?.matches === "boolean" ? activeRun.simulation.matches : null);
+      : ui.matches ??
+        (typeof activeRun?.simulation?.matches === "boolean" ? activeRun.simulation.matches : null);
   const liveFinalMatrix =
-    mode === "demo" ? simFinalMatrix : ui.finalMatrix ?? normalizeFinalMatrix(activeRun?.simulation?.final_matrix);
+    mode === "demo"
+      ? simFinalMatrix
+      : ui.finalMatrix ?? normalizeFinalMatrix(activeRun?.simulation?.final_matrix);
 
   const loomModel = useMemo(
     () =>
@@ -512,7 +688,17 @@ export function StudioPage({ mode, designId = null, demoKey = null, navigate }: 
         matches: loomMatches,
         ok: atTraceEnd ? activeRun?.simulation?.ok ?? null : null,
       }),
-    [matrixData, draft, loomState, loomEvents, loomRunStatus, liveFinalMatrix, loomMatches, atTraceEnd, activeRun],
+    [
+      matrixData,
+      draft,
+      loomState,
+      loomEvents,
+      loomRunStatus,
+      liveFinalMatrix,
+      loomMatches,
+      atTraceEnd,
+      activeRun,
+    ],
   );
 
   const simUiForPanel: SimulationUiState = useMemo(() => {
@@ -538,11 +724,11 @@ export function StudioPage({ mode, designId = null, demoKey = null, navigate }: 
     let target = design;
     try {
       if (!target) {
-        setProgressLabel("Creating design…");
+        setProgressLabel("Starting a new design…");
         target = await api.createDesign(nameFromPrompt(text));
         setDesign(target);
       }
-      setProgressLabel("Interpreting, compiling, drafting & simulating on the backend…");
+      setProgressLabel("Weaving on the server…");
       const result = await api.submitDesignRequest(target.id, {
         prompt: text,
         idempotency_key: makeIdempotencyKey(),
@@ -567,21 +753,45 @@ export function StudioPage({ mode, designId = null, demoKey = null, navigate }: 
   }, []);
 
   const handleClearActiveFinding = useCallback(() => setActiveFindingId(null), []);
+  const handleLocateMatrix = useCallback(() => scrollToId("matrix"), []);
 
   const activeFinding =
-    activeFindingId != null ? validation.findings.find((finding) => finding.id === activeFindingId) ?? null : null;
+    activeFindingId != null
+      ? validation.findings.find((finding) => finding.id === activeFindingId) ?? null
+      : null;
 
   /* ---------------- render ---------------- */
   const isDemo = mode === "demo";
   const loading = isDemo ? demoLoading : loadingDesign;
   const loadFailure = isDemo ? demoError : loadError;
   const errorInfo: ErrorInfo | null = loadError;
-
-  const workspaceClass = "workspace";
   const demoModeKey = demoEntry?.key ?? null;
 
+  const stickyHeaderOffset = useStickyHeaderOffset();
+  const activeSection = useActiveSection(Boolean(activeRun));
+  const workspaceStyle = { "--ws-sticky-top": `${stickyHeaderOffset}px` } as CSSProperties;
+  const workspaceClass = "workspace";
+
+  const liveComposer = (
+    <PromptComposer
+      mode="live"
+      prompt={prompt}
+      onPromptChange={setPrompt}
+      onSubmit={submitLive}
+      submitting={submitting}
+      progressLabel={progressLabel}
+      error={submitError}
+      onRetry={submitLive}
+    />
+  );
+
   return (
-    <div className={workspaceClass} data-testid="studio-page" data-mode={mode}>
+    <div
+      className={workspaceClass}
+      data-testid="studio-page"
+      data-mode={mode}
+      style={workspaceStyle}
+    >
       <div className="workspace__inner">
         {isDemo ? (
           <PromptComposer
@@ -591,53 +801,63 @@ export function StudioPage({ mode, designId = null, demoKey = null, navigate }: 
             onSubmit={() => undefined}
             currentDemoKey={demoModeKey}
             liveHref="#/studio"
+            hasRun={Boolean(activeRun)}
           />
-        ) : (
-          <PromptComposer
-            mode="live"
-            prompt={prompt}
-            onPromptChange={setPrompt}
-            onSubmit={submitLive}
-            submitting={submitting}
-            progressLabel={progressLabel}
-            error={submitError}
-            onRetry={submitLive}
-          />
-        )}
+        ) : null}
 
         {loading ? (
           <div className="workspace-loading" aria-busy="true">
             <LoadingPanel
-              label={isDemo ? "Loading the frozen sample fixture…" : "Loading design and latest result from the API…"}
+              label={
+                isDemo
+                  ? "Loading the frozen sample…"
+                  : "Loading the design and its latest result…"
+              }
               lines={5}
             />
           </div>
         ) : loadFailure ? (
           isDemo ? (
-            <div className="ws-card">
+            <div className="ws-panel workspace-state-panel">
               <ErrorCard
-                title="Sample fixture unavailable"
-                error={{ code: "SAMPLE_NOT_FOUND", message: demoError ?? "Unknown sample.", stage: null, status: null, correlationId: null, findings: [] }}
+                title="This sample couldn't be loaded"
+                error={{
+                  code: "SAMPLE_NOT_FOUND",
+                  message: demoError ?? "Unknown sample.",
+                  stage: null,
+                  status: null,
+                  correlationId: null,
+                  findings: [],
+                }}
               />
               <div className="inline-actions">
-                <a href="#/demo" className="btn btn--primary btn--sm">
-                  Back to the sample gallery
+                <a href="#/samples" className="btn btn--primary btn--sm">
+                  Back to the sample library
                 </a>
                 <a href="#/studio" className="btn btn--ghost btn--sm">
-                  Open live studio
+                  Open the live studio
                 </a>
               </div>
             </div>
           ) : (
-            <div className="ws-card">
+            <div className="ws-panel workspace-state-panel">
               <ErrorCard
                 title={`Could not load design ${designId ?? ""}`}
-                error={errorInfo ?? { code: "LOAD_FAILED", message: "Unknown error", stage: null, status: null, correlationId: null, findings: [] }}
+                error={
+                  errorInfo ?? {
+                    code: "LOAD_FAILED",
+                    message: "Unknown error",
+                    stage: null,
+                    status: null,
+                    correlationId: null,
+                    findings: [],
+                  }
+                }
                 onRetry={() => setReloadNonce((value) => value + 1)}
               />
               <div className="inline-actions">
-                <a href="#/demo/scarf" className="btn btn--ghost btn--sm">
-                  Explore sample data instead
+                <a href="#/samples" className="btn btn--ghost btn--sm">
+                  Explore the sample library
                 </a>
                 {isApiError(loadError) && (loadError as ApiError).status === 404 ? (
                   <a href="#/studio" className="btn btn--ghost btn--sm">
@@ -648,42 +868,51 @@ export function StudioPage({ mode, designId = null, demoKey = null, navigate }: 
             </div>
           )
         ) : !activeRun ? (
-          <div className="ws-card studio-empty">
-            <EmptyState
-              tone="powder"
-              icon={<Sparkles size={22} />}
-              title={design ? "This design has no requests yet" : "Start with a brief above"}
-            >
-              <p>
-                {design
-                  ? `“${design.name}” exists but no prompt has been submitted. Write a brief or pick an example prompt above to run the backend pipeline.`
-                  : "Submit a prompt to create a design and run the backend pipeline. You can also open a frozen sample from the gallery to explore every artifact without an API running."}
-              </p>
-            </EmptyState>
-            <div className="inline-actions inline-actions--center">
-              <a href="#/demo" className="btn btn--ghost btn--sm">
-                Browse sample designs <ArrowUpRight size={14} aria-hidden="true" />
-              </a>
+          isDemo ? (
+            <div className="ws-panel workspace-state-panel">
+              <EmptyState tone="mist" icon={<PlayCircle size={22} />} title="No sample result to show">
+                Pick another sample from the strip above, or open the live studio to weave your own.
+              </EmptyState>
             </div>
-          </div>
+          ) : (
+            <StudioStart
+              existingDesignName={submitting ? null : design?.name ?? null}
+              composer={liveComposer}
+            />
+          )
         ) : (
           <>
             <header className="run-header">
               <div className="run-header__main">
                 <p className="eyebrow">
-                  {isDemo ? "Sample result" : "Design result"} ·{" "}
-                  <span title={activeDesign?.updated_at}>{activeDesign?.id ?? activeRun.design_id ?? "—"}</span>
+                  {isDemo ? "Sample result" : "Design result"}
+                  <span className="run-header__sep" aria-hidden="true">
+                    ·
+                  </span>
+                  <span className="run-header__id" title={activeDesign?.updated_at}>
+                    {activeDesign?.id ?? activeRun.design_id ?? "—"}
+                  </span>
                 </p>
                 <div className="run-header__title-row">
-                  <h2 className="run-title">{activeDesign?.name ?? nameFromPrompt(activeRun.prompt ?? "Design")}</h2>
-                  <StatusChip tone={runBadge.tone as "ok" | "warn" | "error" | "info" | "neutral"} symbol={runBadge.symbol} size="md">
+                  <h1 className="run-title">
+                    {activeDesign?.name ?? nameFromPrompt(activeRun.prompt ?? "Design")}
+                  </h1>
+                  <StatusChip
+                    tone={runBadge.tone as "ok" | "warn" | "error" | "info" | "neutral"}
+                    symbol={runBadge.symbol}
+                    size="md"
+                  >
                     {runBadge.label}
                   </StatusChip>
-                  {activeRun.version_id ? <span className="meta-chip">{activeRun.version_id}</span> : null}
+                  {activeRun.version_id ? (
+                    <Tag mono title={activeRun.version_id}>
+                      {activeRun.version_id}
+                    </Tag>
+                  ) : null}
                 </div>
                 {activeRun.prompt ? (
                   <blockquote className="run-prompt">
-                    <Feather size={16} aria-hidden="true" />
+                    <Feather size={15} aria-hidden="true" />
                     <p>“{activeRun.prompt}”</p>
                   </blockquote>
                 ) : null}
@@ -697,54 +926,69 @@ export function StudioPage({ mode, designId = null, demoKey = null, navigate }: 
               />
             </header>
 
+            {!isDemo ? (
+              <Collapsible
+                className="refine-brief"
+                summary={
+                  <>
+                    <span className="refine-brief__label">Brief</span>
+                    <span className="refine-brief__text">
+                      Refine this brief or weave another version
+                    </span>
+                  </>
+                }
+              >
+                {liveComposer}
+              </Collapsible>
+            ) : null}
+
             <RunAlerts run={activeRun} isDemo={isDemo} />
             <PipelineStrip stages={pipeline} />
-            <WorkspaceNav />
+            <WorkspaceNav activeId={activeSection} />
 
             <SpecSummary run={activeRun} />
 
             {/* MATRIX & PREVIEW ------------------------------------------------ */}
-            <section id="matrix" className="ws-section" aria-labelledby="matrix-title">
-              <div className="ws-section__head">
-                <div>
-                  <p className="eyebrow">
-                    <span className="eyebrow__index">01</span>Interlacement
-                  </p>
-                  <h2 id="matrix-title" className="section-title">
-                    Matrix, cell by cell.
-                  </h2>
-                </div>
-                <div className="ws-section__meta">
-                  {matrixData ? (
-                    <>
-                      <StatusChip tone="info" symbol="#" size="sm">
-                        {matrixData.rows} picks × {matrixData.columns} ends
-                      </StatusChip>
-                      <span className="meta-chip">
-                        repeat unit {matrixData.repeat.unitWeft}×{matrixData.repeat.unitWarp}
-                      </span>
-                      {matrixData.patternId ? <span className="meta-chip">{matrixData.patternId}</span> : null}
-                    </>
-                  ) : null}
-                </div>
-              </div>
-
-              <div className="matrix-layout">
-                <div className="ws-card matrix-card">
-                  <div className="ws-card__head">
-                    <div>
-                      <h3 className="card-title">2D matrix</h3>
-                      <p className="card-subtitle">
-                        Rows = picks (weft) · columns = ends (warp) · 1 = warp over · 0 = weft over. Colours
-                        come from the preview only when its cells align with the pattern topology.
-                      </p>
-                    </div>
-                    {matrixData?.patternHash ? (
-                      <span className="meta-chip" title={matrixData.patternHash}>
-                        hash {shortHash(matrixData.patternHash, 10)}
-                      </span>
+            <WorkspaceSection
+              id="matrix"
+              index="01"
+              eyebrow="Interlacement"
+              title="Matrix, cell by cell."
+              titleId="matrix-title"
+              lede="Rows are picks (weft) and columns are ends (warp). Select any cell to read its interlacement, yarn colours and draft mapping."
+              meta={
+                matrixData ? (
+                  <>
+                    <Tag mono>
+                      {matrixData.rows} picks × {matrixData.columns} ends
+                    </Tag>
+                    <Tag mono>
+                      repeat unit {matrixData.repeat.unitWeft}×{matrixData.repeat.unitWarp}
+                    </Tag>
+                    {matrixData.patternId ? (
+                      <Tag mono title={matrixData.patternId}>
+                        {matrixData.patternId}
+                      </Tag>
                     ) : null}
-                  </div>
+                  </>
+                ) : null
+              }
+            >
+              <div className="matrix-layout">
+                <Panel
+                  as="section"
+                  className="matrix-card"
+                  title="2D matrix"
+                  titleId="matrix-panel-title"
+                  subtitle="1 = warp over weft · 0 = weft over warp. Colours follow the preview only when its cells line up with the pattern."
+                  aside={
+                    matrixData?.patternHash ? (
+                      <Tag mono title={matrixData.patternHash}>
+                        hash {shortHash(matrixData.patternHash, 10)}
+                      </Tag>
+                    ) : undefined
+                  }
+                >
                   {matrixData ? (
                     <>
                       <MatrixPanel
@@ -764,21 +1008,17 @@ export function StudioPage({ mode, designId = null, demoKey = null, navigate }: 
                       />
                     </>
                   ) : (
-                    <EmptyState
-                      tone="mist"
-                      icon={<Grid3x3Icon />}
-                      title="No interlacement matrix"
-                    >
-                      The pattern stage did not produce a matrix for this result. Clarify or unsupported
-                      requests stop before pattern generation, and earlier failures leave no pattern artifact.
+                    <EmptyState tone="mist" icon={<Grid3x3Icon />} title="No interlacement matrix">
+                      Nothing reached the pattern stage for this result. Requests that stop for
+                      clarification or fall outside the supported range never produce a matrix.
                     </EmptyState>
                   )}
-                </div>
+                </Panel>
                 <div className="matrix-side">
                   <CreativePreviewCard run={activeRun} />
                 </div>
               </div>
-            </section>
+            </WorkspaceSection>
 
             <DraftPanels
               draft={draft}
@@ -797,27 +1037,27 @@ export function StudioPage({ mode, designId = null, demoKey = null, navigate }: 
               activeFindingId={activeFindingId}
               onActivate={handleActivateFinding}
               onClearActive={handleClearActiveFinding}
-              onLocateActive={activeFinding ? () => scrollToId("matrix") : undefined}
+              onLocateActive={activeFinding ? handleLocateMatrix : undefined}
             />
 
             {/* LOOM & SIMULATION ---------------------------------------------- */}
-            <section id="loom" className="ws-section" aria-labelledby="loom-title">
-              <div className="ws-section__head">
-                <div>
-                  <p className="eyebrow">
-                    <span className="eyebrow__index">02</span>Dobby loom
-                  </p>
-                  <h2 id="loom-title" className="section-title">
-                    Watch the picks commit.
-                  </h2>
-                  <p className="section-lede section-lede--small">
-                    A simplified clay loom driven only by authoritative simulation state and events. Orbit,
-                    zoom and reset the camera; camera motion never advances the simulation.
-                  </p>
-                </div>
-                <div className="ws-section__meta">
+            <WorkspaceSection
+              id="loom"
+              index="04"
+              eyebrow="Dobby loom"
+              title="Watch the picks commit."
+              titleId="loom-title"
+              lede="A simplified clay loom that follows the server's simulation state and events. Orbit, zoom and reset the camera freely — moving the camera never advances the simulation."
+              meta={
+                <>
                   <StatusChip
-                    tone={loomModel.fabricStatus === "complete" ? "ok" : loomModel.fabricStatus === "failed" ? "error" : "neutral"}
+                    tone={
+                      loomModel.fabricStatus === "complete"
+                        ? "ok"
+                        : loomModel.fabricStatus === "failed"
+                          ? "error"
+                          : "neutral"
+                    }
                     symbol={loomModel.fabricSymbol}
                     size="sm"
                   >
@@ -829,12 +1069,16 @@ export function StudioPage({ mode, designId = null, demoKey = null, navigate }: 
                           ? "Partial fabric"
                           : "Warp only"}
                   </StatusChip>
-                  {simulationId ? <span className="meta-chip">{simulationId}</span> : null}
-                </div>
-              </div>
-
+                  {simulationId ? (
+                    <Tag mono title={simulationId}>
+                      {simulationId}
+                    </Tag>
+                  ) : null}
+                </>
+              }
+            >
               <div className="loom-layout">
-                <div className="ws-card loom-card">
+                <Panel as="div" className="loom-card">
                   {simulationId ? (
                     <LoomView
                       model={loomModel}
@@ -867,28 +1111,29 @@ export function StudioPage({ mode, designId = null, demoKey = null, navigate }: 
                       }
                     />
                   ) : (
-                    <EmptyState
-                      tone="powder"
-                      icon={<PlayCircle size={22} />}
-                      title="No simulation to display"
-                    >
+                    <EmptyState tone="mist" icon={<PlayCircle size={22} />} title="No simulation to show">
                       {activeRun.simulation
-                        ? "The simulation record in this result has no simulation id."
-                        : "This result does not include a simulation session. The loom view appears once validation and drafting succeed and the backend creates a simulation."}
+                        ? "The simulation record in this result has no session id."
+                        : "This result has no simulation session. One is created once validation and drafting succeed."}
                     </EmptyState>
                   )}
-                </div>
+                </Panel>
 
-                <div className="ws-card sim-card">
-                  <div className="ws-card__head">
-                    <div>
-                      <p className="eyebrow">Simulation</p>
-                      <h2 className="card-title">Sync & controls</h2>
-                    </div>
-                    {!isDemo ? (
-                      <span className={ui.connection === "open" ? "live-dot is-on" : "live-dot"} aria-hidden="true" />
-                    ) : null}
-                  </div>
+                <Panel
+                  as="section"
+                  className="sim-card"
+                  eyebrow="Simulation"
+                  title="Controls & trace"
+                  titleId="sim-panel-title"
+                  aside={
+                    !isDemo ? (
+                      <span
+                        className={ui.connection === "open" ? "live-dot is-on" : "live-dot"}
+                        aria-hidden="true"
+                      />
+                    ) : undefined
+                  }
+                >
                   <SimulationControls
                     ui={simUiForPanel}
                     model={loomModel}
@@ -904,7 +1149,9 @@ export function StudioPage({ mode, designId = null, demoKey = null, navigate }: 
                       traceIndex={safeTraceIndex}
                       onTraceChange={setTraceIndex}
                       stateAtTrace={traceStatusLabel(traceState)}
-                      traceLabel={`${loomModel.phaseLabel} · pick ${loomModel.totalPicks > 0 ? loomModel.pickDisplay : "–"} / ${loomModel.totalPicks || "–"} · committed ${loomModel.committedCount}`}
+                      traceLabel={`${loomModel.phaseLabel} · pick ${
+                        loomModel.totalPicks > 0 ? loomModel.pickDisplay : "–"
+                      } / ${loomModel.totalPicks || "–"} · committed ${loomModel.committedCount}`}
                     />
                   ) : null}
                   <SimulationLog
@@ -913,12 +1160,12 @@ export function StudioPage({ mode, designId = null, demoKey = null, navigate }: 
                   />
                   {!isDemo && ui.connection === "open" && ui.heartbeatAt ? (
                     <p className="meta-text sim-heartbeat">
-                      Last heartbeat at {new Date(ui.heartbeatAt).toLocaleTimeString()}.
+                      Last heartbeat {new Date(ui.heartbeatAt).toLocaleTimeString()}.
                     </p>
                   ) : null}
-                </div>
+                </Panel>
               </div>
-            </section>
+            </WorkspaceSection>
 
             <ArtifactInspector run={activeRun} mode={mode} onToast={showToast} />
           </>

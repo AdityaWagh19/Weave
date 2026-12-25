@@ -2,10 +2,10 @@ import { ArrowUpRight, RefreshCw, Server } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { api, toErrorInfo, type ErrorInfo } from "../api";
-import type { Design } from "../types";
-import { ClayBlob } from "../components/Brand";
+import { WrappedYarnBead, WovenPuff, ClayMascot } from "../components/Brand";
 import { EmptyState, ErrorCard, LoadingPanel } from "../components/ui";
 import { formatTimestamp } from "../lib/hooks";
+import type { Design } from "../types";
 
 export function DesignsPage() {
   const [designs, setDesigns] = useState<Design[]>([]);
@@ -39,88 +39,91 @@ export function DesignsPage() {
   }, [reload]);
 
   return (
-    <div className="designs-page" data-testid="designs-page">
-      <div className="page-inner">
-        <header className="designs-hero">
-          <div>
-            <p className="eyebrow">
-              <span className="eyebrow__index">◈</span>Saved designs
+    <div className="designs-view" data-testid="designs-page">
+      <header className="page-hero">
+        <div className="container page-hero__inner">
+          <div className="page-hero__copy">
+            <p className="eyebrow">Saved designs</p>
+            <h1 className="page-hero__title">Your studio shelf.</h1>
+            <p className="page-hero__lede">
+              Designs saved by the local WEAVE API (<code>GET {api.baseUrl}/designs</code>). Open
+              one to load its latest run and artifacts. There are no accounts — this list is your
+              own local store.
             </p>
-            <h1 className="page-hero-title">
-              Your studio
-              <br />
-              shelf.
-            </h1>
-            <p className="section-lede">
-              Designs persisted by the WEAVE API (<code>GET {api.baseUrl}/designs</code>). Open one to load
-              its latest result and artifacts. R1 has no accounts; this list is the local API&apos;s store.
-            </p>
-            <div className="hero-actions">
+            <div className="page-hero__actions">
               <a href="#/studio" className="btn btn--primary btn--lg">
-                New design <ArrowUpRight size={17} aria-hidden="true" />
+                New design
+                <ArrowUpRight size={16} aria-hidden="true" />
               </a>
-              <button type="button" className="btn btn--ghost btn--lg" onClick={load} disabled={loading}>
-                <RefreshCw size={16} aria-hidden="true" className={loading ? "spin" : undefined} /> Refresh
+              <button
+                type="button"
+                className="btn btn--secondary btn--lg"
+                onClick={load}
+                disabled={loading}
+              >
+                <RefreshCw size={15} aria-hidden="true" className={loading ? "spin" : undefined} />
+                Refresh
               </button>
             </div>
           </div>
-          <div className="designs-hero__art" aria-hidden="true">
-            <ClayBlob width={92} palette="sky" className="float-a" />
-            <ClayBlob width={56} palette="iris" className="float-c" />
+          <div className="page-hero__art designs-art" aria-hidden="true">
+            <WovenPuff className="designs-hero__cloud float-a" width={124} />
+            <WrappedYarnBead className="designs-hero__blob designs-hero__blob--a float-c" width={52} palette="sky" />
+            <WrappedYarnBead className="designs-hero__blob designs-hero__blob--b float-b" width={32} palette="iris" />
+            <ClayMascot className="designs-hero__mascot" width={152} mood="wave" />
           </div>
-        </header>
+        </div>
+      </header>
 
+      <section className="container designs-view__body" aria-label="Saved designs">
         {loading ? (
-          <div className="ws-card">
-            <LoadingPanel label="Loading designs from the API…" lines={4} />
+          <div className="designs-state panel-flat">
+            <LoadingPanel label="Loading designs from the local API…" lines={4} />
           </div>
         ) : error ? (
-          <div className="ws-card">
-            <ErrorCard
-              title="Could not load saved designs"
-              error={error}
-              onRetry={load}
-            />
-            <div className="inline-actions">
-              <a href="#/demo" className="btn btn--ghost btn--sm">
-                Explore sample designs instead
+          <div className="designs-state designs-state--error panel-flat">
+            <ErrorCard title="Could not load saved designs" error={error} onRetry={load} />
+            <div className="designs-state__actions">
+              <a href="#/samples" className="btn btn--secondary btn--sm">
+                Explore frozen samples instead
               </a>
-              <span className="meta-text">
+              <a href="#/studio" className="btn btn--primary btn--sm">
+                Open the studio
+              </a>
+              <span className="designs-state__meta">
                 <Server size={13} aria-hidden="true" /> Expected API base: <code>{api.baseUrl}</code>{" "}
                 (override with <code>VITE_API_BASE</code>)
               </span>
             </div>
           </div>
         ) : designs.length === 0 ? (
-          <div className="ws-card">
-            <EmptyState
-              tone="powder"
-              title="No saved designs yet"
-              action={
-                <a href="#/studio" className="btn btn--primary btn--sm">
-                  Write your first brief <ArrowUpRight size={14} aria-hidden="true" />
-                </a>
-              }
-            >
-              Designs appear here once you submit a prompt in the live studio. No API running? The sample
-              gallery works entirely offline.
-            </EmptyState>
-          </div>
+          <EmptyState
+            tone="powder"
+            title="No saved designs yet"
+            action={
+              <a href="#/studio" className="btn btn--primary btn--sm">
+                Write your first brief <ArrowUpRight size={14} aria-hidden="true" />
+              </a>
+            }
+          >
+            Designs appear here once you submit a brief in the live studio. No API running? The
+            guided demo and the sample gallery work entirely offline.
+          </EmptyState>
         ) : (
-          <ul className="designs-list" aria-label="Saved designs">
+          <ul className="shelf-list" aria-label="Saved designs">
             {designs.map((design) => (
               <li key={design.id}>
-                <a href={`#/studio/${encodeURIComponent(design.id)}`} className="design-row">
-                  <div className="design-row__main">
-                    <span className="design-row__name">{design.name}</span>
+                <a href={`#/studio/${encodeURIComponent(design.id)}`} className="shelf-row">
+                  <div className="shelf-row__main">
+                    <span className="shelf-row__name">{design.name}</span>
                     <code className="code-pill">{design.id}</code>
                   </div>
-                  <div className="design-row__meta">
+                  <div className="shelf-row__meta">
                     <span className="meta-text">
                       updated {formatTimestamp(design.updated_at ?? design.created_at)}
                     </span>
-                    <span className="design-row__arrow" aria-hidden="true">
-                      <ArrowUpRight size={17} />
+                    <span className="shelf-row__arrow" aria-hidden="true">
+                      <ArrowUpRight size={16} />
                     </span>
                   </div>
                 </a>
@@ -128,7 +131,7 @@ export function DesignsPage() {
             ))}
           </ul>
         )}
-      </div>
+      </section>
     </div>
   );
 }

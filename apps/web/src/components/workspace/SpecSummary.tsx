@@ -1,12 +1,13 @@
 import clsx from "clsx";
 import { Braces, Palette, Ruler, Shapes } from "lucide-react";
-import type { ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 
 import type { DesignRun } from "../../types";
 import { resolveCssColour } from "../../lib/colour";
 import { isRecord, toFiniteInt } from "../../lib/matrix";
 import { titleCase } from "../../lib/hooks";
 import { EmptyState } from "../ui";
+import { Collapsible, Tag, WorkspaceSection, type WsTone } from "./WorkspacePrimitives";
 
 export function ColourSwatch({ value, label }: { value: unknown; label?: string }) {
   const text = typeof value === "string" ? value : String(value ?? "—");
@@ -37,7 +38,9 @@ function ColourList({ values }: { values: unknown[] }) {
 function humanKey(key: string): string {
   const units: Record<string, string> = { cm: "cm", mm: "mm", m: "m", pct: "%", gsm: "g/m²" };
   return key
-    .replace(/_([a-z]+)$/i, (match, unit: string) => (units[unit.toLowerCase()] ? ` (${units[unit.toLowerCase()]})` : match))
+    .replace(/_([a-z]+)$/i, (match, unit: string) =>
+      units[unit.toLowerCase()] ? ` (${units[unit.toLowerCase()]})` : match,
+    )
     .replace(/_/g, " ")
     .replace(/^./, (char) => char.toUpperCase());
 }
@@ -60,17 +63,24 @@ function KeyValueList({ data, skip = [] }: { data: Record<string, unknown>; skip
     if (isRecord(value) && Object.keys(value).length === 0) return false;
     return true;
   });
-  if (entries.length === 0) return <p className="muted">None reported</p>;
+  if (entries.length === 0) return <p className="spec-muted">None reported</p>;
   return (
     <dl className="kv-grid">
       {entries.map(([key, value]) => {
         const displayKey = key === "products" || key === "product" ? "Product" : humanKey(key);
+        const isColourList =
+          Array.isArray(value) &&
+          value.every(
+            (item) => typeof item === "string" && resolveCssColour(item) && /^#|^[a-z]+$/i.test(item),
+          ) &&
+          key.toLowerCase().includes("colour") &&
+          key.toLowerCase() !== "colourway";
         return (
           <div key={key} className="kv-grid__row">
             <dt>{displayKey}</dt>
             <dd>
-              {Array.isArray(value) && value.every((item) => typeof item === "string" && resolveCssColour(item) && /^#|^[a-z]+$/i.test(item)) && key.toLowerCase().includes("colour") && key.toLowerCase() !== "colourway" ? (
-                <ColourList values={value} />
+              {isColourList ? (
+                <ColourList values={value as unknown[]} />
               ) : isRecord(value) ? (
                 <code className="inline-code">{JSON.stringify(value)}</code>
               ) : typeof value === "boolean" ? (
@@ -90,18 +100,17 @@ function KeyValueList({ data, skip = [] }: { data: Record<string, unknown>; skip
   );
 }
 
-function Pair({ label, value }: { label: string; value: ReactNode }) {
+function SpecColumn({
+  icon,
+  title,
+  children,
+}: {
+  icon: ReactNode;
+  title: string;
+  children: ReactNode;
+}) {
   return (
-    <div className="pair">
-      <span className="pair__label">{label}</span>
-      <span className="pair__value">{value}</span>
-    </div>
-  );
-}
-
-function SpecBlock({ icon, title, children, className }: { icon: ReactNode; title: string; children: ReactNode; className?: string }) {
-  return (
-    <section className={clsx("spec-block", className)}>
+    <section className="spec-block">
       <h3 className="spec-block__title">
         <span className="spec-block__icon" aria-hidden="true">
           {icon}
@@ -113,24 +122,29 @@ function SpecBlock({ icon, title, children, className }: { icon: ReactNode; titl
   );
 }
 
-const PROVENANCE_META: Record<string, { symbol: string; label: string; tone: string }> = {
-  explicit: { symbol: "●", label: "Explicit", tone: "ok" },
-  inferred: { symbol: "≈", label: "Inferred", tone: "info" },
-  defaulted: { symbol: "○", label: "Defaulted", tone: "warn" },
+const PROVENANCE_META: Record<string, { label: string; tone: WsTone }> = {
+  explicit: { label: "Explicit", tone: "ok" },
+  inferred: { label: "Inferred", tone: "info" },
+  defaulted: { label: "Defaulted", tone: "warn" },
 };
 
-export function SpecSummary({ run }: { run: DesignRun }) {
+function SpecSummaryView({ run }: { run: DesignRun }) {
   const spec = isRecord(run.design_spec) ? run.design_spec : null;
   if (!spec) {
     return (
-      <section id="design-spec" className="ws-card" aria-labelledby="spec-title">
-        <h2 id="spec-title" className="card-title">
-          Normalized DesignSpec
-        </h2>
-        <EmptyState tone="mist" title="No DesignSpec in this result">
-          The interpreter did not return a normalized spec, so there is no structure or intent to summarize.
-        </EmptyState>
-      </section>
+      <WorkspaceSection
+        id="design-spec"
+        eyebrow="DesignSpec"
+        title="The brief, normalized."
+        titleId="spec-title"
+      >
+        <div className="ws-panel">
+          <EmptyState tone="mist" title="No design spec in this result">
+            The interpreter didn&apos;t return a normalized spec, so there is no structure or intent to
+            summarize.
+          </EmptyState>
+        </div>
+      </WorkspaceSection>
     );
   }
 
@@ -159,11 +173,15 @@ export function SpecSummary({ run }: { run: DesignRun }) {
   const notes = typeof spec.notes === "string" ? spec.notes : null;
   const specId = typeof run.version_id === "string" ? run.version_id : null;
 
-  const densityText = (system: Record<string, unknown> | null): ReactNode => {
+  const densityText = (system: Record<string, unknown> | null): string => {
     if (!system) return "—";
     const density = isRecord(system.density) ? system.density : null;
     if (!density) return "—";
-    return `${scalarText(density.amount)} ${scalarText(density.unit)}`;
+    const unit =
+      typeof density.unit === "string"
+        ? density.unit.replace(/_/g, " ")
+        : scalarText(density.unit);
+    return `${scalarText(density.amount)} ${unit}`;
   };
 
   const yarnSummary = (label: string, system: Record<string, unknown> | null) => {
@@ -193,301 +211,353 @@ export function SpecSummary({ run }: { run: DesignRun }) {
     );
   };
 
+  const hasNotes =
+    assumptions.length > 0 || clarifications.length > 0 || unsupported.length > 0 || Boolean(notes);
+
   return (
-    <section id="design-spec" className="ws-card spec-card" aria-labelledby="spec-title">
-      <div className="ws-card__head">
-        <div>
-          <p className="eyebrow">DesignSpec</p>
-          <h2 id="spec-title" className="card-title">
-            Normalized intent
-          </h2>
-        </div>
-        <div className="ws-card__chips">
-          <span className="meta-chip">schema {scalarText(spec.schema_version ?? "1.0")}</span>
-          {specId ? <span className="meta-chip">{specId}</span> : null}
-        </div>
-      </div>
-
-      <div className="spec-grid">
-        <SpecBlock icon={<Braces size={18} />} title="Structure">
-          <div className="structure-headline">
-            <span className="structure-headline__family">{structure ? titleCase(structure) : "Unspecified"}</span>
-            {variant && variant !== structure ? (
-              <span className="structure-headline__variant">{variant}</span>
-            ) : null}
+    <WorkspaceSection
+      id="design-spec"
+      eyebrow="DesignSpec"
+      title="The brief, normalized."
+      titleId="spec-title"
+      lede="What WEAVE understood from your words: structure, yarns, finished size and the choices it made along the way."
+      meta={
+        <>
+          <Tag mono>schema {scalarText(spec.schema_version ?? "1.0")}</Tag>
+          {specId ? (
+            <Tag mono title={specId}>
+              {specId}
+            </Tag>
+          ) : null}
+        </>
+      }
+    >
+      <div className="ws-panel spec-panel">
+        <div className="spec-hero">
+          <div className="spec-hero__structure">
+            <p className="spec-kicker">Structure</p>
+            <div className="structure-headline">
+              <span className="structure-headline__family">
+                {structure ? titleCase(structure) : "Unspecified"}
+              </span>
+              {variant && variant !== structure ? (
+                <Tag mono tone="info" className="structure-headline__variant">
+                  {variant}
+                </Tag>
+              ) : null}
+            </div>
           </div>
-          <div className="pair-row">
-            <Pair
-              label="Repeat (warp × weft)"
-              value={repeat ? `${scalarText(repeat.warp)} × ${scalarText(repeat.weft)}` : "Not specified"}
-            />
-            <Pair
-              label="Dimensions (warp × weft)"
-              value={
-                dimensions
+          <dl className="spec-hero__facts">
+            <div>
+              <dt>Repeat (warp × weft)</dt>
+              <dd>{repeat ? `${scalarText(repeat.warp)} × ${scalarText(repeat.weft)}` : "Not specified"}</dd>
+            </div>
+            <div>
+              <dt>Dimensions (warp × weft)</dt>
+              <dd>
+                {dimensions
                   ? `${scalarText(dimensions.warp ?? dimensions.columns)} × ${scalarText(dimensions.weft ?? dimensions.rows)}`
-                  : "Generated from repeat"
-              }
-            />
-          </div>
-          {Object.keys(parameters).length > 0 ? (
-            <div className="spec-sub">
-              <h4>Parameters</h4>
-              <KeyValueList data={parameters} />
+                  : "Generated from repeat"}
+              </dd>
             </div>
-          ) : null}
-          <div className="spec-sub">
-            <h4>Constraints</h4>
-            <KeyValueList data={constraints} />
-          </div>
-          {loomTarget ? (
-            <div className="spec-sub">
-              <h4>Loom target</h4>
-              <KeyValueList data={loomTarget} />
-            </div>
-          ) : null}
-          {transformations.length > 0 ? (
-            <div className="spec-sub">
-              <h4>Transformations</h4>
-              <div className="tag-row">
-                {transformations.map((transform, index) => (
-                  <span key={index} className="pill pill--soft pill--sm">
-                    {isRecord(transform) ? scalarText(transform.type ?? transform.kind ?? transform) : scalarText(transform)}
-                    {isRecord(transform) && transform.angle != null ? ` ${scalarText(transform.angle)}°` : ""}
-                    {isRecord(transform) && transform.direction != null ? ` ${scalarText(transform.direction)}` : ""}
-                  </span>
-                ))}
-              </div>
-            </div>
-          ) : null}
-        </SpecBlock>
+          </dl>
+        </div>
 
-        <SpecBlock icon={<Palette size={18} />} title="Yarn systems">
-          {warp || weft ? (
-            <div className="yarn-systems">
-              {yarnSummary("Warp", warp)}
-              {yarnSummary("Weft", weft)}
+        <div className="spec-columns">
+          <SpecColumn icon={<Braces size={16} />} title="Parameters & rules">
+            {Object.keys(parameters).length > 0 ? (
+              <div className="spec-sub">
+                <h4 className="spec-subtitle">Parameters</h4>
+                <KeyValueList data={parameters} />
+              </div>
+            ) : null}
+            <div className="spec-sub">
+              <h4 className="spec-subtitle">Constraints</h4>
+              <KeyValueList data={constraints} />
+            </div>
+            {loomTarget ? (
+              <div className="spec-sub">
+                <h4 className="spec-subtitle">Loom target</h4>
+                <KeyValueList data={loomTarget} />
+              </div>
+            ) : null}
+            {transformations.length > 0 ? (
+              <div className="spec-sub">
+                <h4 className="spec-subtitle">Transformations</h4>
+                <div className="tag-row">
+                  {transformations.map((transform, index) => (
+                    <Tag key={index}>
+                      {isRecord(transform)
+                        ? scalarText(transform.type ?? transform.kind ?? transform)
+                        : scalarText(transform)}
+                      {isRecord(transform) && transform.angle != null
+                        ? ` ${scalarText(transform.angle)}°`
+                        : ""}
+                      {isRecord(transform) && transform.direction != null
+                        ? ` ${scalarText(transform.direction)}`
+                        : ""}
+                    </Tag>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </SpecColumn>
+
+          <SpecColumn icon={<Palette size={16} />} title="Yarn systems">
+            {warp || weft ? (
+              <div className="yarn-systems">
+                {yarnSummary("Warp", warp)}
+                {yarnSummary("Weft", weft)}
+              </div>
+            ) : (
+              <p className="spec-muted">No yarn systems reported.</p>
+            )}
+            {run.preview && Array.isArray(run.preview.colourways) && run.preview.colourways.length > 0 ? (
+              <div className="spec-sub">
+                <h4 className="spec-subtitle">Preview colourways</h4>
+                <div className="tag-row">
+                  {run.preview.colourways.map((item, index) => (
+                    <Tag key={index}>
+                      {isRecord(item) ? scalarText(item.id ?? item.name ?? item) : scalarText(item)}
+                    </Tag>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </SpecColumn>
+
+          <SpecColumn icon={<Ruler size={16} />} title="Application & making">
+            {application || physical || construction ? (
+              <div className="spec-stack">
+                {application ? (
+                  <div className="spec-sub">
+                    <h4 className="spec-subtitle">Application</h4>
+                    <KeyValueList data={application} />
+                  </div>
+                ) : null}
+                {physical ? (
+                  <div className="spec-sub">
+                    <h4 className="spec-subtitle">Physical dimensions</h4>
+                    <KeyValueList data={physical} />
+                  </div>
+                ) : null}
+                {construction ? (
+                  <div className="spec-sub">
+                    <h4 className="spec-subtitle">Construction</h4>
+                    <KeyValueList data={construction} />
+                  </div>
+                ) : null}
+              </div>
+            ) : (
+              <p className="spec-muted">
+                No application, physical dimensions or construction were requested for this design.
+              </p>
+            )}
+            {colourways.length > 0 ? (
+              <div className="spec-sub">
+                <h4 className="spec-subtitle">Colourways ({colourways.length})</h4>
+                <ul className="colourway-list">
+                  {colourways.map((item, index) => {
+                    if (!isRecord(item)) return null;
+                    const warpCols = Array.isArray(item.warp) ? item.warp : [];
+                    const weftCols = Array.isArray(item.weft) ? item.weft : [];
+                    return (
+                      <li key={index} className="colourway">
+                        <span className="colourway__id">
+                          {scalarText(item.id ?? `Colourway ${index + 1}`)}
+                        </span>
+                        <div className="colourway__row">
+                          <span className="colourway__axis">Warp</span>
+                          <ColourList values={warpCols} />
+                        </div>
+                        <div className="colourway__row">
+                          <span className="colourway__axis">Weft</span>
+                          <ColourList values={weftCols} />
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ) : null}
+          </SpecColumn>
+
+          <SpecColumn icon={<Shapes size={16} />} title="Motifs & panels">
+            {motifs.length === 0 && panels.length === 0 ? (
+              <p className="spec-muted">
+                No motifs or panels — the base structure matrix is used as it is.
+              </p>
+            ) : (
+              <div className="spec-stack">
+                {motifs.length > 0 ? (
+                  <div className="spec-sub">
+                    <h4 className="spec-subtitle">Motifs ({motifs.length})</h4>
+                    <ul className="mini-list">
+                      {motifs.map((item, index) => {
+                        if (!isRecord(item)) return null;
+                        const palette = isRecord(item.palette) ? item.palette : {};
+                        return (
+                          <li key={index} className="motif-item">
+                            <div className="motif-item__head">
+                              <Tag mono>{scalarText(item.id ?? `Motif ${index + 1}`)}</Tag>
+                              <span className="meta-text">
+                                {scalarText(item.kind)} · {scalarText(item.width)}×{scalarText(item.height)}
+                                {item.effect ? ` · ${scalarText(item.effect)}` : ""}
+                              </span>
+                            </div>
+                            {Object.keys(palette).length > 0 ? (
+                              <div className="tag-row">
+                                {Object.entries(palette).map(([symbol, colour]) => (
+                                  <ColourSwatch
+                                    key={symbol}
+                                    value={colour}
+                                    label={`${symbol} → ${scalarText(colour)}`}
+                                  />
+                                ))}
+                              </div>
+                            ) : null}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                ) : null}
+                {panels.length > 0 ? (
+                  <div className="spec-sub">
+                    <h4 className="spec-subtitle">Panels ({panels.length})</h4>
+                    <ul className="mini-list">
+                      {panels.map((item, index) => {
+                        if (!isRecord(item)) return null;
+                        const region = isRecord(item.region) ? item.region : null;
+                        return (
+                          <li key={index} className="panel-item">
+                            <div className="motif-item__head">
+                              <Tag mono>{scalarText(item.id ?? `Panel ${index + 1}`)}</Tag>
+                              {item.label ? (
+                                <span className="meta-text">“{scalarText(item.label)}”</span>
+                              ) : null}
+                            </div>
+                            <p className="meta-text">
+                              {region
+                                ? `region x ${toFiniteInt(region.x, 0)}, y ${toFiniteInt(region.y, 0)}, ${toFiniteInt(region.width, 0)}×${toFiniteInt(region.height, 0)}`
+                                : "region not reported"}
+                              {item.motif ? ` · motif ${scalarText(item.motif)}` : ""}
+                              {item.colourway ? ` · colourway ${scalarText(item.colourway)}` : ""}
+                              {item.tile ? " · tiled" : ""}
+                            </p>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                ) : null}
+              </div>
+            )}
+          </SpecColumn>
+        </div>
+
+        <div className="spec-notes-area">
+          {hasNotes ? (
+            <div className="spec-notes-grid">
+              {assumptions.length > 0 ? (
+                <section className="spec-note">
+                  <h3 className="spec-note__title">
+                    Assumptions <span className="spec-note__count">{assumptions.length}</span>
+                  </h3>
+                  <ul className="plain-list">
+                    {assumptions.map((item, index) => (
+                      <li key={index}>
+                        {isRecord(item)
+                          ? `${scalarText(item.field ?? item.statement ?? item.message)}${
+                              item.rationale ? ` — ${scalarText(item.rationale)}` : ""
+                            }`
+                          : scalarText(item)}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
+              {clarifications.length > 0 ? (
+                <section className="spec-note">
+                  <h3 className="spec-note__title">
+                    Open clarifications <span className="spec-note__count">{clarifications.length}</span>
+                  </h3>
+                  <ul className="plain-list">
+                    {clarifications.map((item, index) => (
+                      <li key={index}>
+                        {isRecord(item)
+                          ? `${scalarText(item.question ?? item.message)}${
+                              item.field ? ` (${scalarText(item.field)})` : ""
+                            }`
+                          : scalarText(item)}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
+              {unsupported.length > 0 ? (
+                <section className="spec-note">
+                  <h3 className="spec-note__title">
+                    Unsupported items <span className="spec-note__count">{unsupported.length}</span>
+                  </h3>
+                  <ul className="plain-list">
+                    {unsupported.map((item, index) => (
+                      <li key={index}>
+                        {isRecord(item)
+                          ? `${scalarText(item.item ?? item.name)} — ${scalarText(item.reason)}`
+                          : scalarText(item)}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
+              {notes ? (
+                <section className="spec-note">
+                  <h3 className="spec-note__title">Notes</h3>
+                  <p className="spec-notes">{notes}</p>
+                </section>
+              ) : null}
             </div>
           ) : (
-            <p className="muted">No yarn systems reported.</p>
-          )}
-          {run.preview && Array.isArray(run.preview.colourways) && run.preview.colourways.length > 0 ? (
-            <div className="spec-sub">
-              <h4>Preview colourways</h4>
-              <div className="tag-row">
-                {run.preview.colourways.map((item, index) => (
-                  <span key={index} className="pill pill--soft pill--sm">
-                    {isRecord(item) ? scalarText(item.id ?? item.name ?? item) : scalarText(item)}
-                  </span>
-                ))}
-              </div>
-            </div>
-          ) : null}
-        </SpecBlock>
-
-        <SpecBlock icon={<Ruler size={18} />} title="Application & making">
-          {application || physical || construction ? (
-            <div className="spec-stack">
-              {application ? (
-                <div>
-                  <h4>Application</h4>
-                  <KeyValueList data={application} />
-                </div>
-              ) : null}
-              {physical ? (
-                <div>
-                  <h4>Physical dimensions</h4>
-                  <KeyValueList data={physical} />
-                </div>
-              ) : null}
-              {construction ? (
-                <div>
-                  <h4>Construction</h4>
-                  <KeyValueList data={construction} />
-                </div>
-              ) : null}
-            </div>
-          ) : (
-            <p className="muted">
-              No application, physical dimensions or construction were requested for this design.
+            <p className="spec-muted">
+              No assumptions, open clarifications or unsupported items were recorded.
             </p>
           )}
-          {colourways.length > 0 ? (
-            <div className="spec-sub">
-              <h4>Colourways ({colourways.length})</h4>
-              <ul className="mini-list">
-                {colourways.map((item, index) => {
-                  if (!isRecord(item)) return null;
-                  const warpCols = Array.isArray(item.warp) ? item.warp : [];
-                  const weftCols = Array.isArray(item.weft) ? item.weft : [];
+
+          <Collapsible
+            summary="Field provenance"
+            meta={`${provenanceEntries.length} ${provenanceEntries.length === 1 ? "field" : "fields"}`}
+          >
+            {provenanceEntries.length === 0 ? (
+              <p className="spec-muted">No per-field provenance was reported.</p>
+            ) : (
+              <ul className="provenance-list">
+                {provenanceEntries.map(([field, raw]) => {
+                  const entry = raw as Record<string, unknown>;
+                  const source = String(entry.source ?? "").toLowerCase();
+                  const meta = PROVENANCE_META[source] ?? {
+                    label: source ? titleCase(source) : "Reported",
+                    tone: "neutral" as WsTone,
+                  };
                   return (
-                    <li key={index} className="colourway">
-                      <span className="colourway__id">{scalarText(item.id ?? `colourway ${index + 1}`)}</span>
-                      <div className="colourway__row">
-                        <span className="meta-text">warp</span>
-                        <ColourList values={warpCols} />
-                      </div>
-                      <div className="colourway__row">
-                        <span className="meta-text">weft</span>
-                        <ColourList values={weftCols} />
-                      </div>
+                    <li key={field} className="provenance-item">
+                      <code className="provenance-item__field">{field}</code>
+                      <Tag tone={meta.tone}>{meta.label}</Tag>
+                      {typeof entry.rationale === "string" && entry.rationale ? (
+                        <span className="provenance-item__rationale">{entry.rationale}</span>
+                      ) : null}
                     </li>
                   );
                 })}
               </ul>
-            </div>
-          ) : null}
-        </SpecBlock>
-
-        <SpecBlock icon={<Shapes size={18} />} title="Motifs & panels">
-          {motifs.length === 0 && panels.length === 0 ? (
-            <p className="muted">No motifs or panels in this DesignSpec — the base structure matrix is used as-is.</p>
-          ) : (
-            <div className="spec-stack">
-              {motifs.length > 0 ? (
-                <div>
-                  <h4>Motifs ({motifs.length})</h4>
-                  <ul className="mini-list">
-                    {motifs.map((item, index) => {
-                      if (!isRecord(item)) return null;
-                      const palette = isRecord(item.palette) ? item.palette : {};
-                      return (
-                        <li key={index} className="motif-item">
-                          <div className="motif-item__head">
-                            <span className="code-pill">{scalarText(item.id ?? `motif ${index + 1}`)}</span>
-                            <span className="meta-text">
-                              {scalarText(item.kind)} · {scalarText(item.width)}×{scalarText(item.height)}
-                              {item.effect ? ` · ${scalarText(item.effect)}` : ""}
-                            </span>
-                          </div>
-                          {Object.keys(palette).length > 0 ? (
-                            <div className="tag-row">
-                              {Object.entries(palette).map(([symbol, colour]) => (
-                                <ColourSwatch key={symbol} value={colour} label={`${symbol} → ${scalarText(colour)}`} />
-                              ))}
-                            </div>
-                          ) : null}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              ) : null}
-              {panels.length > 0 ? (
-                <div>
-                  <h4>Panels ({panels.length})</h4>
-                  <ul className="mini-list">
-                    {panels.map((item, index) => {
-                      if (!isRecord(item)) return null;
-                      const region = isRecord(item.region) ? item.region : null;
-                      return (
-                        <li key={index} className="panel-item">
-                          <div className="motif-item__head">
-                            <span className="code-pill">{scalarText(item.id ?? `panel ${index + 1}`)}</span>
-                            {item.label ? <span className="meta-text">“{scalarText(item.label)}”</span> : null}
-                          </div>
-                          <p className="meta-text">
-                            {region
-                              ? `region x ${toFiniteInt(region.x, 0)}, y ${toFiniteInt(region.y, 0)}, ${toFiniteInt(region.width, 0)}×${toFiniteInt(region.height, 0)}`
-                              : "region not reported"}
-                            {item.motif ? ` · motif ${scalarText(item.motif)}` : ""}
-                            {item.colourway ? ` · colourway ${scalarText(item.colourway)}` : ""}
-                            {item.tile ? " · tiled" : ""}
-                          </p>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              ) : null}
-            </div>
-          )}
-        </SpecBlock>
-      </div>
-
-      <div className="spec-bottom">
-        <div className="provenance-block">
-          <h3 className="spec-block__title">Field provenance</h3>
-          {provenanceEntries.length === 0 ? (
-            <p className="muted">No per-field provenance was reported.</p>
-          ) : (
-            <ul className="provenance-list">
-              {provenanceEntries.map(([field, raw]) => {
-                const entry = raw as Record<string, unknown>;
-                const source = String(entry.source ?? "").toLowerCase();
-                const meta = PROVENANCE_META[source] ?? { symbol: "•", label: source || "Reported", tone: "neutral" };
-                return (
-                  <li key={field} className="provenance-item">
-                    <span className="provenance-item__field">{field}</span>
-                    <span className={clsx("provenance-item__source", `tone-${meta.tone}`)}>
-                      <span aria-hidden="true">{meta.symbol}</span> {meta.label}
-                    </span>
-                    {typeof entry.rationale === "string" && entry.rationale ? (
-                      <span className="provenance-item__rationale">{entry.rationale}</span>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
-
-        <div className="notes-stack">
-          {assumptions.length > 0 ? (
-            <div>
-              <h3 className="spec-block__title">Assumptions ({assumptions.length})</h3>
-              <ul className="plain-list">
-                {assumptions.map((item, index) => (
-                  <li key={index}>
-                    {isRecord(item)
-                      ? `${scalarText(item.field ?? item.statement ?? item.message)}${
-                          item.rationale ? ` — ${scalarText(item.rationale)}` : ""
-                        }`
-                      : scalarText(item)}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-          {clarifications.length > 0 ? (
-            <div>
-              <h3 className="spec-block__title">Open clarifications ({clarifications.length})</h3>
-              <ul className="plain-list">
-                {clarifications.map((item, index) => (
-                  <li key={index}>
-                    {isRecord(item)
-                      ? `${scalarText(item.question ?? item.message)}${item.field ? ` (${scalarText(item.field)})` : ""}`
-                      : scalarText(item)}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-          {unsupported.length > 0 ? (
-            <div>
-              <h3 className="spec-block__title">Unsupported items ({unsupported.length})</h3>
-              <ul className="plain-list">
-                {unsupported.map((item, index) => (
-                  <li key={index}>
-                    {isRecord(item)
-                      ? `${scalarText(item.item ?? item.name)} — ${scalarText(item.reason)}`
-                      : scalarText(item)}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-          {notes ? (
-            <div>
-              <h3 className="spec-block__title">Notes</h3>
-              <p className="spec-notes">{notes}</p>
-            </div>
-          ) : null}
-          {assumptions.length === 0 && clarifications.length === 0 && unsupported.length === 0 && !notes ? (
-            <p className="muted">No assumptions, open clarifications or unsupported items were recorded.</p>
-          ) : null}
+            )}
+          </Collapsible>
         </div>
       </div>
-    </section>
+    </WorkspaceSection>
   );
 }
+
+/* The spec only depends on the run payload; memo keeps simulation-stream
+   re-renders from rebuilding this large editorial section. */
+export const SpecSummary = memo(SpecSummaryView);

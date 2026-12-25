@@ -22,10 +22,7 @@ export function detectWebGL(): boolean {
   if (typeof document === "undefined") return false;
   try {
     const canvas = document.createElement("canvas");
-    const context =
-      canvas.getContext("webgl2") ||
-      canvas.getContext("webgl") ||
-      canvas.getContext("experimental-webgl");
+    const context = canvas.getContext("webgl2") || canvas.getContext("webgl");
     if (!context) return false;
     const lose = (context as WebGLRenderingContext).getExtension?.("WEBGL_lose_context");
     lose?.loseContext?.();
@@ -149,7 +146,7 @@ export function LoomView({
                 symbol={/fail|fault|error/.test(runStatus) ? "✕" : runStatus === "completed" ? "✓" : "●"}
                 size="sm"
               >
-                run: {runStatus}
+                Run: {runStatus}
               </StatusChip>
             ) : null}
           </div>
@@ -269,6 +266,7 @@ export function LoomView({
             <button type="button" className="btn btn--quiet btn--sm" onClick={() => requestView("side")}>
               Side
             </button>
+            <span className="loom-toolbar__divider" aria-hidden="true" />
             <Hint label="Zoom out">
               <button
                 type="button"
@@ -302,8 +300,8 @@ export function LoomView({
           </div>
         ) : (
           <span className="meta-text">
-            Camera controls need WebGL. State, fabric strip and shaft positions update from the same
-            backend data.
+            Camera controls need WebGL. Phase, fabric strip and shaft positions update from the same
+            server data.
           </span>
         )}
       </div>
@@ -312,13 +310,13 @@ export function LoomView({
         <div className="loom-fault" role="alert" data-testid="loom-fault">
           <span aria-hidden="true">✕</span>
           <div>
-            <strong>Simulation failed — this fabric is not a verified result.</strong>
+            <strong>Simulation failed — this fabric isn&apos;t a verified result.</strong>
             <p>
               {model.matches === false
-                ? "The final matrix did not match the draft-expected matrix."
+                ? "The final matrix didn't match the draft-expected matrix."
                 : model.faultReason ?? "The simulator reported a fault."}
               {model.committedCount > 0
-                ? ` Last committed fabric state preserved (${model.committedCount} of ${model.totalPicks} picks).`
+                ? ` The last committed fabric state is preserved (${model.committedCount} of ${model.totalPicks} picks).`
                 : " No picks were committed."}
             </p>
           </div>
@@ -328,8 +326,8 @@ export function LoomView({
       <p className="loom-caption">
         <Eye size={14} aria-hidden="true" />
         <span>
-          Simplified mechanism view — no physical-accuracy claim. Animation only interpolates the last
-          authoritative state/events; frame timing never advances the simulation.
+          Simplified mechanism view, not a physical-accuracy claim. Animation only interpolates the
+          latest server state; frame timing never advances the simulation.
           {model.lastEventType ? ` Last event: ${model.lastEventType}.` : ""}
         </span>
       </p>

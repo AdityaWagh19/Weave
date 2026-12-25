@@ -1,6 +1,6 @@
 import { OrbitControls, RoundedBox } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useCallback, useEffect, useMemo, useRef, type ComponentRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import * as THREE from "three";
 
 import { inkFor, resolveCssColour } from "../../lib/colour";
@@ -236,7 +236,15 @@ function LoomFrame() {
 /* Shafts + heddles                                                          */
 /* ------------------------------------------------------------------------- */
 
-function ShaftRig({ model, reducedMotion }: { model: LoomVisualModel; reducedMotion: boolean }) {
+function ShaftRig({
+  model,
+  reducedMotion,
+  active,
+}: {
+  model: LoomVisualModel;
+  reducedMotion: boolean;
+  active: boolean;
+}) {
   const invalidate = useThree((state) => state.invalidate);
   const count = Math.max(1, model.shaftCount);
   const columns = model.threading.length;
@@ -267,6 +275,7 @@ function ShaftRig({ model, reducedMotion }: { model: LoomVisualModel; reducedMot
   }, [targets, invalidate]);
 
   useFrame((_, delta) => {
+    if (!active) return;
     let unsettled = false;
     for (let index = 0; index < count; index += 1) {
       const target = targets[index] ?? 0;
@@ -330,11 +339,13 @@ function WarpStrands({
   matrix,
   columns,
   reducedMotion,
+  active,
 }: {
   model: LoomVisualModel;
   matrix: MatrixData | null;
   columns: number;
   reducedMotion: boolean;
+  active: boolean;
 }) {
   const invalidate = useThree((state) => state.invalidate);
   const meshRef = useRef<THREE.InstancedMesh>(null);
@@ -381,7 +392,7 @@ function WarpStrands({
 
   useFrame((_, delta) => {
     const mesh = meshRef.current;
-    if (!mesh) return;
+    if (!mesh || !active) return;
     let unsettled = false;
     for (let index = 0; index < count; index += 1) {
       const target = targets[index] ?? 0;
@@ -421,7 +432,15 @@ function WarpStrands({
 /* Reed                                                                      */
 /* ------------------------------------------------------------------------- */
 
-function ReedRig({ model, reducedMotion }: { model: LoomVisualModel; reducedMotion: boolean }) {
+function ReedRig({
+  model,
+  reducedMotion,
+  active,
+}: {
+  model: LoomVisualModel;
+  reducedMotion: boolean;
+  active: boolean;
+}) {
   const invalidate = useThree((state) => state.invalidate);
   const groupRef = useRef<THREE.Group>(null);
   const zRef = useRef(1.06);
@@ -434,7 +453,7 @@ function ReedRig({ model, reducedMotion }: { model: LoomVisualModel; reducedMoti
 
   useFrame((_, delta) => {
     const group = groupRef.current;
-    if (!group) return;
+    if (!group || !active) return;
     const next = reducedMotion ? targetZ : THREE.MathUtils.damp(zRef.current, targetZ, 9, delta);
     zRef.current = next;
     group.position.z = next;
@@ -636,7 +655,15 @@ function FabricPlane({
 /* Shuttle + weft path                                                       */
 /* ------------------------------------------------------------------------- */
 
-function WeftAndShuttle({ model, reducedMotion }: { model: LoomVisualModel; reducedMotion: boolean }) {
+function WeftAndShuttle({
+  model,
+  reducedMotion,
+  active,
+}: {
+  model: LoomVisualModel;
+  reducedMotion: boolean;
+  active: boolean;
+}) {
   const invalidate = useThree((state) => state.invalidate);
   const shuttleRef = useRef<THREE.Group>(null);
   const weftRef = useRef<THREE.Mesh>(null);
@@ -651,7 +678,7 @@ function WeftAndShuttle({ model, reducedMotion }: { model: LoomVisualModel; redu
   useFrame((_, delta) => {
     const shuttle = shuttleRef.current;
     const weft = weftRef.current;
-    if (!shuttle || !weft) return;
+    if (!shuttle || !weft || !active) return;
     let unsettled = false;
     if (phase === "weft_insertion") {
       const previous = travelRef.current;
@@ -705,7 +732,7 @@ function WeftAndShuttle({ model, reducedMotion }: { model: LoomVisualModel; redu
 /* Floating pastel clay accents                                              */
 /* ------------------------------------------------------------------------- */
 
-function FloatingAccents({ reducedMotion }: { reducedMotion: boolean }) {
+function FloatingAccents({ reducedMotion, active }: { reducedMotion: boolean; active: boolean }) {
   const invalidate = useThree((state) => state.invalidate);
   const cloudRef = useRef<THREE.Group>(null);
   const spoolRef = useRef<THREE.Group>(null);
@@ -716,7 +743,7 @@ function FloatingAccents({ reducedMotion }: { reducedMotion: boolean }) {
   });
 
   useFrame(({ clock }) => {
-    if (reducedMotion) return;
+    if (reducedMotion || !active) return;
     const t = clock.elapsedTime;
     if (cloudRef.current) {
       cloudRef.current.position.set(
@@ -799,23 +826,65 @@ function FloatingAccents({ reducedMotion }: { reducedMotion: boolean }) {
 /* Scene                                                                     */
 /* ------------------------------------------------------------------------- */
 
-function SceneContent(props: LoomSceneProps) {
-  const { model, matrix, rows, columns, reducedMotion } = props;
+/**
+ * Pauses the continuous idle animation while the canvas is far outside the
+ * viewport so the WebGL scene doesn't burn GPU/CPU behind the rest of the
+ * workspace. Rendering resumes as soon as the loom scrolls back into view.
+ */
+function SceneVisibility({ onChange }: { onChange: (visible: boolean) => void }) {
+  const gl = useThree((state) => state.gl);
+  useEffect(() => {
+    const canvas = gl.domElement;
+    const target = canvas.parentElement ?? canvas;
+    if (typeof IntersectionObserver === "undefined") {
+      onChange(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) onChange(entry.isIntersecting);
+      },
+      { rootMargin: "200px 0px" },
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [gl, onChange]);
+  return null;
+}
+
+function VisibilityInvalidator({ visible }: { visible: boolean }) {
+  const invalidate = useThree((state) => state.invalidate);
+  useEffect(() => {
+    if (visible) invalidate();
+  }, [visible, invalidate]);
+  return null;
+}
+
+function SceneContent(props: LoomSceneProps & { active: boolean }) {
+  const { model, matrix, rows, columns, reducedMotion, active } = props;
   return (
     <>
       <LoomFrame />
-      <ShaftRig model={model} reducedMotion={reducedMotion} />
-      <WarpStrands model={model} matrix={matrix} columns={columns} reducedMotion={reducedMotion} />
-      <ReedRig model={model} reducedMotion={reducedMotion} />
+      <ShaftRig model={model} reducedMotion={reducedMotion} active={active} />
+      <WarpStrands
+        model={model}
+        matrix={matrix}
+        columns={columns}
+        reducedMotion={reducedMotion}
+        active={active}
+      />
+      <ReedRig model={model} reducedMotion={reducedMotion} active={active} />
       <FabricPlane model={model} matrix={matrix} rows={rows} columns={columns} />
-      <WeftAndShuttle model={model} reducedMotion={reducedMotion} />
-      <FloatingAccents reducedMotion={reducedMotion} />
+      <WeftAndShuttle model={model} reducedMotion={reducedMotion} active={active} />
+      <FloatingAccents reducedMotion={reducedMotion} active={active} />
     </>
   );
 }
 
 export default function Loom3DScene(props: LoomSceneProps) {
   const { onContextLost, reducedMotion, viewRequest } = props;
+  const [sceneVisible, setSceneVisible] = useState(false);
+  const handleVisibility = useCallback((visible: boolean) => setSceneVisible(visible), []);
   const handleCreated = useCallback(
     ({ gl }: { gl: THREE.WebGLRenderer }) => {
       const canvas = gl.domElement;
@@ -845,7 +914,9 @@ export default function Loom3DScene(props: LoomSceneProps) {
       <hemisphereLight args={["#ffffff", "#dbe9ff", 0.5]} />
       <directionalLight position={[4.5, 7.5, 5]} intensity={1.45} color="#fff7ec" />
       <directionalLight position={[-5, 3.5, -3.5]} intensity={0.45} color="#d7e8ff" />
-      <SceneContent {...props} />
+      <SceneVisibility onChange={handleVisibility} />
+      <VisibilityInvalidator visible={sceneVisible} />
+      <SceneContent {...props} active={sceneVisible} />
       <CameraRig viewRequest={viewRequest} reducedMotion={reducedMotion} />
     </Canvas>
   );

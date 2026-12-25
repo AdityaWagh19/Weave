@@ -1,3 +1,5 @@
+import { Info } from "lucide-react";
+
 import { resolveCssColour } from "../../lib/colour";
 import { clamp, type MatrixData } from "../../lib/matrix";
 import { fabricRowColour, sampleIndices, type LoomVisualModel } from "./loomModel";
@@ -214,24 +216,24 @@ export function LoomFallback({
 
       <div className="loom-fallback__note" role="note">
         <span className="loom-fallback__badge" aria-hidden="true">
-          ⓘ
+          <Info size={15} />
         </span>
         <p>
           <strong>{reason}.</strong> The 2D/text loom fallback is active — phase, pick, shaft positions
-          and committed fabric come from the same authoritative state as the 3D scene. The matrix, draft,
-          validation and simulation log remain fully functional.
+          and committed fabric all come from the same server state as the 3D view. The matrix, draft,
+          validation and simulation log stay fully usable.
         </p>
       </div>
 
       <div className="loom-fallback__details">
         <div className="loom-fallback__detail">
-          <span className="meta-text">Fabric</span>
+          <span className="loom-fallback__label">Fabric</span>
           <p>
             {model.fabricSymbol} {model.fabricLabel}
           </p>
         </div>
         <div className="loom-fallback__detail">
-          <span className="meta-text">Shafts ({model.shaftCount})</span>
+          <span className="loom-fallback__label">Shafts ({model.shaftCount})</span>
           <p className="shaft-text">
             {Array.from({ length: Math.max(1, model.shaftCount) }).map((_, index) => {
               const up = Boolean(model.shaftPositions[index]);
@@ -244,11 +246,11 @@ export function LoomFallback({
           </p>
         </div>
         <div className="loom-fallback__detail">
-          <span className="meta-text">Committed fabric strip</span>
+          <span className="loom-fallback__label">Committed fabric strip</span>
           <p>
             {strip.length === 0
               ? "No committed picks yet — raw warp only."
-              : `Showing ${strip.length} committed pick(s) × ${colCount} sampled end(s), oldest at the cloth beam.`}
+              : `Showing ${strip.length} committed ${strip.length === 1 ? "pick" : "picks"} × ${colCount} sampled ${colCount === 1 ? "end" : "ends"}, oldest at the cloth beam.`}
           </p>
         </div>
       </div>

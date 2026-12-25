@@ -1,11 +1,12 @@
 import clsx from "clsx";
 import {
+  ChevronLeft,
+  ChevronRight,
   CircleStop,
   FastForward,
   Pause,
   Play,
   PlayCircle,
-  Plus,
   RotateCcw,
   SkipForward,
   Wifi,
@@ -20,6 +21,7 @@ import { eventTypeOf, isRecord } from "../../lib/matrix";
 import type { SimulationUiState } from "../../lib/simulation";
 import type { LoomVisualModel } from "../loom/loomModel";
 import { EmptyState, Hint, StatusChip } from "../ui";
+import { Tag } from "./WorkspacePrimitives";
 
 const CONNECTION_META: Record<
   SimulationUiState["connection"],
@@ -86,8 +88,8 @@ export function SimulationControls({
       <div className="sim-panel" data-testid="simulation-controls">
         <EmptyState tone="mist" icon={<PlayCircle size={22} />} title="No simulation session in this result">
           {mode === "demo"
-            ? "This sample fixture does not include a simulation."
-            : "A simulation session is created by the backend once a draft passes validation. There is nothing to command yet."}
+            ? "This sample doesn't include a simulation."
+            : "A simulation session is created once a draft passes validation. There's nothing to command yet."}
         </EmptyState>
       </div>
     );
@@ -95,79 +97,92 @@ export function SimulationControls({
 
   return (
     <div className="sim-panel" data-testid="simulation-controls">
-      <div className="sim-status-grid">
+      <dl className="sim-status-grid" aria-label="Simulation status">
         <div className="sim-status">
-          <span className="meta-text">Run status</span>
-          <StatusChip tone={statusTone as "error" | "ok" | "warn" | "info"} symbol={statusSymbol} size="sm">
-            {effectiveStatus}
-          </StatusChip>
+          <dt>Run status</dt>
+          <dd>
+            <StatusChip tone={statusTone as "error" | "ok" | "warn" | "info"} symbol={statusSymbol} size="sm">
+              {effectiveStatus}
+            </StatusChip>
+          </dd>
         </div>
         <div className="sim-status">
-          <span className="meta-text">Phase</span>
-          <StatusChip
-            tone={model.phase === "faulted" ? "error" : model.phase === "completed" ? "ok" : "info"}
-            symbol={model.phaseSymbol}
-            size="sm"
-          >
-            {model.phaseLabel}
-          </StatusChip>
+          <dt>Phase</dt>
+          <dd>
+            <StatusChip
+              tone={model.phase === "faulted" ? "error" : model.phase === "completed" ? "ok" : "info"}
+              symbol={model.phaseSymbol}
+              size="sm"
+            >
+              {model.phaseLabel}
+            </StatusChip>
+          </dd>
         </div>
         <div className="sim-status">
-          <span className="meta-text">Pick</span>
-          <span className="sim-status__value">
+          <dt>Pick</dt>
+          <dd className="sim-status__value">
             {model.totalPicks > 0 ? `${model.pickDisplay} / ${model.totalPicks}` : "–"}
-          </span>
+          </dd>
         </div>
         <div className="sim-status">
-          <span className="meta-text">Execution</span>
-          <span className="sim-status__value">{model.executionStatus || "—"}</span>
+          <dt>Execution</dt>
+          <dd className="sim-status__value">{model.executionStatus || "—"}</dd>
         </div>
         {mode === "live" ? (
           <div className="sim-status">
-            <span className="meta-text">Event stream</span>
-            <StatusChip tone={conn.tone} symbol={conn.symbol} size="sm" pulse={ui.connection === "open"}>
-              {conn.label}
-              {ui.connection === "reconnecting" ? ` (attempt ${ui.reconnectAttempt})` : ""}
-            </StatusChip>
+            <dt>Event stream</dt>
+            <dd>
+              <StatusChip tone={conn.tone} symbol={conn.symbol} size="sm" pulse={ui.connection === "open"}>
+                {conn.label}
+                {ui.connection === "reconnecting" ? ` (attempt ${ui.reconnectAttempt})` : ""}
+              </StatusChip>
+            </dd>
           </div>
         ) : (
           <div className="sim-status">
-            <span className="meta-text">Event source</span>
-            <StatusChip tone="info" symbol="✳" size="sm">
-              Recorded sample trace
-            </StatusChip>
+            <dt>Event source</dt>
+            <dd>
+              <StatusChip tone="info" symbol="●" size="sm">
+                Recorded sample trace
+              </StatusChip>
+            </dd>
           </div>
         )}
         <div className="sim-status">
-          <span className="meta-text">Cursor</span>
-          <span className="sim-status__value">sequence {ui.lastSeen}</span>
+          <dt>Cursor</dt>
+          <dd className="sim-status__value">sequence {ui.lastSeen}</dd>
         </div>
-      </div>
+      </dl>
 
-      <div className="sim-ids">
-        <span className="meta-text">simulation</span>
+      <p className="sim-ids">
+        <span className="sim-ids__label">Session</span>
         <code className="code-pill">{simulationId}</code>
         {ui.duplicatesIgnored > 0 ? (
           <span className="meta-text" data-testid="duplicates-ignored">
-            {ui.duplicatesIgnored} duplicate/out-of-order event(s) ignored
+            {ui.duplicatesIgnored} duplicate or out-of-order{" "}
+            {ui.duplicatesIgnored === 1 ? "event" : "events"} ignored
           </span>
         ) : null}
         {ui.staleSnapshotsIgnored > 0 ? (
-          <span className="meta-text">{ui.staleSnapshotsIgnored} stale snapshot(s) ignored</span>
+          <span className="meta-text">{ui.staleSnapshotsIgnored} stale snapshots ignored</span>
         ) : null}
-      </div>
+      </p>
 
       {mode === "live" ? (
         <>
           {ui.connectionError || ui.connection === "reconnecting" || ui.connection === "closed" || ui.connection === "error" ? (
             <div className="sim-connection-alert" role="status">
               <div className="sim-connection-alert__text">
-                {ui.connection === "reconnecting" ? <WifiOff size={16} aria-hidden="true" /> : <Wifi size={16} aria-hidden="true" />}
+                {ui.connection === "reconnecting" ? (
+                  <WifiOff size={16} aria-hidden="true" />
+                ) : (
+                  <Wifi size={16} aria-hidden="true" />
+                )}
                 <div>
                   <p>
                     <strong>
                       {ui.connection === "reconnecting"
-                        ? `Reconnecting after sequence ${ui.lastSeen}…`
+                        ? `Reconnecting after event ${ui.lastSeen}…`
                         : ui.connection === "closed"
                           ? "Event stream closed."
                           : ui.connection === "error"
@@ -175,11 +190,12 @@ export function SimulationControls({
                             : "Event stream notice."}
                     </strong>{" "}
                     {ui.connectionError ??
-                      "Reconnect requests replay from the last seen sequence number; duplicates are ignored."}
+                      "Reconnecting replays from the last seen event; duplicates are ignored."}
                   </p>
                   {ui.connection === "reconnecting" ? (
                     <p className="meta-text">
-                      Automatic retry in progress with exponential backoff. REST commands remain available.
+                      Retries back off automatically. The last confirmed state stays on screen, and
+                      commands still work over REST.
                     </p>
                   ) : null}
                 </div>
@@ -191,7 +207,7 @@ export function SimulationControls({
           ) : null}
 
           <div className="sim-controls" role="group" aria-label="Simulation commands">
-            <Hint label="Start / run the simulation session (run)">
+            <Hint label="Start the simulation session (run)">
               <button
                 type="button"
                 className="btn btn--primary btn--sm"
@@ -233,7 +249,7 @@ export function SimulationControls({
                 }}
                 disabled={disabled}
               />
-              <Hint label="Advance up to N picks (fast_forward)">
+              <Hint label="Advance up to N picks (fast-forward)">
                 <button
                   type="button"
                   className="btn btn--ghost btn--sm"
@@ -274,7 +290,7 @@ export function SimulationControls({
                 Resume
               </button>
             </Hint>
-            <Hint label="Reset to the initial state for the same draft (reset)">
+            <Hint label="Reset to the starting state for the same draft (reset)">
               <button
                 type="button"
                 className="btn btn--ghost btn--sm"
@@ -302,8 +318,8 @@ export function SimulationControls({
 
           {busy ? (
             <p className="sim-pending" role="status" aria-live="polite">
-              <span className="spinner" aria-hidden="true" /> Sending <code className="code-pill">{busy}</code> to
-              the backend — waiting for the authoritative response…
+              <span className="spinner" aria-hidden="true" /> Sending <code className="code-pill">{busy}</code>{" "}
+              to the server — waiting for the confirmed response…
             </p>
           ) : null}
 
@@ -311,10 +327,7 @@ export function SimulationControls({
             <div className="sim-command-error" role="alert">
               <div>
                 <p>
-                  <strong>
-                    <span aria-hidden="true">✕ </span>
-                    Command rejected: {ui.commandError.code}
-                  </strong>
+                  <strong>Command rejected: {ui.commandError.code}</strong>
                 </p>
                 <p>{ui.commandError.message}</p>
                 <p className="meta-text">
@@ -324,7 +337,12 @@ export function SimulationControls({
                 </p>
               </div>
               {onClearCommandError ? (
-                <button type="button" className="icon-btn" aria-label="Dismiss command error" onClick={onClearCommandError}>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  aria-label="Dismiss command error"
+                  onClick={onClearCommandError}
+                >
                   <X size={15} aria-hidden="true" />
                 </button>
               ) : null}
@@ -332,17 +350,16 @@ export function SimulationControls({
           ) : null}
 
           <p className="sim-note">
-            <Plus size={13} aria-hidden="true" />
-            Controls call <code>POST /simulations/&#123;id&#125;/commands</code> and update exclusively from the
-            response and event stream — no optimistic state. Commands the backend disallows produce an
-            authoritative fault.
+            Commands go to the server, and this view updates only from its response and the event
+            stream — nothing is assumed locally. A command the server disallows comes back as a reported
+            fault.
           </p>
         </>
       ) : (
         <p className="sim-note sim-note--demo" role="note">
-          <span aria-hidden="true">✳</span> Live commands are disabled for sample data — there is no backend
-          session to command. Scrub the recorded trace below to revisit the frozen event sequence; nothing
-          here runs the simulator.
+          Sample data is read-only: live commands are off because there&apos;s no server session behind
+          this fixture. Use the recorded trace below to step through the saved events — nothing here
+          runs the simulator.
         </p>
       )}
     </div>
@@ -376,11 +393,11 @@ export function DemoTraceScrubber({
       <div className="trace-scrubber__head">
         <div>
           <p className="eyebrow">Recorded trace · sample only</p>
-          <h3 className="trace-scrubber__title">{traceLabel}</h3>
+          <h4 className="trace-scrubber__title">{traceLabel}</h4>
         </div>
-        <span className="meta-chip" data-testid="trace-position">
+        <Tag mono testId="trace-position">
           {clampedIndex} / {max} events
-        </span>
+        </Tag>
       </div>
       <label htmlFor={sliderId} className="sr-only">
         Trace position — recorded events applied
@@ -403,7 +420,7 @@ export function DemoTraceScrubber({
           onClick={() => onTraceChange(Math.max(0, clampedIndex - 1))}
           disabled={clampedIndex <= 0}
         >
-          ◀ Prev event
+          <ChevronLeft size={14} aria-hidden="true" /> Prev event
         </button>
         <button
           type="button"
@@ -411,7 +428,7 @@ export function DemoTraceScrubber({
           onClick={() => onTraceChange(Math.min(max, clampedIndex + 1))}
           disabled={clampedIndex >= max}
         >
-          Next event ▶
+          Next event <ChevronRight size={14} aria-hidden="true" />
         </button>
         <button type="button" className="btn btn--quiet btn--sm" onClick={() => onTraceChange(max)}>
           Jump to end
@@ -425,7 +442,9 @@ export function DemoTraceScrubber({
           <>
             <code className="code-pill">#{String(event.sequence_number).padStart(3, "0")}</code>{" "}
             <span className="event-chip">{event.event_type}</span>
-            {event.pick_index != null ? <span className="meta-text"> pick {event.pick_index + 1}</span> : null}
+            {event.pick_index != null ? (
+              <span className="meta-text"> pick {event.pick_index + 1}</span>
+            ) : null}
             {event.operation ? <span className="meta-text"> · {event.operation}</span> : null}
             <span className="meta-text"> — {stateAtTrace}</span>
           </>
@@ -435,9 +454,9 @@ export function DemoTraceScrubber({
           </span>
         )}
       </p>
-      <p className="trace-scrubber__note meta-text">
-        Scrubber applies the frozen event payloads in order purely for viewing. It does not issue commands
-        and is not a simulator.
+      <p className="trace-scrubber__note">
+        Applies the saved events in order for viewing only. It doesn&apos;t issue commands or run the
+        simulator.
       </p>
     </div>
   );
@@ -475,14 +494,17 @@ export function summarizePayload(payload: Record<string, unknown> | null | undef
     if (!(key in payload) || payload[key] == null) continue;
     const value = payload[key];
     if (Array.isArray(value)) parts.push(`${key}=[${value.join(",")}]`);
-    else if (typeof value === "string" && value.length > 26 && /hash/.test(key)) parts.push(`${key}=${value.slice(0, 10)}…`);
+    else if (typeof value === "string" && value.length > 26 && /hash/.test(key))
+      parts.push(`${key}=${value.slice(0, 10)}…`);
     else if (typeof value === "object") parts.push(`${key}=${JSON.stringify(value)}`);
     else parts.push(`${key}=${String(value)}`);
     if (parts.length >= 4) break;
   }
   if (parts.length === 0) {
     const [key, value] = Object.entries(payload)[0];
-    parts.push(`${key}=${isRecord(value) || Array.isArray(value) ? JSON.stringify(value).slice(0, 40) : String(value)}`);
+    parts.push(
+      `${key}=${isRecord(value) || Array.isArray(value) ? JSON.stringify(value).slice(0, 40) : String(value)}`,
+    );
   }
   return parts.join(" · ");
 }
@@ -494,7 +516,8 @@ function eventCategory(type: string): "commit" | "phase" | "command" | "fault" |
   if (value === "completion") return "completion";
   if (value.includes("fault") || value.includes("error")) return "fault";
   if (value.includes("snapshot")) return "snapshot";
-  if (["step", "fast_forward", "advance", "pause", "resume", "reset", "stop", "start", "run"].includes(value)) return "command";
+  if (["step", "fast_forward", "advance", "pause", "resume", "reset", "stop", "start", "run"].includes(value))
+    return "command";
   return "other";
 }
 
@@ -532,9 +555,10 @@ export function SimulationLog({
     <div className="sim-log" data-testid="simulation-log">
       <div className="sim-log__head">
         <div>
-          <h3 className="sim-log__title">Simulation log</h3>
+          <h4 className="sim-log__title">Simulation log</h4>
           <p className="meta-text">
-            {events.length} event(s) · last seen sequence {lastSeen} · newest first
+            {events.length} {events.length === 1 ? "event" : "events"} · last seen sequence {lastSeen} ·
+            newest first
           </p>
         </div>
         <div className="sim-log__filter">
@@ -557,7 +581,7 @@ export function SimulationLog({
       </div>
       {events.length === 0 ? (
         <EmptyState tone="mist" title="No simulation events yet">
-          Events appear here as the backend reports them over the WebSocket or replays them on reconnect.
+          Events appear here as the server streams them, or replays them after a reconnect.
         </EmptyState>
       ) : filtered.length === 0 ? (
         <p className="muted sim-log__empty">No events match this filter.</p>
@@ -565,8 +589,8 @@ export function SimulationLog({
         <>
           {hidden > 0 ? (
             <p className="meta-text sim-log__truncated">
-              Showing the latest {Math.min(maxRows, filtered.length)} of {filter === "all" ? events.length : "matching"}{" "}
-              events.
+              Showing the latest {Math.min(maxRows, filtered.length)} of{" "}
+              {filter === "all" ? events.length : "matching"} events.
             </p>
           ) : null}
           <ol className="event-list" aria-label="Simulation events, newest first">
@@ -574,15 +598,21 @@ export function SimulationLog({
               const type = eventTypeOf(event);
               const category = eventCategory(type);
               return (
-                <li key={`${event.sequence_number}-${type}`} className="event-row" data-sequence={event.sequence_number}>
+                <li
+                  key={`${event.sequence_number}-${type}`}
+                  className="event-row"
+                  data-sequence={event.sequence_number}
+                >
                   <span className="event-row__seq">#{String(event.sequence_number).padStart(3, "0")}</span>
-                  <span className={clsx("event-chip", `event-chip--${category}`)}>{event.event_type}</span>
+                  <span className="event-row__type">
+                    <span className={clsx("event-chip", `event-chip--${category}`)}>{event.event_type}</span>
+                  </span>
+                  <span className="event-row__summary">{summarizePayload(event.payload)}</span>
                   <span className="event-row__meta">
                     {event.pick_index != null ? `pick ${event.pick_index + 1}` : "—"}
                     {event.operation ? ` · ${event.operation}` : ""}
                     {event.phase ? ` · ${event.phase}` : ""}
                   </span>
-                  <span className="event-row__summary">{summarizePayload(event.payload)}</span>
                 </li>
               );
             })}

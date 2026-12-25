@@ -7,13 +7,14 @@ import {
   RotateCcw,
   Table2,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, memo } from "react";
 
 import type { SeverityKey } from "../../lib/findings";
 import { inkFor, resolveCssColour } from "../../lib/colour";
 import { clamp, type MatrixData } from "../../lib/matrix";
 import type { Coord } from "../../lib/findings";
-import { IconButton, Hint, StatusChip } from "../ui";
+import { IconButton, Hint } from "../ui";
+import { Toolbar } from "./WorkspacePrimitives";
 
 export interface MatrixHighlight {
   x: number;
@@ -140,7 +141,7 @@ function cancelFrame(id: number): void {
   else window.clearTimeout(id);
 }
 
-export function MatrixPanel({
+function MatrixPanelView({
   data,
   selection,
   onSelect,
@@ -355,7 +356,7 @@ export function MatrixPanel({
     ctx.fillRect(0, 0, size.w, size.h);
     ctx.fillStyle = "#f6f7f8";
     ctx.fillRect(originX, originY, areaW, areaH);
-    ctx.strokeStyle = "#e7ecf2";
+    ctx.strokeStyle = "#d8e2ec";
     ctx.lineWidth = 1;
     ctx.strokeRect(originX + 0.5, originY + 0.5, areaW - 1, areaH - 1);
 
@@ -603,21 +604,18 @@ export function MatrixPanel({
     ctx.fillStyle = "#fafdff";
     ctx.fillRect(0, 0, size.w, GUTTER_T);
     ctx.fillRect(0, 0, GUTTER_L, size.h);
-    ctx.fillStyle = "#535862";
-    ctx.font = '500 10px "Geist", "Inter", system-ui, sans-serif';
+    ctx.fillStyle = "#4d5561";
+    ctx.font = '500 9px "Geist", "Inter", system-ui, sans-serif';
     ctx.textBaseline = "middle";
     ctx.textAlign = "left";
-    ctx.fillText("picks ↓", 8, 16);
-    ctx.fillText("ends →", originX + 4, 16);
-    ctx.textAlign = "right";
-    ctx.fillStyle = "#93979f";
-    ctx.fillText(view === "expanded" ? "full" : "unit", GUTTER_L - 8, 16);
+    ctx.fillText("picks ↓", 5, 10);
+    ctx.fillText("ends →", 5, 24);
 
     /* column numbers */
     const colStep = cell >= 20 ? 1 : cell >= 11 ? 2 : cell >= 6 ? 5 : cell >= 3 ? 10 : 20;
     ctx.font = '500 10px "Geist", "Inter", system-ui, sans-serif';
     ctx.textAlign = "center";
-    ctx.fillStyle = "#535862";
+    ctx.fillStyle = "#4d5561";
     if (cell >= 6) {
       for (let x = c0; x < c1; x += 1) {
         if (x % colStep !== 0 && x !== vw - 1) continue;
@@ -645,7 +643,7 @@ export function MatrixPanel({
       const committed = clamp(committedRowCount ?? 0, 0, vh);
       const railX = 4;
       const railW = 4;
-      ctx.fillStyle = "#e7ecf2";
+      ctx.fillStyle = "#e2e9f0";
       ctx.beginPath();
       ctx.roundRect?.(railX, originY, railW, areaH, 2);
       if (typeof ctx.roundRect === "function") ctx.fill();
@@ -857,7 +855,10 @@ export function MatrixPanel({
   const tableRows = Math.min(vh, TABLE_LIMIT);
   const truncated = vw > TABLE_LIMIT || vh > TABLE_LIMIT;
 
-  const table = (
+  /* Only build the large accessible table element when it is actually shown:
+     rebuilding 36×36 cell buttons on every zoom/selection render is wasteful. */
+  const showTable = tableOpen || !canvasAvailable;
+  const table = !showTable ? null : (
     <div className="matrix-table-wrap">
       {truncated ? (
         <p className="matrix-table-note" role="note">
@@ -931,7 +932,7 @@ export function MatrixPanel({
 
   return (
     <div className="matrix-panel" data-testid="matrix-panel">
-      <div className="matrix-toolbar" role="toolbar" aria-label="Matrix view controls">
+      <Toolbar label="Matrix view controls" className="matrix-toolbar">
         <div className="segmented" role="group" aria-label="Matrix view mode">
           <button
             type="button"
@@ -956,7 +957,6 @@ export function MatrixPanel({
             Repeat unit <span className="segmented__meta">{data.repeat.unitWeft}×{data.repeat.unitWarp}</span>
           </button>
         </div>
-        <div className="matrix-toolbar__spacer" />
         <div className="matrix-toolbar__group" role="group" aria-label="Zoom and pan">
           <Hint label="Zoom out (−)">
             <button type="button" className="icon-btn" aria-label="Zoom out" onClick={() => zoomBy(1 / 1.25)}>
@@ -991,19 +991,20 @@ export function MatrixPanel({
               <RotateCcw size={15} aria-hidden="true" />
             </button>
           </Hint>
+          <span className="matrix-toolbar__divider" aria-hidden="true" />
+          <Hint label="Accessible table alternative (T)">
+            <button
+              type="button"
+              className={clsx("btn btn--quiet btn--sm", (tableOpen || !canvasAvailable) && "is-active")}
+              aria-pressed={tableOpen || !canvasAvailable}
+              aria-controls="matrix-table-region"
+              onClick={() => setTableOpen((value) => !value)}
+            >
+              <Table2 size={14} aria-hidden="true" /> Table
+            </button>
+          </Hint>
         </div>
-        <Hint label="Accessible table alternative (T)">
-          <button
-            type="button"
-            className={clsx("btn btn--quiet btn--sm", (tableOpen || !canvasAvailable) && "is-active")}
-            aria-pressed={tableOpen || !canvasAvailable}
-            aria-controls="matrix-table-region"
-            onClick={() => setTableOpen((value) => !value)}
-          >
-            <Table2 size={14} aria-hidden="true" /> Table
-          </button>
-        </Hint>
-      </div>
+      </Toolbar>
 
       <div className="matrix-stage-wrap">
         {canvasAvailable ? (
@@ -1052,9 +1053,10 @@ export function MatrixPanel({
         <div className="matrix-readout__coords">
           {selection ? (
             <>
-              <StatusChip tone="info" symbol="◎" size="sm">
+              <span className="matrix-readout__selected">
+                <span className="matrix-readout__dot" aria-hidden="true" />
                 Selected: end {selection.x + 1} · pick {selection.y + 1}
-              </StatusChip>
+              </span>
               <span className="meta-text">
                 {view === "expanded"
                   ? "full pattern coordinate"
@@ -1086,14 +1088,14 @@ export function MatrixPanel({
         </span>
         <span className="matrix-legend__item">
           <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-            <rect width="14" height="14" rx="4" fill="#181d27" />
+            <rect width="14" height="14" rx="2" fill="#181d27" />
             <line x1="7" y1="3.5" x2="7" y2="10.5" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
           </svg>
           1 = warp over
         </span>
         <span className="matrix-legend__item">
           <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-            <rect width="14" height="14" rx="4" fill="#cce7ff" />
+            <rect width="14" height="14" rx="2" fill="#cce7ff" />
             <line x1="3.5" y1="7" x2="10.5" y2="7" stroke="#0b3f7a" strokeWidth="2" strokeLinecap="round" />
           </svg>
           0 = weft over
@@ -1120,15 +1122,15 @@ export function MatrixPanel({
       </div>
 
       <div id="matrix-table-region">
-        {tableOpen || !canvasAvailable ? (
+        {showTable && table ? (
           table
         ) : (
           <p className="matrix-table-hint">
-            <Table2 size={13} aria-hidden="true" /> Need a text alternative? Toggle{" "}
+            <Table2 size={13} aria-hidden="true" /> Need a text version? Toggle{" "}
             <button type="button" className="link-btn" onClick={() => setTableOpen(true)}>
               Table view
             </button>{" "}
-            for a screen-reader-friendly grid. Summary: {data.rows} picks × {data.columns} ends,{" "}
+            for a grid you can read with a screen reader. Summary: {data.rows} picks × {data.columns} ends,{" "}
             {stats.warpOver} warp-over cells, {stats.weftOver} weft-over cells.
           </p>
         )}
@@ -1145,3 +1147,4 @@ export function MatrixPanel({
 }
 
 export { IconButton };
+export const MatrixPanel = memo(MatrixPanelView);

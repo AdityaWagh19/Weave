@@ -1,38 +1,18 @@
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { MotionConfig } from "motion/react";
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import { AppShell } from "./components/AppShell";
+import { StudioPage } from "./components/workspace/StudioPage";
 import { useHashRoute } from "./lib/hooks";
+import { AboutPage } from "./pages/AboutPage";
 import { DesignsPage } from "./pages/DesignsPage";
 import { GalleryPage } from "./pages/GalleryPage";
+import { GuidedDemoPage } from "./pages/GuidedDemoPage";
 import { LandingPage } from "./pages/LandingPage";
-import { StudioPage } from "./components/workspace/StudioPage";
-
-function NotFound() {
-  return (
-    <div className="not-found">
-      <p className="eyebrow">404</p>
-      <h1 className="page-hero-title">
-        This thread
-        <br />
-        leads nowhere.
-      </h1>
-      <p className="section-lede">
-        The page you asked for is not part of the WEAVE workspace. Try the studio, the sample gallery or
-        the overview.
-      </p>
-      <div className="hero-actions">
-        <a href="#/" className="btn btn--primary btn--lg">
-          Back to overview
-        </a>
-        <a href="#/studio" className="btn btn--ghost btn--lg">
-          Open the studio
-        </a>
-      </div>
-    </div>
-  );
-}
+import { NotFoundPage } from "./pages/NotFoundPage";
+import "./styles/demo.css";
+import "./styles/about.css";
 
 export function App() {
   const route = useHashRoute();
@@ -40,25 +20,28 @@ export function App() {
 
   const demoFlag = query.get("demo") === "1";
   const studioDesignId = segments[0] === "studio" ? segments[1] ?? null : null;
-  const demoKeyParam = segments[0] === "demo" ? segments[1] ?? null : query.get("key");
+  const demoKeyParam = segments[0] === "demo" ? segments[1] ?? query.get("key") : query.get("key");
   const isDemo = segments[0] === "demo" || (segments[0] === "studio" && demoFlag);
+  const isGuidedDemo = segments[0] === "demo" && !segments[1];
 
   useEffect(() => {
-    let title = "WEAVE — weave an idea into cloth";
-    if (segments[0] === "studio" && isDemo) title = "Sample workspace · WEAVE";
+    let title = "WEAVE — a plain brief becomes cloth you can check";
+    if (isGuidedDemo) title = "Guided demo · WEAVE";
+    else if (segments[0] === "demo" && segments[1]) title = "Sample workspace · WEAVE";
+    else if (segments[0] === "studio" && isDemo) title = "Sample workspace · WEAVE";
     else if (segments[0] === "studio") title = "Studio · WEAVE";
-    else if (segments[0] === "demo" && !segments[1]) title = "Sample gallery · WEAVE";
-    else if (segments[0] === "demo") title = "Sample workspace · WEAVE";
+    else if (segments[0] === "samples") title = "Sample gallery · WEAVE";
+    else if (segments[0] === "about") title = "About · WEAVE";
     else if (segments[0] === "designs") title = "Saved designs · WEAVE";
     else if (path !== "/") title = "Not found · WEAVE";
     document.title = title;
-  }, [path, segments, isDemo]);
+  }, [path, segments, isDemo, isGuidedDemo]);
 
-  let content: React.ReactNode;
+  let content: ReactNode;
   if (path === "/") {
     content = <LandingPage />;
-  } else if (segments[0] === "demo" && !segments[1]) {
-    content = <GalleryPage />;
+  } else if (isGuidedDemo) {
+    content = <GuidedDemoPage />;
   } else if (segments[0] === "demo" && segments[1]) {
     content = (
       <StudioPage
@@ -89,10 +72,14 @@ export function App() {
         />
       );
     }
+  } else if (segments[0] === "samples") {
+    content = <GalleryPage />;
+  } else if (segments[0] === "about") {
+    content = <AboutPage />;
   } else if (segments[0] === "designs") {
     content = <DesignsPage />;
   } else {
-    content = <NotFound />;
+    content = <NotFoundPage />;
   }
 
   const compact = segments[0] === "studio" || (segments[0] === "demo" && Boolean(segments[1]));
@@ -114,7 +101,7 @@ export function App() {
         >
           Skip to content
         </a>
-        <AppShell route={route} compact={compact}>
+        <AppShell route={route} compact={compact} navigate={navigate}>
           {content}
         </AppShell>
       </Tooltip.Provider>

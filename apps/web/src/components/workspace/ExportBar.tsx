@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import { Download } from "lucide-react";
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 
 import { api, EXPORT_FORMATS } from "../../api";
 import type { DesignRun, ExportFormat } from "../../types";
@@ -58,7 +58,7 @@ function renderPreviewPng(run: DesignRun, matrix: MatrixData | null, designId: s
   }
 }
 
-export function ExportBar({
+function ExportBarView({
   designId,
   mode,
   run,
@@ -78,7 +78,7 @@ export function ExportBar({
     return (
       <div className="export-bar" data-testid="export-bar" role="group" aria-label="Export design">
         <span className="export-bar__label">
-          <Download size={15} aria-hidden="true" /> Export
+          <Download size={14} aria-hidden="true" /> Export
         </span>
         {EXPORT_FORMATS.map((format) => {
           const href = designId ? api.exportUrl(designId, format) : undefined;
@@ -94,7 +94,7 @@ export function ExportBar({
                   event.preventDefault();
                   return;
                 }
-                onToast(`Requested ${FORMAT_LABEL[format]} export from the backend.`);
+                onToast(`Requested the ${FORMAT_LABEL[format]} export from the server.`);
               }}
             >
               {FORMAT_LABEL[format]}
@@ -110,22 +110,22 @@ export function ExportBar({
     const base = safeName(`${designId ?? "sample"}-sample`);
     if (format === "weave") {
       if (!sampleRun.dsl_source) {
-        onToast("This sample has no DSL source (the pipeline stopped before DSL generation).");
+        onToast("This sample has no DSL source — the pipeline stopped before DSL generation.");
         return;
       }
       downloadTextFile(`${base}.weave`, sampleRun.dsl_source, "text/plain;charset=utf-8");
-      onToast("Sample .weave file downloaded — generated from the frozen fixture, not a backend export.");
+      onToast("Sample .weave file downloaded — built from the frozen fixture, not a server export.");
       return;
     }
     if (format === "json") {
       const { design: _design, ...payload } = sampleRun;
       downloadTextFile(`${base}.json`, JSON.stringify(payload, null, 2), "application/json");
-      onToast("Sample JSON downloaded — frozen fixture data, not a backend bundle.");
+      onToast("Sample JSON downloaded — frozen fixture data, not a server bundle.");
       return;
     }
     if (format === "svg") {
       if (!sampleRun.preview_svg) {
-        onToast("This sample has no preview SVG (the preview stage did not run).");
+        onToast("This sample has no preview SVG — the preview stage didn't run.");
         return;
       }
       downloadTextFile(`${base}.svg`, sampleRun.preview_svg, "image/svg+xml");
@@ -135,11 +135,11 @@ export function ExportBar({
     if (format === "png") {
       const dataUrl = renderPreviewPng(sampleRun, matrix, designId ?? "sample");
       if (!dataUrl) {
-        onToast("No preview raster is available for this sample (the preview stage did not run).");
+        onToast("This sample has no preview raster — the preview stage didn't run.");
         return;
       }
       downloadDataUrl(`${base}.png`, dataUrl);
-      onToast("Sample PNG downloaded — rendered in the browser from the frozen preview cells.");
+      onToast("Sample PNG downloaded — rasterised in your browser from the frozen preview cells.");
     }
   };
 
@@ -153,7 +153,7 @@ export function ExportBar({
   return (
     <div className="export-bar" data-testid="export-bar" role="group" aria-label="Export sample data">
       <span className="export-bar__label">
-        <Download size={15} aria-hidden="true" /> Sample exports
+        <Download size={14} aria-hidden="true" /> Sample exports
       </span>
       {EXPORT_FORMATS.map((format) => (
         <button
@@ -163,7 +163,7 @@ export function ExportBar({
           onClick={() => downloadSample(format)}
           title={
             availability[format]
-              ? `Download ${FORMAT_LABEL[format]} generated from this frozen fixture`
+              ? `Download ${FORMAT_LABEL[format]} built from this frozen fixture`
               : `This sample has no ${FORMAT_LABEL[format]} output`
           }
         >
@@ -175,3 +175,4 @@ export function ExportBar({
 }
 
 export { normalizeFinalMatrix };
+export const ExportBar = memo(ExportBarView);

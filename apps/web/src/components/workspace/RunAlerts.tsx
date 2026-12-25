@@ -1,9 +1,10 @@
-import clsx from "clsx";
-import { CircleHelp, OctagonAlert, ShieldAlert, TriangleAlert } from "lucide-react";
+import { CircleHelp, FlaskConical, OctagonAlert, ShieldAlert, TriangleAlert } from "lucide-react";
+import { memo } from "react";
 
 import type { DesignRun } from "../../types";
 import { isRecord } from "../../lib/matrix";
 import { ErrorCard } from "../ui";
+import { Callout, Tag } from "./WorkspacePrimitives";
 
 function textOf(value: unknown, fallback = ""): string {
   if (typeof value === "string") return value;
@@ -18,9 +19,7 @@ function ClarificationList({ items }: { items: unknown[] }) {
         if (typeof item === "string") {
           return (
             <li key={index} className="alert-list__item">
-              <span className="alert-list__mark" aria-hidden="true">
-                ?
-              </span>
+              <span className="alert-list__mark" aria-hidden="true" />
               <span>{item}</span>
             </li>
           );
@@ -34,22 +33,18 @@ function ClarificationList({ items }: { items: unknown[] }) {
           : [];
         return (
           <li key={index} className="alert-list__item">
-            <span className="alert-list__mark" aria-hidden="true">
-              ?
-            </span>
+            <span className="alert-list__mark" aria-hidden="true" />
             <div>
               <p className="alert-list__title">{question}</p>
               <div className="alert-list__meta">
-                {field ? <code className="code-pill">{field}</code> : null}
+                {field ? <Tag mono>{field}</Tag> : null}
                 {reason ? <span>{reason}</span> : null}
               </div>
               {candidates.length > 0 ? (
                 <div className="alert-list__chips">
-                  <span className="meta-text">Candidates:</span>
+                  <span className="meta-text">Examples:</span>
                   {candidates.map((candidate) => (
-                    <span key={candidate} className="pill pill--soft pill--sm">
-                      {candidate}
-                    </span>
+                    <Tag key={candidate}>{candidate}</Tag>
                   ))}
                 </div>
               ) : null}
@@ -68,9 +63,7 @@ function UnsupportedList({ items }: { items: unknown[] }) {
         if (typeof item === "string") {
           return (
             <li key={index} className="alert-list__item">
-              <span className="alert-list__mark" aria-hidden="true">
-                ⊘
-              </span>
+              <span className="alert-list__mark" aria-hidden="true" />
               <span>{item}</span>
             </li>
           );
@@ -83,21 +76,17 @@ function UnsupportedList({ items }: { items: unknown[] }) {
           : [];
         return (
           <li key={index} className="alert-list__item">
-            <span className="alert-list__mark" aria-hidden="true">
-              ⊘
-            </span>
+            <span className="alert-list__mark" aria-hidden="true" />
             <div>
               <p className="alert-list__title">
-                <strong>{name}</strong> is not supported in R1
+                <strong>{name}</strong> isn&apos;t supported yet
               </p>
               {reason ? <p className="alert-list__body">{reason}</p> : null}
               {supported.length > 0 ? (
                 <div className="alert-list__chips">
-                  <span className="meta-text">Supported here:</span>
+                  <span className="meta-text">Supported instead:</span>
                   {supported.map((candidate) => (
-                    <span key={candidate} className="pill pill--soft pill--sm">
-                      {candidate}
-                    </span>
+                    <Tag key={candidate}>{candidate}</Tag>
                   ))}
                 </div>
               ) : null}
@@ -116,23 +105,23 @@ function LimitationsList({ items }: { items: unknown[] }) {
         if (typeof item === "string") {
           return (
             <li key={index} className="limitation-list__item">
-              <span className="limitation-list__code code-pill">NOTE</span>
+              <Tag mono>Note</Tag>
               <span>{item}</span>
             </li>
           );
         }
         if (!isRecord(item)) return null;
-        const code = textOf(item.code ?? item.kind, "LIMITATION");
-        const message = textOf(item.message ?? item.detail, "Capability limitation reported.");
+        const code = textOf(item.code ?? item.kind, "Limitation");
+        const message = textOf(item.message ?? item.detail, "A capability limitation was reported.");
         const alternative = textOf(item.alternative ?? item.suggestion);
         const severity = textOf(item.severity);
         return (
           <li key={index} className="limitation-list__item">
-            <span className="limitation-list__code code-pill">{code}</span>
+            <Tag mono>{code}</Tag>
             <div>
               <p>{message}</p>
               {alternative ? <p className="limitation-list__alt">Alternative: {alternative}</p> : null}
-              {severity ? <span className="meta-text">severity: {severity}</span> : null}
+              {severity ? <span className="meta-text">Severity: {severity}</span> : null}
             </div>
           </li>
         );
@@ -141,7 +130,7 @@ function LimitationsList({ items }: { items: unknown[] }) {
   );
 }
 
-export function RunAlerts({ run, isDemo = false }: { run: DesignRun; isDemo?: boolean }) {
+function RunAlertsView({ run, isDemo = false }: { run: DesignRun; isDemo?: boolean }) {
   const status = (run.status ?? "").toLowerCase();
   const clarifications = Array.isArray(run.clarifications) ? run.clarifications : [];
   const specClarifications =
@@ -162,68 +151,67 @@ export function RunAlerts({ run, isDemo = false }: { run: DesignRun; isDemo?: bo
     ...(run.preview && Array.isArray(run.preview.limitations) ? run.preview.limitations : []),
   ];
   const error = run.error ?? null;
-  const failed = status === "failed" || (!run.ok && Boolean(error) && status !== "clarify" && status !== "unsupported");
+  const failed =
+    status === "failed" || (!run.ok && Boolean(error) && status !== "clarify" && status !== "unsupported");
 
   return (
     <div className="run-alerts">
       {isDemo ? (
-        <div className="sample-banner" role="note">
-          <span className="sample-banner__badge" aria-hidden="true">
-            ✳
-          </span>
+        <Callout
+          tone="info"
+          className="sample-callout"
+          icon={<FlaskConical size={17} />}
+          title="You're viewing frozen sample data"
+          action={
+            <a href="#/studio" className="text-link">
+              Open the live studio
+            </a>
+          }
+        >
           <p>
-            <strong>Sample data.</strong> Deterministic output generated from the local WEAVE core and frozen
-            into this bundle — not live backend state. Trace playback below revisits recorded events
-            only.
+            This result was generated once by the local WEAVE engine and bundled with the app — it
+            isn&apos;t live backend state. Exports come from this fixture, and the trace scrubber replays
+            recorded events only.
           </p>
-          <a href="#/studio" className="text-link">
-            Open live studio
-          </a>
-        </div>
+        </Callout>
       ) : null}
 
       {status === "clarify" || (allClarifications.length > 0 && !run.pattern) ? (
-        <div className="run-alert run-alert--clarify" role="status" data-testid="clarify-panel">
-          <div className="run-alert__icon" aria-hidden="true">
-            <CircleHelp size={22} />
-          </div>
-          <div className="run-alert__body">
-            <h3 className="run-alert__title">
-              <span aria-hidden="true">? </span>
-              Clarification needed before weaving
-            </h3>
-            <p className="run-alert__lead">
-              The interpreter did not invent missing structure. No DSL, pattern, draft or simulation was
-              generated for this request — refine the brief and submit again.
-            </p>
-            <ClarificationList items={allClarifications} />
-          </div>
-        </div>
+        <Callout
+          tone="warn"
+          role="status"
+          testId="clarify-panel"
+          icon={<CircleHelp size={19} />}
+          title="Clarification needed before weaving"
+        >
+          <p className="ws-callout__lead">
+            The interpreter didn&apos;t guess at missing details, so no pattern, draft or simulation was
+            generated. Add the details below to your brief and submit again.
+          </p>
+          <ClarificationList items={allClarifications} />
+        </Callout>
       ) : null}
 
       {status === "unsupported" || (allUnsupported.length > 0 && !run.pattern) ? (
-        <div className="run-alert run-alert--unsupported" role="status" data-testid="unsupported-panel">
-          <div className="run-alert__icon" aria-hidden="true">
-            <OctagonAlert size={22} />
-          </div>
-          <div className="run-alert__body">
-            <h3 className="run-alert__title">
-              <span aria-hidden="true">⊘ </span>
-              Outside the supported R1 registry
-            </h3>
-            <p className="run-alert__lead">
-              Unsupported capability was reported explicitly. Nothing was fabricated or silently
-              substituted.
-            </p>
-            <UnsupportedList items={allUnsupported} />
-          </div>
-        </div>
+        <Callout
+          tone="warn"
+          role="status"
+          testId="unsupported-panel"
+          icon={<OctagonAlert size={19} />}
+          title="Outside what WEAVE can weave today"
+        >
+          <p className="ws-callout__lead">
+            WEAVE reported exactly what it can&apos;t do instead of quietly substituting another
+            structure. Remove or change the item below and submit again.
+          </p>
+          <UnsupportedList items={allUnsupported} />
+        </Callout>
       ) : null}
 
       {failed && error ? (
         <div data-testid="run-error">
           <ErrorCard
-            title="The pipeline did not complete this design"
+            title="The design run didn't finish"
             error={{
               code: error.code ?? "PIPELINE_FAILED",
               message: error.message ?? "The design request failed.",
@@ -237,33 +225,31 @@ export function RunAlerts({ run, isDemo = false }: { run: DesignRun; isDemo?: bo
       ) : null}
 
       {limitations.length > 0 ? (
-        <div className={clsx("run-alert run-alert--limitations")} role="note">
-          <div className="run-alert__icon" aria-hidden="true">
-            <TriangleAlert size={20} />
-          </div>
-          <div className="run-alert__body">
-            <h3 className="run-alert__title">
-              <span aria-hidden="true">◐ </span>
-              Capability limitations ({limitations.length})
-            </h3>
-            <LimitationsList items={limitations} />
-          </div>
-        </div>
+        <Callout
+          tone="note"
+          icon={<TriangleAlert size={18} />}
+          title={`Capability notes (${limitations.length})`}
+        >
+          <p className="ws-callout__lead">
+            The result is usable, with the following limits reported by the server.
+          </p>
+          <LimitationsList items={limitations} />
+        </Callout>
       ) : null}
 
       {status === "limited" && limitations.length === 0 ? (
-        <div className="run-alert run-alert--limitations" role="note">
-          <div className="run-alert__icon" aria-hidden="true">
-            <ShieldAlert size={20} />
-          </div>
-          <div className="run-alert__body">
-            <h3 className="run-alert__title">◐ Backend reported a limited result</h3>
-            <p className="run-alert__lead">
-              The run completed with limitations, but no limitation details were attached to this response.
-            </p>
-          </div>
-        </div>
+        <Callout
+          tone="note"
+          icon={<ShieldAlert size={18} />}
+          title="The server reported a limited result"
+        >
+          <p className="ws-callout__lead">
+            The run completed with limitations, but no limitation details were attached to this response.
+          </p>
+        </Callout>
       ) : null}
     </div>
   );
 }
+
+export const RunAlerts = memo(RunAlertsView);
