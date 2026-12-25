@@ -1,6 +1,6 @@
-![WEAVE](readme.png)
-
 # WEAVE
+
+![WEAVE](readme.png)
 
 **A deterministic, inspectable design and simulation system for shaft-based dobby weaving.**
 
