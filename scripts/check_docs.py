@@ -1,6 +1,8 @@
 """Validate Markdown links, code fences and decision references.
 
 This is intentionally dependency-free so CI can run it before any install.
+Canonical documentation lives in README.md plus the eight numbered files in
+docs/; historical pre-consolidation docs are preserved in git tag v0.1.0-rc1.
 """
 
 from __future__ import annotations
@@ -10,8 +12,16 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MARKDOWN = sorted(
-    [*ROOT.glob("*.md"), *ROOT.glob("docs/*.md"), *ROOT.glob("plans/*.md")]
+MARKDOWN = sorted([*ROOT.glob("*.md"), *ROOT.glob("docs/*.md")])
+CANONICAL_DOCS = (
+    "01-project-overview.md",
+    "02-architecture.md",
+    "03-implementation-review.md",
+    "04-language-and-compiler.md",
+    "05-evaluation-and-testing.md",
+    "06-operations-and-reproducibility.md",
+    "07-security-and-privacy.md",
+    "08-release-and-demo.md",
 )
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 FENCE_RE = re.compile(r"^\s*```", re.MULTILINE)
@@ -44,27 +54,44 @@ def _check_fences() -> list[str]:
     return issues
 
 
+def _check_canonical_docs() -> list[str]:
+    return [
+        f"MISSING CANONICAL DOC docs/{name}"
+        for name in CANONICAL_DOCS
+        if not (ROOT / "docs" / name).exists()
+    ]
+
+
 def _check_decisions() -> list[str]:
-    decisions_path = ROOT / "docs" / "decisions.md"
-    if not decisions_path.exists():
-        return ["MISSING docs/decisions.md"]
-    decisions_text = decisions_path.read_text(encoding="utf-8")
-    defined = set(DECISION_RE.findall(decisions_text)) | set(
-        QUESTION_RE.findall(decisions_text)
-    )
+    defined: set[str] = set()
+    for path in sorted((ROOT / "docs").glob("*.md")):
+        text = path.read_text(encoding="utf-8")
+        defined.update(DECISION_RE.findall(text))
+        defined.update(QUESTION_RE.findall(text))
+    issues: list[str] = []
+    expected = {f"D-{index:02d}" for index in range(1, 23)}
+    missing = sorted(expected - defined)
+    if missing:
+        issues.append(f"MISSING DECISIONS {', '.join(missing)}")
     referenced: set[str] = set()
     for path in MARKDOWN:
         referenced.update(REFERENCE_RE.findall(path.read_text(encoding="utf-8")))
-    return [f"UNDEFINED DECISION {item}" for item in sorted(referenced - defined)]
+    issues.extend(f"UNDEFINED DECISION {item}" for item in sorted(referenced - defined))
+    return issues
 
 
 def main() -> int:
-    issues = [*_check_links(), *_check_fences(), *_check_decisions()]
+    issues = [
+        *_check_canonical_docs(),
+        *_check_links(),
+        *_check_fences(),
+        *_check_decisions(),
+    ]
     print(f"checked {len(MARKDOWN)} Markdown files")
     if issues:
         print("\n".join(issues))
         return 1
-    print("links, fences and decision references are consistent")
+    print("links, fences, canonical docs and decision references are consistent")
     return 0
 
 
