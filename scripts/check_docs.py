@@ -15,10 +15,10 @@ ROOT = Path(__file__).resolve().parent.parent
 MARKDOWN = sorted(
     [
         *ROOT.glob("*.md"),
-        *ROOT.glob("docs/*.md"),
+        *ROOT.glob("docs/**/*.md"),
         *ROOT.glob("apps/*/README.md"),
         ROOT / "ml" / "README.md",
-        *ROOT.glob("plans/*.md"),
+        *ROOT.glob("plans/**/*.md"),
     ]
 )
 DECISION_MARKDOWN = sorted([*ROOT.glob("*.md"), *ROOT.glob("docs/*.md")])

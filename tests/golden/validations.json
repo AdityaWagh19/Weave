@@ -3,7 +3,7 @@
   "validator_version": "0.1.0",
   "rule_set_version": "1.0",
   "provenance": {
-    "source": "docs/validation-and-drafting.md; plans/phase-3-validation-engine.md",
+    "source": "docs/validation-and-drafting.md; plans/archive/phase-3-validation-engine.md",
     "review_status": "domain-review-pending"
   },
   "provisional": true,

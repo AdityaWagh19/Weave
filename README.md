@@ -1,6 +1,6 @@
 # WEAVE
 
-![WEAVE banner: a cream loom and yarn ball beside the word WEAVE on a blue background](readme.png)
+![WEAVE banner: a cream loom and yarn ball beside the word WEAVE on a blue background](docs/assets/weave-banner.png)
 
 **A deterministic design and simulation research system for shaft-based dobby weaving.**
 
@@ -159,8 +159,8 @@ WEAVE/
 ├── ml/         Offline synthetic data, training, evaluation, reports
 ├── scripts/    Demo, benchmark, reproducibility, documentation checks
 ├── tests/      Unit, golden, property, API, security, training tests
-├── docs/       Architecture, language, evaluation, operations, security, release
-├── plans/      Historical planning notes
+├── docs/       Architecture, language, evaluation, operations, security, release, assets
+├── plans/      Implementation roadmap and archived phase notes
 └── pyproject.toml and LICENSE
 ```
 

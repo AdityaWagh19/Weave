@@ -439,7 +439,7 @@ Supporting repository references:
   `scripts/reproducibility_check.py`, `scripts/check_docs.py`.
 - `tests/golden/`, `tests/api/`, `tests/hardening/`, `tests/language/`,
   `tests/design/`, `tests/training/`, `apps/web/e2e/`.
-- `plans/IMPLEMENTATION_ROADMAP.md`, `DESIGN.md`, `LICENSE` (MIT).
+- `plans/IMPLEMENTATION_ROADMAP.md`, `plans/archive/`, `docs/assets/design-reference/DESIGN.md`, `LICENSE` (MIT).
 
 ## 8. Release-candidate history
 

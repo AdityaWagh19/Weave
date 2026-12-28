@@ -6,7 +6,7 @@ The frontend never owns validation or simulation state. Every displayed stage co
 
 ## Design direction
 
-Soft daylight studio: pale sky canvas, ink typography, charcoal actions, restrained geometry, pastel washes, and soft clay illustration assets. Runtime tokens live in `src/design/tokens.css`; visual references live at the repository root (`DESIGN.md`, `tokens.json`, `variables.css`, `theme.css`, `inspo.mp4`).
+Soft daylight studio: pale sky canvas, ink typography, charcoal actions, restrained geometry, pastel washes, and soft clay illustration assets. Runtime tokens live in `src/design/tokens.css`; visual references live under `docs/assets/design-reference/` (`DESIGN.md`, `tokens.json`, `variables.css`, `theme.css`, `inspo.mp4`).
 
 - Self-hosted Geist and Geist Mono fonts.
 - Landing reveals use GSAP and ScrollTrigger; layout and status transitions use Motion; Lenis smooth scroll runs on the landing page only.
