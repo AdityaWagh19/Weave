@@ -12,7 +12,16 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MARKDOWN = sorted([*ROOT.glob("*.md"), *ROOT.glob("docs/*.md")])
+MARKDOWN = sorted(
+    [
+        *ROOT.glob("*.md"),
+        *ROOT.glob("docs/*.md"),
+        *ROOT.glob("apps/*/README.md"),
+        ROOT / "ml" / "README.md",
+        *ROOT.glob("plans/*.md"),
+    ]
+)
+DECISION_MARKDOWN = sorted([*ROOT.glob("*.md"), *ROOT.glob("docs/*.md")])
 CANONICAL_DOCS = (
     "01-project-overview.md",
     "02-architecture.md",
@@ -74,7 +83,7 @@ def _check_decisions() -> list[str]:
     if missing:
         issues.append(f"MISSING DECISIONS {', '.join(missing)}")
     referenced: set[str] = set()
-    for path in MARKDOWN:
+    for path in DECISION_MARKDOWN:
         referenced.update(REFERENCE_RE.findall(path.read_text(encoding="utf-8")))
     issues.extend(f"UNDEFINED DECISION {item}" for item in sorted(referenced - defined))
     return issues

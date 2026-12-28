@@ -1,4 +1,4 @@
-# WEAVE R1 API (Phase 8)
+# WEAVE API
 
 FastAPI backend that integrates the deterministic WEAVE core (DesignSpec /
 BaselineAdapter NLP, DSL compiler, pattern engine, validators, draft compiler,

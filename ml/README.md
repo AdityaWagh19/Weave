@@ -1,59 +1,24 @@
-# WEAVE ML workspace (P6 — Done as a phase; diagnostics only)
+# WEAVE ML workspace
 
-Status (2026-12-24): P6 is **Done as a phase** — the deterministic language path
-is authoritative and the SLM/front-end diagnostic is closed as synthetic
-diagnostic only and not selected for product/default/authority. Reports and
-provenance are committed (latest `b9c80b1`); no active Kaggle runs remain; 3B
-remains paused at the synced step-200 checkpoint
-(`ml/out/colab/p6-creative-qwen3b-qlora-v2/synced/checkpoints/step-200`,
-resumable; no 3B result; pending owner stop/go). A1 acceptance is not
-claimed/passed; human-reviewed seeds (0/300–600), human-authored held-out
-prompts (0/150–300), A1 acceptance evidence and DR-01..DR-10 domain review are
-Deferred (future scope) per D-22, not current-phase blockers; D-09 thresholds
-unchanged; synthetic diagnostics are not acceptance-eligible. P7 visualization
-(commits `8e8baeb`/`4aa04b9`), P8 integration (commit `9c11555`, local SQLite
-evidence; PostgreSQL/Docker not executed) and P9 hardening/acceptance are Done
-for the local release candidate `0.1.0` (`v0.1.0-rc1` after commit). Last
-verified snapshot: Python suite **951 passed** (2026-12-25; 54 API + 4 hardening
-tests); frontend separately build passes + 9 Vitest + 5 Playwright E2E; Ruff,
-strict mypy (80 source files) and docs checks clean. Frontend tests are not
-added to the 951 Python total; PostgreSQL/Docker/clean-machine execution and
-public deployment are out of local scope.
+Offline ML tooling for language experiments in WEAVE: synthetic dataset generation, LoRA/QLoRA training and evaluation scripts, local inference adapters, and committed manifests and reports.
 
-ML pipeline for the P6 natural-language instruction layer. The deterministic
-core (`packages/*`) never imports ML libraries. Local training and local
-inference are the default/fallback (D-17); optional cloud-assisted LoRA/QLoRA
-training and synthetic-only evaluation sweeps are approved under D-20
-(2026-12-21; amended 2026-12-24 for Kaggle Notebooks T4 x2 alongside existing
-Google Colab CLI/cloud GPU tooling/fallback) for synthetic/curriculum data only,
-with local inference first-class, no full fine-tune, no training from scratch and
-no 7B model without a separate owner decision. Never upload human-authored
-held-out prompts, human-reviewed seeds, private/user data, secrets, API keys or
-Kaggle/OAuth tokens; Kaggle credentials/API keys stay outside the repo;
-datasets/kernels stay private with manifest/hash verification; D-09 thresholds
-unchanged. D-21 datasets (`p6-creative-v2`, 17,355 records;
-`p6-creative-independent-v1`, 680 assistant-authored diagnostic prompts, not
-acceptance-eligible), configs/tooling/runbook, local 100-step smoke (underfit,
-not quality evidence), real Colab T4 v1 smokes/v2 triage, full 1.5B training/
-evaluation (failed `exact_match` and `latency_p95`; synthetic diagnostics only),
-paused 3B fallback, and the owner-directed Groq/Gemini front-end diagnostic and
-official hybrid evaluation (both failed D-09 gates and the 85–90% target; not
-selected) are recorded with exact metrics, hashes and provenance in
-[`../docs/p6-dataset-and-evaluation.md`](../docs/p6-dataset-and-evaluation.md),
-[`../docs/p6-model-card.md`](../docs/p6-model-card.md) and
-[`../docs/decisions.md`](../docs/decisions.md).
+The running WEAVE application does not import this tooling or require ML libraries. The language-model experiments were diagnostic only and were not selected for product use; the deterministic extraction path remains authoritative. Human-authored and human-reviewed data remain deferred future work.
+
+These tools support synthetic and assistant-authored diagnostics only. Never upload or commit human-authored held-out prompts, human-reviewed seeds, private data, secrets, API keys, or Kaggle/OAuth tokens. Raw datasets, adapters, and checkpoints stay outside git; configs, manifests, and reports are committed. Cloud training and evaluation sweeps are permitted only for synthetic/curriculum data under the documented guardrails.
+
+See [Evaluation and testing](../docs/05-evaluation-and-testing.md), [Implementation review and decision register](../docs/03-implementation-review.md), and [Security and privacy](../docs/07-security-and-privacy.md) for current results, thresholds, provenance, and guardrails.
 
 | Path | Purpose |
 |---|---|
 | `ml/data_generation/` | Versioned synthetic/grouped dataset generator (structure + additive creative application/physical/colourway/motif/panel/construction/update cases), independent diagnostic eval generator, curriculum/selection builders, record/provenance/creative-pattern validator and human-data import |
 | `ml/training/` | Reproducible local LoRA/QLoRA trainer, configs and Colab/Kaggle evaluation template (`kaggle_eval_kernel_template.py`) |
-| `ml/evaluation/` | Frozen D-09 evaluation harness (plus creative-specific diagnostic breakdowns and optional `--frontend-prompts`/`router_version` metadata) and committed report summaries |
+| `ml/evaluation/` | Frozen evaluation harness (plus creative-specific diagnostic breakdowns and optional `--frontend-prompts`/`router_version` metadata) and committed report summaries |
 | `ml/inference/` | Contained local HF/PEFT adapter behind the `DesignSpecAdapter` contract, plus optional diagnostic host-side normalizer (`groq_normalizer.py`) and deterministic hybrid router (`hybrid_frontend.py`) |
 | `ml/spike/` | Historical P0 feasibility spike (31-case hand-authored set) and measurements |
 | `ml/out/` | Gitignored local adapters/checkpoints/logs |
 | `datasets/raw/` | Gitignored raw datasets and human inputs |
 
-## Reproduce P6
+## Reproduce the experiments
 
 ```bash
 uv run python ml/data_generation/generate_dataset.py
@@ -88,15 +53,13 @@ ml/.venv/Scripts/python.exe ml/evaluation/evaluate.py \
 ```
 
 See [`data_generation/HUMAN_DATA.md`](data_generation/HUMAN_DATA.md) for the
-human-authored held-out and human-reviewed seed workflow (owner-deferred to
-future scope, D-22; never upload/fabricate human data; A1 acceptance not
-claimed/passed), and
+human-data workflow (never upload or fabricate human data) and
 [`training/COLAB_TRAINING.md`](training/COLAB_TRAINING.md) for the synthetic-only
-Colab training/evaluation runbook (existing tooling/fallback); Kaggle batch
-evaluation kernels use `training/kaggle_eval_kernel_template.py` under the
-2026-12-24 D-20 amendment (private datasets/kernels; manifest/hash verification;
-Kaggle credentials outside the repo). Synthetic and assistant-authored diagnostic
-sets are never relabeled as human evidence.
+training and evaluation runbook. Kaggle batch evaluation kernels use
+`training/kaggle_eval_kernel_template.py` under the documented guardrails
+(private datasets and kernels; manifest and hash verification; credentials
+outside the repo). Synthetic and assistant-authored diagnostic sets are never
+relabeled as human evidence.
 
 ## Creative DesignSpec extension (schema 1.0 additive)
 
@@ -115,7 +78,7 @@ sets are never relabeled as human evidence.
 - `validate_dataset.py` enforces creative identifier/colour/grid/palette/panel
   regex and reference invariants in addition to DesignSpec roundtrip, canonical
   DSL compile and human-provenance checks.
-- `evaluate.py` keeps the frozen D-09 thresholds/report keys and adds a
+- `evaluate.py` keeps the frozen evaluation thresholds and report keys and adds a
   `creative_diagnostics` section (creative field exact match, motif-kind
   accuracy, panel-reference accuracy, creative clarify/unsupported handling and
   multi-turn update refinement). Synthetic results remain diagnostic only

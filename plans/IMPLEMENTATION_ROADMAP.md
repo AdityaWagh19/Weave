@@ -4,7 +4,7 @@ Status: R1 execution plan. The decision register was confirmed on 2026-12-15. Th
 SRS's 16-week table (§20.2) is indicative, not a contractual schedule. This roadmap prioritizes the deterministic
 vertical slice before the SLM and 3D work, consistent with SRS §20.4.
 
-**Phase execution status (2026-12-25):** P0–P6 Done (P6 Done as a phase: deterministic language path implemented/tested and authoritative; SLM/front-end diagnostic closed as synthetic diagnostic only and not selected for product/default/authority; reports/provenance committed, latest `b9c80b1`; no active Kaggle runs remain; 3B paused pending owner stop/go; A1 acceptance/human data/DR-01..DR-10 domain review Deferred future scope per D-22); **P7 visualization Done (commits `8e8baeb`/`4aa04b9`); P8 integration/API/persistence Done (commit `9c11555`, local SQLite evidence; PostgreSQL/Docker not executed); P9 hardening/acceptance Done as local release candidate `0.1.0`** (will be tagged `v0.1.0-rc1` after the P9 commit). Local evidence: Python 951 passed (54 API, 4 hardening), frontend build passes + 9 Vitest + 5 Playwright E2E (separate), NFR-PERF-01..07 pass/measured, security audit closed medium fix, reproducibility matched; see [`../docs/progress.md`](../docs/progress.md), [`../docs/release-checklist.md`](../docs/release-checklist.md), [`../docs/acceptance-evidence.md`](../docs/acceptance-evidence.md). Limitations: PostgreSQL/Docker/clean-machine execution and public-deployment auth out of local scope; A1/DR deferred per D-22.
+**Phase execution status (2026-12-25):** P0–P9 are complete for local release candidate `0.1.0`, tagged `v0.1.0-rc1` at the original baseline commit `3e0918c`. The deterministic language path is authoritative; offline language-model diagnostics were not selected. Local checks: Python 951 passed, frontend build passes, 17 Vitest and 7 Playwright tests pass locally (5 functional tests in CI). PostgreSQL/Docker runtime and public deployment remain unverified and out of local scope; human evaluation and domain review are deferred. See [Evaluation and testing](../docs/05-evaluation-and-testing.md) and [Release and demo guide](../docs/08-release-and-demo.md). Earlier pre-consolidation documents referenced by these phase notes are preserved in git tag `v0.1.0-rc1`.
 
 ## 1. Guiding sequence
 
@@ -34,8 +34,8 @@ Reordering notes:
   and finish here.
 - P9 is a real phase, not a buffer: acceptance evidence, performance and security
   cannot be reliably done as an afterthought.
-- P6 is bounded by the measured compute envelope in
-  `../docs/environment-and-training-profile.md` and D-17; local-only remains the
+- P6 is bounded by the measured compute envelope in the
+  [operations guide](../docs/06-operations-and-reproducibility.md) and D-17; local-only remains the
   default/fallback. D-20 (2026-12-21) approved optional cloud-assisted LoRA/QLoRA
   training and synthetic-only evaluation sweeps via Google Colab
   (existing tooling/fallback) for synthetic/curriculum data only, and its dated
@@ -55,8 +55,8 @@ Reordering notes:
   the 85–90% target; reports/provenance committed through `b9c80b1`; no active
   Kaggle runs; 3B paused at the synced step-200 checkpoint, resumable, no 3B
   result, pending owner stop/go). Synthetic diagnostics are not acceptance
-  evidence; canonical metrics/provenance are in
-  `../docs/p6-dataset-and-evaluation.md` and `../docs/p6-model-card.md`. Do not
+  evidence; canonical metrics and provenance are in
+  [Evaluation and testing](../docs/05-evaluation-and-testing.md). Do not
   remove R1 features.
 
 ### 1.1 Phase numbering
@@ -253,4 +253,4 @@ R1 is releasable only when:
   obligation is silently omitted.
 - Known limitations (textile conventions, non-physical 3D, supported structures)
   are documented.
-- `docs/progress.md` reflects the actual state and evidence.
+- The release and demo record reflects the actual state and evidence.

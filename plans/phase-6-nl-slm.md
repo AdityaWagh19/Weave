@@ -34,7 +34,7 @@
 > completed with all exact metrics/provenance in the canonical P6 docs; both
 > failed D-09 gates and the 85–90% target). Last verified full local Python
 > suite: 951 passed (2026-12-25; includes 54 API + 4 hardening tests); frontend
-> separately build passes + 9 Vitest + 5 Playwright E2E; Ruff, strict mypy (80
+> separately build passes + 17 Vitest + 7 Playwright E2E locally (5 functional in CI); Ruff, strict mypy (80
 > source files) and docs checks clean at that snapshot.
 
 ## 1. Objective
