@@ -173,32 +173,6 @@ samp {
   margin-inline: auto;
 }
 
-.container--narrow {
-  width: min(var(--page-narrow-width), calc(100% - 48px));
-  margin-inline: auto;
-}
-
-.page-section {
-  padding-block: var(--section-gap);
-}
-
-.page-section--tight {
-  padding-block: 64px;
-}
-
-.section-heading {
-  display: grid;
-  gap: 10px;
-  max-width: 760px;
-  margin-inline: auto;
-  text-align: center;
-}
-
-.section-heading--left {
-  margin-inline: 0;
-  text-align: left;
-}
-
 .eyebrow {
   display: inline-flex;
   align-items: center;
@@ -221,36 +195,12 @@ samp {
   color: var(--color-iris-blue);
 }
 
-.display-title {
-  font-family: var(--font-display);
-  font-size: clamp(40px, 5.6vw, 78px);
-  font-weight: 500;
-  letter-spacing: -0.045em;
-  line-height: 0.99;
-}
-
 .section-title {
   font-family: var(--font-display);
   font-size: clamp(30px, 3.8vw, 46px);
   font-weight: 500;
   letter-spacing: -0.038em;
   line-height: 1.07;
-}
-
-.page-title {
-  font-family: var(--font-display);
-  font-size: clamp(30px, 3.6vw, 44px);
-  font-weight: 500;
-  letter-spacing: -0.035em;
-  line-height: 1.08;
-}
-
-.card-title {
-  font-family: var(--font-display);
-  font-size: 21px;
-  font-weight: 500;
-  letter-spacing: -0.028em;
-  line-height: 1.2;
 }
 
 .section-lede,
@@ -267,40 +217,10 @@ samp {
   max-width: 70ch;
 }
 
-.card-subtitle {
-  color: var(--color-graphite);
-  font-size: 13px;
-  line-height: 1.5;
-  max-width: 78ch;
-}
-
 .meta-text {
   color: var(--color-fog);
   font-size: 12px;
   line-height: 1.45;
-}
-
-.meta-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 7px;
-  border-radius: var(--radius-tags);
-  background: var(--color-mist-gray);
-  color: var(--color-graphite);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  line-height: 1.45;
-}
-
-.meta-chip--warn {
-  background: var(--color-warn-bg);
-  color: var(--color-warn-fg);
-}
-
-.meta-chip--inconclusive {
-  background: var(--color-inconclusive-bg);
-  color: var(--color-inconclusive-fg);
 }
 
 .field-label {
@@ -375,15 +295,6 @@ samp {
 .btn--quiet:hover {
   background: rgba(10, 13, 18, 0.05);
   color: var(--color-ink);
-}
-
-.btn--danger {
-  background: var(--color-error-fg);
-  color: #fff;
-}
-
-.btn--danger:hover {
-  background: #892712;
 }
 
 .btn--sm {
@@ -541,14 +452,6 @@ samp {
   color: var(--color-fog);
 }
 
-.input--count {
-  width: 70px;
-  min-height: 32px;
-  padding: 4px 8px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-}
-
 /* --------------------------------------------------------------------------
    Tags, badges & status
    -------------------------------------------------------------------------- */
@@ -627,28 +530,6 @@ samp {
   }
 }
 
-.pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 7px;
-  border-radius: var(--radius-tags);
-  background: var(--color-mist-gray);
-  color: var(--color-graphite);
-  font-size: 11px;
-  line-height: 1.4;
-}
-
-.pill--soft {
-  background: var(--color-info-bg);
-  color: var(--color-info-fg);
-}
-
-.pill--sm {
-  padding: 2px 6px;
-  font-size: 10px;
-}
-
 .inline-code,
 .code-pill {
   display: inline-flex;
@@ -680,24 +561,6 @@ samp {
   border: 1px solid var(--color-line);
   border-radius: var(--radius-cards);
   padding: 24px;
-}
-
-.ws-card__head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 16px;
-  margin-bottom: 16px;
-}
-
-.ws-card__head > div:first-child {
-  min-width: 0;
-}
-
-.ws-card__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
 }
 
 .ws-section {
@@ -1068,10 +931,6 @@ samp {
   margin-top: 14px;
 }
 
-.inline-actions--center {
-  justify-content: center;
-}
-
 .code-panel {
   border: 1px solid #222a36;
   border-radius: var(--radius-lg);
@@ -1131,13 +990,8 @@ samp {
 }
 
 @media (max-width: 640px) {
-  .container,
-  .container--narrow {
+  .container {
     width: calc(100% - 32px);
-  }
-
-  .page-section {
-    padding-block: 64px;
   }
 
   .ws-card,

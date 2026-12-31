@@ -49,7 +49,7 @@ sweeps.
 **Status (2026-12-25).** P0–P9 are Done for the local R1 release candidate
 `0.1.0`. The original P6–P9 baseline (commits `a53bf53`, `670d973`, `8e8baeb`,
 `4aa04b9`, `9c11555`, `3e0918c`) was tagged `v0.1.0-rc1`. The frontend
-revamp (landing, about, guided demo, sample gallery, saved designs and
+revamp (landing, about, Samples gallery and walkthrough, saved designs and
 simplified studio), clay character cast and documentation consolidation on
 `main` are subsequent post-RC changes recorded in
 [08-release-and-demo.md](08-release-and-demo.md).
@@ -70,8 +70,8 @@ simplified studio), clay character cast and documentation consolidation on
   with 2D Canvas matrix, synchronized draft panels, validation/artifact
   inspectors, 3D clay loom, WebSocket simulation sync and non-WebGL fallback.
   The post-RC revamp simplifies the studio and adds dedicated landing, about,
-  guided demo, samples and designs pages while preserving the API, DSL and state
-  workflows.
+  samples (gallery and walkthrough) and designs pages while preserving the API,
+  DSL and state workflows.
 - **P8 integration:** FastAPI `/api/v1` REST + WebSocket, SQLAlchemy 2 metadata
   persistence, Alembic migration `0001_initial`, content-addressed filesystem
   artifact store, orchestration, simulation session manager with restart
@@ -368,8 +368,8 @@ release-gating.
 - The web app uses a light "soft daylight notebook" visual system: pale canvas,
   near-black CTAs, thin borders, restrained radii and a bespoke soft-clay
   character cast themed around yarn, warp/weft, bobbins, shuttles, swatches and
-  stitches. The post-RC revamp adds dedicated landing, about, guided demo, sample
-  gallery, saved designs and a simplified studio start/workspace flow. All
+  stitches. The post-RC revamp adds dedicated landing, about, sample gallery and
+  walkthrough, saved designs and a simplified studio start/workspace flow. All
   motion respects `prefers-reduced-motion`; the UI never drives authoritative
   validation or simulation state.
 - Stack: Python 3.12, FastAPI + Pydantic v2, Lark 1.3.1, pure-Python numeric

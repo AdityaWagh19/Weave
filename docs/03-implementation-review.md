@@ -241,7 +241,7 @@ separate).
   routes, new soft-clay character cast, simplified studio start screen and
   workspace primitives, mobile horizontal-overflow fix, and refreshed E2E/
   visual verification. Protected logic files (`lib/matrix.ts`,
-  `lib/simulation.ts`, `lib/findings.ts`, `lib/pipeline.ts`,
+  `lib/simulation.ts`, `lib/findings.ts`, and `lib/runOutcome.ts`,
   `state/useSimulation.ts`, `api.ts`, backend) were left unchanged. See
   [08](08-release-and-demo.md).
 

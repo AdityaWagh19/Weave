@@ -24,7 +24,8 @@ def test_derived_names_prefer_spec_product_and_structure() -> None:
         "variant": "plain",
         "application": {"product": "placemat"},
     }
-    assert derived_design_name(plain, "Design a placemat in plain weave.") == "Placemat · Plain weave"
+    expected = "Placemat · Plain weave"
+    assert derived_design_name(plain, "Design a placemat in plain weave.") == expected
     assert (
         derived_design_name(
             {"structure": "plain", "application": {"product": "plain weave cloth"}},

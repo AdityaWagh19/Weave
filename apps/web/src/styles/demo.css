@@ -586,12 +586,6 @@
   text-transform: uppercase;
 }
 
-.clarify-card__field {
-  color: var(--color-fog);
-  font-family: var(--font-mono);
-  font-size: 11px;
-}
-
 .clarify-quote {
   font-family: var(--font-display);
   font-size: 19px;

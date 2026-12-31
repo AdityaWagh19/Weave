@@ -1001,21 +1001,23 @@ Routes (hash-based):
 
 - `#/` — landing/overview with visual story and live end-to-end preview
 - `#/about` — project rationale, honest limits and status
-- `#/demo` and `#/demo/<key>` — guided frozen deterministic sample run and
-  sample library, clearly labelled as bundled fixtures (no backend needed)
-- `#/samples` — sample gallery (older route name retained as an alias where used)
-- `#/studio` — live deterministic workspace backed by `/api/v1`
+- `#/samples` — sample gallery and walkthrough; `#/demo` is an alias
+- `#/demo/<key>` — frozen deterministic sample workspace (no backend needed)
+- `#/studio` and `#/studio/<id>` — live deterministic Studio and saved design workspace backed by `/api/v1`
 - `#/designs` — saved design shelf (local API store)
 - Unknown routes render a friendly not-found page
 
 Implemented workspace surfaces: plain-language brief composer with structure
-presets; pipeline stage strip; specification summary with assumptions and
+presets and one-click examples; result-first Studio with Cloth / Draft / Details
+tabs, conditional Checks on findings, a Brief drawer and a single outcome panel
+for clarify/unsupported runs; specification summary with assumptions and
 clarifications; 2D Canvas matrix with zoom/pan/fit, repeat-unit/expanded view,
 coordinate selection, validation highlights and a keyboard/table alternative;
 synchronised read-only draft panels (threading, tie-up, treadling, lift plan);
-validation inspector; artifact/DSL/IR inspectors; export bar; simulation controls
-and WebSocket sync; lazy-loaded 3D clay loom with orbit controls and a non-WebGL
-SVG/text fallback. The 3D scene is driven by state/event data and never drives
+validation inspector; artifact/DSL/IR inspectors; labeled export menu with
+keyboard navigation; simulation transport and WebSocket sync; lazy-loaded 3D
+loom on a white studio stage with orbit controls and a non-WebGL SVG/text
+fallback. The 3D scene is driven by state/event data and never drives
 simulation; WebGL failure falls back without losing inspection capability.
 
 Frontend interaction rules:

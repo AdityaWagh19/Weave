@@ -86,8 +86,8 @@ All results are reproduced local or CI evidence or committed script output; none
 
 | Check | Workload, dataset, baseline | Result (metric) | Context |
 |---|---|---|---|
-| Python tests | Core, API, golden, security, training suites; all pass | 951 passed local (1 warning); CI 950 passed, 1 skipped (missing ignored raw dataset) | Windows 11, Python 3.12.1; Ubuntu CI, Python 3.12 |
-| Static and frontend | Ruff, mypy, docs; build, Vitest, Playwright; all pass | Ruff, mypy (80 files), docs clean; build passes (chunk warning); 17 Vitest; 7 Playwright local, 5 CI | Local Windows and Ubuntu CI |
+| Python tests | Core, API, golden, security, training suites; all pass | 955 passed local (1 warning); CI skips 1 ignored raw-dataset test when unavailable | Windows 11, Python 3.12.1; Ubuntu CI, Python 3.12 |
+| Static and frontend | Ruff, mypy, docs; build, Vitest, Playwright; all pass | Ruff, mypy (80 files), docs clean; build passes (chunk warning); 46 Vitest; 19 functional Playwright local (smoke + audit; 2 perf separately) | Local Windows and Ubuntu CI |
 | Reproducibility | Fixed twill scarf brief, 14 artifacts; exact hashes and 14/14 valid | All stage hashes reproduced; restore verified 14/14 and same simulation and matrix hashes | Reference laptop, frozen versions |
 
 ### Selected performance measurements

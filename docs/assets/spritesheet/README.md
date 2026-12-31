@@ -1,6 +1,6 @@
 # WEAVE illustration assets spritesheet
 
-Replaced from the supplied sheet (`Cute Kawaii Yarn Weaving Icon Sheet.png`) and wired into the site on 2026-12-29.
+Replaced from the supplied art sheet and wired into the site on 2026-12-29. The original source sheet is not retained in the repository; the derived sprites and WebP copies below are the committed assets.
 
 Logos are intentionally **not** included. They stay at `apps/web/public/brand/weave-lockup.png`, `apps/web/public/brand/weave-mark.png` and `apps/web/public/favicon.png`.
 

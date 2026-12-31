@@ -35,10 +35,11 @@ Playwright starts the API and Vite dev server automatically when they are not al
 - `#/` - landing page and overview
 - `#/about` - project background and scope
 - `#/studio` - live workspace backed by `/api/v1`
+- `#/studio/<id>` - saved live design workspace
 - `#/designs` - saved designs
-- `#/demo` - guided frozen demo
+- `#/samples` - sample gallery and walkthrough
+- `#/demo` - alias for `#/samples`
 - `#/demo/<key>` - sample workspace with recorded trace scrubber and browser-side export previews; no backend required
-- `#/samples` - sample gallery
 
 ## 2D, 3D, accessibility and performance notes
 

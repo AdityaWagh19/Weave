@@ -177,15 +177,15 @@ Executed on the P9 release-candidate tree (2026-12-25):
 | Golden corpus | Unchanged in P9; golden tests pass |
 | `tests/hardening` (4) | Chunked/streamed body limit regression (S-1 fix), SQL injection/path traversal containment, DSL/prompt non-execution/path containment, static `weave_language` import containment |
 
-Post-RC frontend snapshot (landing/about/guided demo/samples/designs/studio
-revamp, clay character cast, simplified studio):
+Post-RC frontend snapshot (landing/About/Samples/Designs/Studio revamp, clay
+character cast, current Studio and white-studio 3D loom):
 
 | Check | Result |
 |---|---|
 | `pnpm --dir apps/web build` (`tsc --noEmit && vite build`) | Passes; existing warning about a >500 kB chunk remains |
-| `pnpm --dir apps/web test` (Vitest) | **17 passed** across 4 files: `simulation.test.ts` (ordering/duplicate/stale/reconnect/demo-mode guards, 5), `workspaceUtils.test.ts` (prompt query parsing, state summaries, 8), `fixtures.test.ts` (frozen sample normalization, 3), `LoomView.test.tsx` (accessible non-WebGL fallback, 1) |
-| `pnpm --dir apps/web test:e2e` (Playwright) | **7 tests** defined: 5 functional in `smoke.spec.ts` (landing/navigation/About, samples gallery, guided demo tabs/toggles, live studio full API pipeline, sample workspace non-WebGL fallback) + 2 performance in `perf.spec.ts` (NFR-PERF-06/07). Final full-suite rerun recorded in [08-release-and-demo.md](08-release-and-demo.md) |
-| Visual verification (post-RC) | All routes (`/`, `/about`, `/demo`, `/demo/:key`, `/samples`, `/designs`, `/studio`, missing route) checked at 1440 desktop and 390 mobile: no horizontal overflow (`scrollWidth == clientWidth`), no console errors; studio start and loaded workspace verified desktop/mobile; refreshed screenshots archived under the session temp assets folder |
+| `pnpm --dir apps/web test` (Vitest) | **46 passed** across 7 files: simulation state/capability guards, workspace utilities, frozen fixtures and finding merge, demo metadata, design display names, run outcome classification, non-WebGL fallback |
+| `pnpm --dir apps/web test:e2e` (Playwright) | **19 functional tests** in `smoke.spec.ts` (10) and `audit-fixes.spec.ts` (9), plus **2 performance tests** in `perf.spec.ts` (NFR-PERF-06/07). Final full-suite rerun recorded below |
+| Visual verification (current) | Landing, About, Samples, Designs, Studio start/workspace, missing route, 2D pattern, WebGL fallback and mobile views checked at 1440/1280 desktop and 390 mobile: no horizontal overflow, no console/page errors; Studio start and live results verified stage-first on mobile |
 
 Python and frontend counts are reported separately and are never summed.
 
@@ -565,25 +565,28 @@ unprofiled.
 ## 10. Frontend testing, visual verification and post-RC revamp
 
 The post-RC frontend revamp kept the API, DSL and state logic intact (protected
-files `lib/matrix.ts`, `lib/simulation.ts`, `lib/findings.ts`, `lib/pipeline.ts`,
+files `lib/matrix.ts`, `lib/simulation.ts`, `lib/findings.ts`, and `lib/runOutcome.ts`,
 `state/useSimulation.ts`, `api.ts` and all backend code were not modified for
 visuals) and expanded the verification surface:
 
-- **Routes:** `#/` (landing with real end-to-end demo, How it works, samples,
-  studio CTA and About in navigation), `#/about`, `#/demo`, `#/demo/:key`,
-  `#/samples`, `#/designs`, `#/studio` (start screen + loaded workspace),
-  missing-route page. The guided demo is explicitly labelled as a frozen,
-  precomputed deterministic sample run (not live backend state), with brief,
-  interpretation, attribute provenance, ambiguity/clarification, follow-up,
-  DSL/schema, validation (pass and fail examples), and validated spec panels.
+- **Routes:** `#/` (landing with real end-to-end walkthrough, How it works,
+  samples, studio CTA and About in navigation), `#/about`, `#/samples` (`#/demo`
+  alias), `#/demo/:key`, `#/designs`, `#/studio` (start screen + loaded
+  workspace), missing-route page. The Samples page includes the walkthrough of a
+  frozen, precomputed deterministic sample run (brief, interpretation,
+  provenance, ambiguity/clarification, follow-up, DSL/schema, validation pass
+  and fail examples, validated spec), clearly separated from the live API path.
   Navigation and mobile menu work from every route; "How it works" navigates
   home and scrolls to the section.
-- **Live studio:** simplified start screen (prompt entry, verified example
-  chips, brief explanation) and a consistent workspace with matrix panel, draft
-  panels, validation/artifact inspectors, simulation controls, loom view and
-  export bar. 2D matrix retains repeat/expanded, zoom/pan/fit, highlights,
-  cell inspector and accessible table; 3D view retains the non-WebGL fallback;
-  WebSocket sync uses snapshot + ordered events with duplicate/stale guards.
+- **Live studio:** single-column start screen (prompt entry, verified example
+  prompts, plain-language guidance) and result-first workspace with Cloth /
+  Draft / Details tabs (Checks appears only with findings and opens first on
+  failures), 3D loom / 2D pattern / Preview switch, Brief drawer, conditional
+  transport controls, labeled export menu, on-demand Details and an outcome
+  panel for clarify/unsupported runs. 2D matrix retains repeat/expanded,
+  zoom/pan/fit, highlights, cell inspector and accessible table; the 3D loom
+  renders on a white studio stage with a non-WebGL fallback; WebSocket sync uses
+  snapshot + ordered events with duplicate/stale guards.
 - **Clay character cast:** soft-clay woven characters specific to WEAVE (yarn
   wrap, warp/weft, bobbins, shuttles, heddle/loom creatures, swatch, stitch
   marks, knot buddy, flying shuttle) live in
@@ -592,19 +595,16 @@ visuals) and expanded the verification surface:
   organic silhouettes, expressive faces, chunky limbs, soft highlights/shadows
   and no fine textures or flat geometric stand-ins.
 - **Accessibility and responsiveness:** keyboard-operable tabs/accordion/
-  dialogs, text/symbol status, colour-independent validation cues, reduced-
-  motion support, and mobile layout fixes (no horizontal overflow at 390 px;
-  `.sample-tabs` and `.pipeline__track` constrained with `position: relative`).
+  dialogs/menus, text/symbol status, colour-independent validation cues,
+  reduced-motion support, and mobile layout fixes (no horizontal overflow at
+  390 px; stage-first live workspace).
 - **Visual verification:** desktop 1440 and mobile 390 screenshots were
-  reviewed for every route, the studio start/loaded states, the clay cast and
-  the guided demo; the browser console showed no errors and
-  `scrollWidth == clientWidth` held. Screenshots are kept in the session temp
-  output folder, not committed.
-- **Automated frontend tests:** 17 Vitest tests in 4 files (workspace utilities,
-  frozen fixtures, simulation state guards, non-WebGL fallback) and 7 Playwright
-  tests (landing/nav/About, samples gallery, guided demo interactions, live
-  studio full API pipeline, sample workspace non-WebGL fallback, NFR-PERF-06,
-  NFR-PERF-07). These are separate from the Python suite.
+  reviewed for the main routes, the studio start/loaded states, 2D pattern,
+  WebGL fallback and the clay cast; the browser console showed no errors and
+  `scrollWidth == clientWidth` held. Large audit evidence is not committed.
+- **Automated frontend tests:** 46 Vitest tests in 7 files and 19 functional
+  Playwright tests (10 smoke + 9 audit regression) plus 2 performance tests
+  (NFR-PERF-06/07). These are separate from the Python suite.
 
 E2E runs require the API on `127.0.0.1:8000` and Vite on `127.0.0.1:5173`; the
 Playwright config reuses existing servers when present or starts them with a
@@ -664,10 +664,10 @@ Summary of executed evidence:
 | A4 — Validation | Evidence complete (local); provisional | 14 pattern rules, 15 golden validation reports, `tests/validation` (238), 256×256 worst-case benchmark pass |
 | A5 — Draft | Evidence complete (local); provisional | `tests/drafts` (81), golden drafts + capability failure (`tests/golden/p4-drafts.json`), reconstruction/property tests, 256×256 benchmark pass |
 | A6 — Simulator | Evidence complete (local); provisional | `tests/simulator` (47), golden traces + fault (`tests/golden/p5-simulations.json`), atomic beat-up/illegal transition/no-partial-row, replay/snapshot/restart recovery, 100-pick step/accelerated benchmark pass |
-| A7 — Visualization | Evidence complete (local); post-RC revamp verified | P7 commits `8e8baeb`/`4aa04b9`; post-RC landing/about/demo/samples/designs/studio revamp and clay cast visually verified desktop/mobile; build + 17 Vitest + 7 Playwright tests; NFR-PERF-06/07 measured with headless/SwiftShader caveat |
+| A7 — Visualization | Evidence complete (local); current Studio/loom verified | P7 commits `8e8baeb`/`4aa04b9`; landing/About/Samples/Designs/Studio revamp and clay cast visually verified desktop/mobile; build + 46 Vitest + 19 functional Playwright + 2 perf tests; NFR-PERF-06/07 measured with headless/SwiftShader caveat |
 | A8 — Reproducibility | Evidence complete (local) | `scripts/reproducibility_check.py`: offline recompile reproduces IR/pattern/validation/draft/simulation hashes; backup → fresh restore → reload → 14/14 artifacts verified → re-simulate matches; frozen versions in [08-release-and-demo.md](08-release-and-demo.md) §2 |
 | G9 — Integration/data (derived) | Complete for local RC with documented limitation | P8 commit `9c11555`; 54 API tests; `scripts/demo.py` and reproducibility check pass; browser consumes live API/WebSocket. Limitation: SQLite fallback + filesystem store tested; PostgreSQL-compatible DDL/Alembic verified, Docker/PostgreSQL not executed; D-14 no-auth local boundary |
-| G10 — Quality/ops (derived) | Complete for local RC with documented limitations | Python 951 passed; frontend build + 17 Vitest + 7 Playwright; Ruff, strict mypy (80 files), docs check; NFR-PERF-01..07 met/measured (08 N/A); S-1 fix closed and re-tested; docs/demo/operator/release notes/acceptance evidence complete. Limitations: clean-machine/Docker/PostgreSQL execution and public-deployment auth remain out of local scope |
+| G10 — Quality/ops (derived) | Complete for local RC with documented limitations | Python full suite + API/hardening tests; frontend build + 46 Vitest + 19 functional Playwright + 2 perf tests; Ruff, strict mypy (80 files), docs check; NFR-PERF-01..07 met/measured (08 N/A); S-1 fix closed and re-tested; docs/demo/operator/release notes/acceptance evidence complete. Limitations: clean-machine/Docker/PostgreSQL execution and public-deployment auth remain out of local scope |
 
 ## 14. Traceability and definition of test completion
 

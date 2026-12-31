@@ -69,17 +69,14 @@ Related: [01-project-overview.md](01-project-overview.md),
   reproducibility/recovery check, hardening tests, acceptance evidence,
   demo/operator/release docs.
 - **Post-RC frontend revamp (on `main` after `v0.1.0-rc1`):** dedicated
-  landing, about, guided demo, samples gallery, saved designs and not-found
-  routes; new navigation/shell with mobile menu; real end-to-end demo on the
-  landing page (brief → interpretation → attributes → ambiguity → follow-up →
-  DSL/schema → validation → validated spec, frozen fixture clearly labelled);
-  bespoke soft-clay WEAVE character cast under
-  `apps/web/src/components/clay/`; simplified studio start screen and
-  consistent workspace primitives; mobile overflow fix; local Geist fonts; new
-  Vitest/Playwright coverage. Protected logic (`lib/matrix.ts`,
-  `lib/simulation.ts`, `lib/findings.ts`, `lib/pipeline.ts`,
-  `state/useSimulation.ts`, `api.ts`, all backend) was not modified for
-  visuals.
+  landing, About, Samples gallery and walkthrough, saved designs and not-found
+  routes; new navigation/shell with mobile menu; real end-to-end walkthrough on
+  the Samples page (brief → interpretation → attributes → ambiguity →
+  follow-up → DSL/schema → validation → validated spec, frozen fixture clearly
+  labelled); bespoke soft-clay WEAVE character cast under
+  `apps/web/src/components/clay/`; simplified result-first Studio with 2D
+  pattern, white-studio 3D loom and fallback; local Geist fonts; expanded
+  Vitest/Playwright coverage.
 
 ## 2. Frozen versions (candidate 0.1.0)
 
@@ -125,7 +122,7 @@ DR-01..DR-10 domain review is Deferred (future scope) under D-22.
 | FR-DRF-001..005, DR-DRF-001..005 | Implemented/tested locally | Signature grouping, heddle split, tie-up/treadling/lift plan, reconstruction, capability errors, provenance, one treadle per pick (D-05); `tests/drafts` (81), golden drafts + capability failure |
 | FR-SIM-001..006, DR-SIM-001..003 | Implemented/tested locally | Six-operation state machine, atomic `BEAT_UP`, commands, ordered events, final equality, deterministic replay, snapshot/reconnect, bounded fast-forward; `tests/simulator` (47), golden traces + fault |
 | DR-SIM-004 (`Should`) | Internal test hook only | Fault injection exists behind disabled-by-default test options and golden tests; not exposed as a product/API control |
-| FR-VIZ-001..004, DR-VIZ-001..005 | Implemented/tested locally | P7 workspace + post-RC pages/revamp; 2D/3D, sync, fallback, accessibility, large-matrix handling; build + 17 Vitest + 7 Playwright; visual verification |
+| FR-VIZ-001..004, DR-VIZ-001..005 | Implemented/tested locally | P7 workspace + current Studio/Samples/Designs revamp; 2D/3D, sync, fallback, accessibility, large-matrix handling; build + 46 Vitest + 19 functional Playwright + 2 perf tests; visual verification |
 | FR-DAT-001..002, DR-DAT-001..005 | Implemented/tested locally | Versioned DB rows, content-addressed artifact store, integrity checks, new versions per edit, atomic writes, exact draft/profile refs; `tests/api` (54) |
 | FR-EXP-001, DR-EXP-001, DR-EXP-004 | Implemented/tested locally | `.weave`, JSON/ZIP bundle with manifest, SVG, PNG, CSV matrix, validation reports in bundle; manifest verification and round-trip; `tests/api/test_exports.py` |
 | FR-EXP-002, DR-EXP-002 (`Should`) | CSV implemented; PDF **deferred** | CSV matrix export tested; PDF returns `422 EXPORT_FORMAT_UNSUPPORTED`; PNG/SVG are required by D-16 |
@@ -281,23 +278,22 @@ reproduce verified hashes/backup/restore with:
 2. Start the web app with `pnpm --dir apps/web install --frozen-lockfile` then
    `pnpm --dir apps/web dev`; open `http://127.0.0.1:5173`.
 3. Routes:
-   - `#/` — landing with hero, real end-to-end demo walkthrough (brief,
-     interpretation, attributes/provenance, ambiguity clarification, follow-up,
-     DSL/schema, validation pass/fail, validated spec), How it works anchor,
-     sample gallery preview, clay cast and studio CTA. About is a top-level
-     navigation item; mobile menu provides the same links.
+   - `#/` — landing with hero, visual walkthrough, How it works anchor,
+     sample preview, clay cast and studio CTA. About is a top-level navigation
+     item; mobile menu provides the same links.
    - `#/about` — product/architecture/constraints narrative.
-   - `#/demo` — guided demo ("One brief, followed all the way through") with
-     frozen, precomputed deterministic sample panels, ambiguity and validation
-     fail toggles, and links into a sample workspace or the studio.
+   - `#/samples` — sample gallery cards and unified walkthrough ("One brief,
+     start to finish.") with frozen, precomputed deterministic sample panels,
+     ambiguity and validation fail toggles, and links into a sample workspace
+     or the studio. `#/demo` is an alias.
    - `#/demo/:key` — sample workspace opened in the studio (including frozen
      fixtures such as the scarf sample and invalid-symmetry example; works
      without WebGL fallback).
-   - `#/samples` — sample gallery cards.
-   - `#/designs` — saved designs.
-   - `#/studio` — simplified start screen ("What shall we weave?") with prompt
-     entry, verified example prompts and brief guidance; submitting a prompt or
-     opening a sample renders the full workspace.
+   - `#/designs` — saved designs with human-friendly names.
+   - `#/studio` — single-column start screen ("What shall we weave?") with
+     prompt entry and one-click example prompts; submitting a prompt or opening
+     a sample renders the result-first workspace with Cloth / Draft / Details
+     tabs, conditional Checks, Brief drawer and labeled export menu.
 4. Enter a verified prompt (e.g. the navy twill scarf). Review
    assumptions/clarifications; unsupported requests show structured feedback
    rather than a fabricated design.
@@ -305,17 +301,18 @@ reproduce verified hashes/backup/restore with:
    highlights, selection/inspector, accessible table), synchronized draft panels
    (threading/tie-up/treadling/lift plan), validation findings and
    artifact/DSL/IR inspectors.
-6. Open the 3D loom view, then step/pause/resume the simulation and confirm the
-   displayed phase/pick follows authoritative WebSocket snapshot + ordered
-   events (duplicate/stale guards, `after_sequence` reconnect, REST commands).
-   The non-WebGL SVG/text fallback still allows inspection.
-7. Export `.weave`/ZIP/SVG/PNG/CSV and reload the design version; hashes must
-   match the backend.
+6. Open the 3D loom view (switchable to 2D pattern or Preview), then replay or
+   step the simulation and confirm the displayed phase/pick follows
+   authoritative WebSocket snapshot + ordered events (duplicate/stale guards,
+   `after_sequence` reconnect, REST commands). The non-WebGL fallback still
+   allows inspection.
+7. Export `.weave`, JSON, SVG or PNG from the labeled menu and reload the
+   design version; hashes must match the backend.
 
-The guided demo is explicitly labelled as a frozen fixture, not live backend
-state; the live studio is the authoritative end-to-end path. Frontend tests are
-separate from the Python suite: Python 951 passed; frontend build + 17 Vitest +
-7 Playwright E2E passed.
+The Samples walkthrough is explicitly labelled as frozen sample data, not live
+backend state; the live Studio is the authoritative end-to-end path. Frontend
+tests are separate from the Python suite: frontend build + 46 Vitest + 19
+functional Playwright + 2 performance Playwright tests passed.
 
 ## 6. Release notes and verification summary
 

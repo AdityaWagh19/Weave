@@ -1,7 +1,7 @@
 {
   "name": "WEAVE illustration assets spritesheet",
   "generatedAt": "2026-12-29T07:25:04.139900Z",
-  "sourceSheet": "Cute Kawaii Yarn Weaving Icon Sheet.png (supplied replacement art, 1024x1536)",
+  "sourceSheet": "supplied replacement art sheet (1024x1536; source art not retained in the repository)",
   "sourceApp": "apps/web",
   "description": "21 illustration assets cut from the supplied icon sheet and wired into the WEAVE website: clay characters, props, stitch accents and the loom centerpiece. Logos are excluded. Every sprite is a 1024x1024 px transparent PNG with the artwork centered inside an 840x840 px safe content box (92 px padding). The website serves optimized WebP copies from apps/web/public/illustrations/<id>.webp.",
   "sheet": {
