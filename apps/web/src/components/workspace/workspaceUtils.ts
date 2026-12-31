@@ -26,11 +26,60 @@ export function initialPromptFromLocation(): string {
   }
 }
 
-/** Human-readable summary of a reconstructed demo-trace state. */
+/** Whether the current URL asks the studio to start a run once (`start=1`). */
+export function readStartFromLocation(hash: string, search: string): boolean {
+  const rawHash = hash.startsWith("#") ? hash.slice(1) : hash;
+  const queryIndex = rawHash.indexOf("?");
+  if (queryIndex >= 0) {
+    const fromHash = new URLSearchParams(rawHash.slice(queryIndex + 1)).get("start");
+    if (fromHash !== null) return fromHash === "1";
+  }
+  const rawSearch = search.startsWith("?") ? search.slice(1) : search;
+  return new URLSearchParams(rawSearch).get("start") === "1";
+}
+
+/** Browser wrapper around {@link readStartFromLocation}; safe in SSR/tests. */
+export function initialStartFromLocation(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return readStartFromLocation(window.location.hash || "", window.location.search || "");
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Remove `start` from the hash and page query while keeping the rest of the
+ * current URL (including any `prompt`) intact.
+ */
+export function stripStartFromLocation(): void {
+  if (typeof window === "undefined") return;
+  try {
+    const hash = window.location.hash || "";
+    const rawHash = hash.startsWith("#") ? hash.slice(1) : hash;
+    const queryIndex = rawHash.indexOf("?");
+    let nextHash = hash;
+    if (queryIndex >= 0) {
+      const pathPart = rawHash.slice(0, queryIndex) || "/";
+      const params = new URLSearchParams(rawHash.slice(queryIndex + 1));
+      params.delete("start");
+      const query = params.toString();
+      nextHash = `#${pathPart}${query ? `?${query}` : ""}`;
+    }
+    const search = new URLSearchParams(window.location.search || "");
+    search.delete("start");
+    const queryString = search.toString();
+    const url = `${window.location.pathname}${queryString ? `?${queryString}` : ""}${nextHash}`;
+    window.history.replaceState(null, "", url);
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Plain summary of a reconstructed simulation position. */
 export function traceStatusLabel(state: LoomState | null): string {
-  if (!state) return "no state";
-  const phase = String(state.phase ?? "idle");
+  if (!state) return "Pick 0";
   const total = Number(state.total_picks) || 0;
   const pick = Math.min(total || Number.MAX_SAFE_INTEGER, (Number(state.current_pick) || 0) + 1);
-  return `${phase} · pick ${total > 0 ? pick : "–"} / ${total || "–"} · committed ${Number(state.committed_row_count) || 0}`;
+  return `Pick ${total > 0 ? pick : "–"} of ${total || "–"}`;
 }

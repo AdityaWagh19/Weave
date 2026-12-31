@@ -68,9 +68,9 @@ export function LavenderBand() {
           in one sentence.
         </h2>
         <p className="lav-band__lede">
-          Say what you want to make and the details you already know. WEAVE&rsquo;s deterministic
-          interpreter reads structure, yarns, repeat, size and finish — then shows you the spec it
-          understood and where every field came from.
+          Say what you want to make and the details you already know. WEAVE reads the structure,
+          yarns, repeat, size, and finish, then shows you the design it understood and where each
+          value came from.
         </p>
       </div>
     </section>
@@ -83,20 +83,16 @@ export function LavenderBand() {
 
 const LOCAL_POINTS = [
   {
-    strong: "A deterministic core.",
-    rest: " The baseline interpreter follows fixed rules — same brief, same spec, same draft, every time.",
+    strong: "No account.",
+    rest: " Open the studio and start writing a brief. There is nothing to sign up for.",
   },
   {
-    strong: "Local-first by default.",
-    rest: " The live studio runs beside you and stores designs in SQLite and artifact files on your machine.",
+    strong: "Nothing leaves your computer.",
+    rest: " Designs, runs, and exports stay on your own machine.",
   },
   {
-    strong: "Postgres-ready, not required.",
-    rest: " The API can be pointed at Postgres for shared setups; the local release was not exercised against it.",
-  },
-  {
-    strong: "Limits stated up front.",
-    rest: " A1 human acceptance is not claimed and domain review is provisional. The 3D loom is a simplified visualization.",
+    strong: "Fixed rules, not guesswork.",
+    rest: " The interpreter follows fixed rules: same brief, same design, same draft, every time.",
   },
 ];
 
@@ -105,7 +101,7 @@ export function BuiltLocal() {
     <section className="local" aria-labelledby="local-title">
       <div className="container local__inner">
         <div className="local__copy" data-reveal>
-          <p className="eyebrow">Local first, honest by design</p>
+          <p className="eyebrow">Runs on your machine</p>
           <h2 id="local-title" className="local__title">
             No account.
             <br />
@@ -114,8 +110,8 @@ export function BuiltLocal() {
             No hidden model.
           </h2>
           <p className="local__lede">
-            WEAVE is a small, inspectable studio, not a hosted black box. Bring a brief, watch the
-            spec take shape, question any field and keep the artifacts.
+            WEAVE is a small studio you can inspect, not a hosted black box. Bring a brief, watch
+            the design take shape, question any field, and keep the files.
           </p>
           <ul className="local__list">
             {LOCAL_POINTS.map((point) => (
@@ -140,19 +136,19 @@ export function BuiltLocal() {
           <dl className="local__facts">
             <div>
               <dt>Runs on</dt>
-              <dd>Your machine — local Python API and a browser workspace.</dd>
+              <dd>Your computer, in the browser.</dd>
             </div>
             <div>
               <dt>Stores</dt>
-              <dd>SQLite database and artifact files in your own project folder.</dd>
+              <dd>Designs and files stay on your own machine.</dd>
             </div>
             <div>
               <dt>Needs</dt>
-              <dd>No account, no upload, no external AI service or API key.</dd>
+              <dd>No account, no uploads, and no connection to an external service.</dd>
             </div>
             <div>
               <dt>Samples</dt>
-              <dd>Frozen deterministic runs bundled with the app, always labelled as fixtures.</dd>
+              <dd>Ready-made examples to explore before your first brief.</dd>
             </div>
           </dl>
           <div className="local__panel-actions">
@@ -171,7 +167,7 @@ export function BuiltLocal() {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Final CTA — sky wash, giant clouds, blue clay character                     */
+/* Final CTA: sky wash, giant clouds, blue clay character                     */
 /* -------------------------------------------------------------------------- */
 
 export function FinalCta() {
@@ -187,16 +183,16 @@ export function FinalCta() {
           WEAVE checks the rest.
         </h2>
         <p className="finale__lede">
-          Write it in plain words. Inspect the spec, the checks and every pick — then export the
-          artifacts and weave it.
+          Write it in plain words. Inspect the design, the checks, and every pick. Then export the
+          files and weave it.
         </p>
         <div className="finale__actions">
           <a href="#/studio" className="btn btn--primary btn--lg">
             Open the studio
             <ArrowUpRight size={16} aria-hidden="true" />
           </a>
-          <a href="#/demo" className="finale__link">
-            Explore the demo
+          <a href="#/samples" className="finale__link">
+            Browse samples
             <ArrowRight size={15} aria-hidden="true" />
           </a>
         </div>

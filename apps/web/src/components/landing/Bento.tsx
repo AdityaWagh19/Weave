@@ -32,10 +32,10 @@ const TIE_UP = [
 ];
 
 const EXPORTS = [
-  { ext: ".weave", label: "Canonical DSL source", icon: <FileCode2 size={16} aria-hidden="true" /> },
-  { ext: "JSON", label: "Spec, artifacts and hashes", icon: <FileJson size={16} aria-hidden="true" /> },
-  { ext: "SVG", label: "Vector preview rendering", icon: <FileImage size={16} aria-hidden="true" /> },
-  { ext: "PNG", label: "Raster preview image", icon: <ArrowDownToLine size={16} aria-hidden="true" /> },
+  { ext: ".weave", label: "Design source file", icon: <FileCode2 size={16} aria-hidden="true" /> },
+  { ext: "JSON", label: "Design spec and files", icon: <FileJson size={16} aria-hidden="true" /> },
+  { ext: "SVG", label: "Vector cloth preview", icon: <FileImage size={16} aria-hidden="true" /> },
+  { ext: "PNG", label: "Cloth preview image", icon: <ArrowDownToLine size={16} aria-hidden="true" /> },
 ];
 
 export function Bento() {
@@ -52,18 +52,18 @@ export function Bento() {
     <section className="bento" aria-labelledby="bento-title">
       <div className="container">
         <header className="bento__head" data-reveal>
-          <p className="eyebrow">Everything in between</p>
+          <p className="eyebrow">What happens in between</p>
           <h2 id="bento-title" className="bento__title">
-            Everything you need to move from intent to cloth.
+            From a written brief to cloth you can check.
           </h2>
           <p className="bento__lede">
-            Four honest steps from a written brief to artifacts you can hold and check — with no
-            black boxes in between.
+            Four steps from a written brief to files you can open and check. Nothing hidden in
+            between.
           </p>
         </header>
 
         <div className="bento__grid">
-          {/* 01 — Spec */}
+          {/* 01 · Spec */}
           <article className="bento-tile bento-tile--spec" data-reveal>
             <div className="bento-tile__copy">
               <p className="bento-tile__eyebrow">
@@ -71,15 +71,15 @@ export function Bento() {
               </p>
               <h3 className="bento-tile__title">Turn a brief into a real spec</h3>
               <p className="bento-tile__text">
-                Write the object, structure, yarns, repeat and finish in everyday words. WEAVE lays
-                out the creative spec field by field — and marks what was stated, inferred or
-                defaulted.
+                Write the object, structure, yarns, repeat, and finish in everyday words. WEAVE
+                lays out the design field by field and marks what you stated, what it inferred, and
+                what it filled in by default.
               </p>
             </div>
-            <div className="bento-spec" aria-label="DesignSpec fields from the frozen scarf run">
+            <div className="bento-spec" aria-label="Design fields from the sample scarf run">
               <div className="bento-spec__head">
                 <span className="bento-spec__dot" aria-hidden="true" />
-                DesignSpec · dsg_demo_scarf
+                Design spec · Navy &amp; cream twill scarf
               </div>
               <ul className="bento-spec__rows">
                 {SPEC_ROWS.map((row) => (
@@ -93,30 +93,31 @@ export function Bento() {
             </div>
           </article>
 
-          {/* 02 — Validation */}
+          {/* 02 · Checks */}
           <article className="bento-tile bento-tile--checks" data-reveal>
             <div className="bento-tile__copy">
               <p className="bento-tile__eyebrow">
-                <ShieldCheck size={14} aria-hidden="true" /> 02 · Validation
+                <ShieldCheck size={14} aria-hidden="true" /> 02 · Checks
               </p>
-              <h3 className="bento-tile__title">Catch constraints before the loom</h3>
+              <h3 className="bento-tile__title">Catch problems before the loom</h3>
               <p className="bento-tile__text">
-                Rules run deterministically in the core. Every finding names the rule, explains the
-                problem and points at exact end and pick coordinates — nothing is silently ignored.
+                WEAVE checks every rule before any loom motion. Each finding names the rule,
+                explains the problem, and points to exact end and pick coordinates. Nothing is
+                silently ignored.
               </p>
             </div>
-            <div className="bento-finding" aria-label="A real validation finding from the invalid symmetry sample">
+            <div className="bento-finding" aria-label="A real check finding from the failing symmetry sample">
               <div className="bento-finding__head">
                 <code>VAL-SYM-002</code>
                 <span className="finding-card__sev">error</span>
-                <span className="bento-finding__status">Failed validation</span>
+                <span className="bento-finding__status">Check failed</span>
               </div>
               <p className="bento-finding__msg">
-                Matrix does not satisfy vertical symmetry (M[j,i] == M[j,E-1-i]); 16 mismatching
-                cell(s).
+                The pattern is not vertically symmetrical. 16 cells do not match their mirrored
+                cell.
               </p>
               <div className="bento-finding__body">
-                <div className="bento-matrix" role="img" aria-label="8 by 8 twill matrix with 16 mismatching cells outlined in red">
+                <div className="bento-matrix" role="img" aria-label="8 by 8 twill pattern with 16 mismatch cells outlined in red">
                   {matrix.map((row, y) =>
                     row.map((cell, x) => (
                       <span
@@ -139,19 +140,19 @@ export function Bento() {
             </div>
           </article>
 
-          {/* 03 — Draft & simulation */}
+          {/* 03 · Draft & simulation */}
           <article className="bento-tile bento-tile--draft" data-reveal>
             <div className="bento-tile__copy">
               <p className="bento-tile__eyebrow">
                 <Layers size={14} aria-hidden="true" /> 03 · Draft &amp; simulation
               </p>
-              <h3 className="bento-tile__title">See every pick commit</h3>
+              <h3 className="bento-tile__title">Watch each pick run on the loom</h3>
               <p className="bento-tile__text">
-                A deterministic draft and simulation show what each pick does before any cloth
-                exists. The 3D loom is a simplified visualization, not a physical-accuracy claim.
+                The draft and 3D loom show what each pick does before any cloth exists. The loom is
+                a simplified view of the simulated picks, not a claim of physical accuracy.
               </p>
             </div>
-            <div className="bento-draft" aria-label="Draft panels and simulation summary from the frozen scarf run">
+            <div className="bento-draft" aria-label="Draft panels and simulation summary from the sample scarf run">
               <div className="bento-draft__row">
                 <span className="bento-draft__label">Threading</span>
                 <div className="bento-draft__cells" aria-hidden="true">
@@ -178,24 +179,24 @@ export function Bento() {
               </div>
               <div className="bento-draft__foot">
                 <CheckCircle2 size={14} aria-hidden="true" />
-                Simulation completed · 48 events · matches pattern
+                Simulation complete · 48 events · matches the pattern
               </div>
             </div>
             <p className="bento-tile__note">
-              Draft shown from the frozen scarf run: 4 shafts, 4 treadles, 8 picks.
+              Draft from the sample scarf run: 4 shafts, 4 treadles, 8 picks.
             </p>
           </article>
 
-          {/* 04 — Artifacts */}
+          {/* 04 · Exports */}
           <article className="bento-tile bento-tile--exports" data-reveal>
             <div className="bento-tile__copy">
               <p className="bento-tile__eyebrow">
-                <Download size={14} aria-hidden="true" /> 04 · Artifacts
+                <Download size={14} aria-hidden="true" /> 04 · Exports
               </p>
-              <h3 className="bento-tile__title">Keep artifacts you can inspect</h3>
+              <h3 className="bento-tile__title">Keep files you can inspect</h3>
               <p className="bento-tile__text">
-                Take the brief away as .weave source, a JSON bundle, SVG or PNG. Designs and
-                artifacts stay local — in SQLite and files on your machine.
+                Save the design as .weave source, a JSON bundle, SVG, or PNG. Designs stay on your
+                machine in local files.
               </p>
             </div>
             <ul className="bento-exports" aria-label="Export formats">
@@ -212,7 +213,7 @@ export function Bento() {
               ))}
             </ul>
             <p className="bento-tile__note">
-              Every export comes from the same validated run — nothing is rewritten in the browser.
+              Every export comes from the same checked run, so the files match what you see.
             </p>
           </article>
         </div>

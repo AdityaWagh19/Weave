@@ -1,0 +1,692 @@
+{
+  "name": "WEAVE illustration assets spritesheet",
+  "generatedAt": "2026-12-29T07:25:04.139900Z",
+  "sourceSheet": "Cute Kawaii Yarn Weaving Icon Sheet.png (supplied replacement art, 1024x1536)",
+  "sourceApp": "apps/web",
+  "description": "21 illustration assets cut from the supplied icon sheet and wired into the WEAVE website: clay characters, props, stitch accents and the loom centerpiece. Logos are excluded. Every sprite is a 1024x1024 px transparent PNG with the artwork centered inside an 840x840 px safe content box (92 px padding). The website serves optimized WebP copies from apps/web/public/illustrations/<id>.webp.",
+  "sheet": {
+    "file": "weave-spritesheet.png",
+    "labeledReference": "weave-spritesheet-labeled.png",
+    "columns": 3,
+    "rows": 7,
+    "cellSizePx": 1024,
+    "gapPx": 48,
+    "paddingPx": 48,
+    "widthPx": 3264,
+    "heightPx": 7552,
+    "contentBoxPxPerCell": 840,
+    "contentPaddingPxPerCell": 92,
+    "background": "transparent",
+    "order": "row-major, left to right, top to bottom"
+  },
+  "individualSpritesDir": "sprites/",
+  "sitePublicDir": "apps/web/public/illustrations/",
+  "siteFormat": "WebP quality 92 with alpha, generated from the PNG sprites",
+  "sprites": [
+    {
+      "index": 0,
+      "id": "clay-mascot-wave",
+      "name": "Loomi mascot, waving",
+      "group": "characters",
+      "file": "sprites/clay-mascot-wave.png",
+      "siteFile": "docs/assets/spritesheet/sprites/clay-mascot-wave.png -> apps/web/public/illustrations/clay-mascot-wave.webp",
+      "pixelSize": "1024x1024",
+      "contentBoxPx": {
+        "x": 92,
+        "y": 131,
+        "width": 840,
+        "height": 761
+      },
+      "safeContentBoxPx": {
+        "x": 92,
+        "y": 92,
+        "width": 840,
+        "height": 840
+      },
+      "sheetCellPx": {
+        "x": 48,
+        "y": 48,
+        "width": 1024,
+        "height": 1024
+      },
+      "sourceComponent": "apps/web/src/components/clay/ClayMascot.tsx",
+      "props": "mood=\"wave\"",
+      "usedOn": "Samples hero, About hero, Saved designs hero, 404"
+    },
+    {
+      "index": 1,
+      "id": "clay-mascot-cheer",
+      "name": "Loomi mascot, cheering",
+      "group": "characters",
+      "file": "sprites/clay-mascot-cheer.png",
+      "siteFile": "docs/assets/spritesheet/sprites/clay-mascot-cheer.png -> apps/web/public/illustrations/clay-mascot-cheer.webp",
+      "pixelSize": "1024x1024",
+      "contentBoxPx": {
+        "x": 113,
+        "y": 92,
+        "width": 798,
+        "height": 840
+      },
+      "safeContentBoxPx": {
+        "x": 92,
+        "y": 92,
+        "width": 840,
+        "height": 840
+      },
+      "sheetCellPx": {
+        "x": 1120,
+        "y": 48,
+        "width": 1024,
+        "height": 1024
+      },
+      "sourceComponent": "apps/web/src/components/clay/ClayMascot.tsx",
+      "props": "mood=\"cheer\"",
+      "usedOn": "Landing finale, About closing CTA"
+    },
+    {
+      "index": 2,
+      "id": "woven-puff",
+      "name": "Roving puff cloud",
+      "group": "characters",
+      "file": "sprites/woven-puff.png",
+      "siteFile": "docs/assets/spritesheet/sprites/woven-puff.png -> apps/web/public/illustrations/woven-puff.webp",
+      "pixelSize": "1024x1024",
+      "contentBoxPx": {
+        "x": 92,
+        "y": 234,
+        "width": 840,
+        "height": 555
+      },
+      "safeContentBoxPx": {
+        "x": 92,
+        "y": 92,
+        "width": 840,
+        "height": 840
+      },
+      "sheetCellPx": {
+        "x": 2192,
+        "y": 48,
+        "width": 1024,
+        "height": 1024
+      },
+      "sourceComponent": "apps/web/src/components/clay/WovenPuff.tsx",
+      "props": "tone=\"white\" (default)",
+      "usedOn": "Landing hero, StartSpec, About hero, About CTA, Samples hero, Saved designs hero"
+    },
+    {
+      "index": 3,
+      "id": "woven-knot-iris",
+      "name": "Knot buddy, iris",
+      "group": "characters",
+      "file": "sprites/woven-knot-iris.png",
+      "siteFile": "docs/assets/spritesheet/sprites/woven-knot-iris.png -> apps/web/public/illustrations/woven-knot-iris.webp",
+      "pixelSize": "1024x1024",
+      "contentBoxPx": {
+        "x": 92,
+        "y": 189,
+        "width": 840,
+        "height": 645
+      },
+      "safeContentBoxPx": {
+        "x": 92,
+        "y": 92,
+        "width": 840,
+        "height": 840
+      },
+      "sheetCellPx": {
+        "x": 48,
+        "y": 1120,
+        "width": 1024,
+        "height": 1024
+      },
+      "sourceComponent": "apps/web/src/components/clay/WovenKnotBuddy.tsx",
+      "props": "palette=\"iris\"",
+      "usedOn": "Landing hero headline inline"
+    },
+    {
+      "index": 4,
+      "id": "woven-knot-peach",
+      "name": "Knot buddy, peach",
+      "group": "characters",
+      "file": "sprites/woven-knot-peach.png",
+      "siteFile": "docs/assets/spritesheet/sprites/woven-knot-peach.png -> apps/web/public/illustrations/woven-knot-peach.webp",
+      "pixelSize": "1024x1024",
+      "contentBoxPx": {
+        "x": 92,
+        "y": 158,
+        "width": 840,
+        "height": 707
+      },
+      "safeContentBoxPx": {
+        "x": 92,
+        "y": 92,
+        "width": 840,
+        "height": 840
+      },
+      "sheetCellPx": {
+        "x": 1120,
+        "y": 1120,
+        "width": 1024,
+        "height": 1024
+      },
+      "sourceComponent": "apps/web/src/components/clay/WovenKnotBuddy.tsx",
+      "props": "palette=\"peach\"",
+      "usedOn": "Landing kinetic bands, band 1 (Brief.)"
+    },
+    {
+      "index": 5,
+      "id": "woven-knot-lavender",
+      "name": "Knot buddy, lavender",
+      "group": "characters",
+      "file": "sprites/woven-knot-lavender.png",
+      "siteFile": "docs/assets/spritesheet/sprites/woven-knot-lavender.png -> apps/web/public/illustrations/woven-knot-lavender.webp",
+      "pixelSize": "1024x1024",
+      "contentBoxPx": {
+        "x": 92,
+        "y": 183,
+        "width": 840,
+        "height": 658
+      },
+      "safeContentBoxPx": {
+        "x": 92,
+        "y": 92,
+        "width": 840,
+        "height": 840
+      },
+      "sheetCellPx": {
+        "x": 2192,
+        "y": 1120,
+        "width": 1024,
+        "height": 1024
+      },
+      "sourceComponent": "apps/web/src/components/clay/WovenKnotBuddy.tsx",
+      "props": "palette=\"lavender\"",
+      "usedOn": "Landing kinetic bands, band 2 (Structure.)"
+    },
+    {
+      "index": 6,
+      "id": "woven-knot-solar",
+      "name": "Knot buddy, solar",
+      "group": "characters",
+      "file": "sprites/woven-knot-solar.png",
+      "siteFile": "docs/assets/spritesheet/sprites/woven-knot-solar.png -> apps/web/public/illustrations/woven-knot-solar.webp",
+      "pixelSize": "1024x1024",
+      "contentBoxPx": {
+        "x": 92,
+        "y": 166,
+        "width": 840,
+        "height": 691
+      },
+      "safeContentBoxPx": {
+        "x": 92,
+        "y": 92,
+        "width": 840,
+        "height": 840
+      },
+      "sheetCellPx": {
+        "x": 48,
+        "y": 2192,
+        "width": 1024,
+        "height": 1024
+      },
+      "sourceComponent": "apps/web/src/components/clay/WovenKnotBuddy.tsx",
+      "props": "palette=\"solar\"",
+      "usedOn": "Landing kinetic bands, band 3 (Cloth.)"
+    },
+    {
+      "index": 7,
+      "id": "yarn-spool-peach",
+      "name": "Yarn spool, peach",
+      "group": "characters",
+      "file": "sprites/yarn-spool-peach.png",
+      "siteFile": "docs/assets/spritesheet/sprites/yarn-spool-peach.png -> apps/web/public/illustrations/yarn-spool-peach.webp",
+      "pixelSize": "1024x1024",
+      "contentBoxPx": {
+        "x": 92,
+        "y": 96,
+        "width": 840,
+        "height": 832
+      },
+      "safeContentBoxPx": {
+        "x": 92,
+        "y": 92,
+        "width": 840,
+        "height": 840
+      },
+      "sheetCellPx": {
+        "x": 1120,
+        "y": 2192,
+        "width": 1024,
+        "height": 1024
+      },
+      "sourceComponent": "apps/web/src/components/clay/YarnSpool.tsx",
+      "props": "palette=\"peach\"",
+      "usedOn": "Landing hero floating prop"
+    },
+    {
+      "index": 8,
+      "id": "yarn-spool-lavender",
+      "name": "Yarn spool, lavender",
+      "group": "characters",
+      "file": "sprites/yarn-spool-lavender.png",
+      "siteFile": "docs/assets/spritesheet/sprites/yarn-spool-lavender.png -> apps/web/public/illustrations/yarn-spool-lavender.webp",
+      "pixelSize": "1024x1024",
+      "contentBoxPx": {
+        "x": 94,
+        "y": 92,
+        "width": 836,
+        "height": 840
+      },
+      "safeContentBoxPx": {
+        "x": 92,
+        "y": 92,
+        "width": 840,
+        "height": 840
+      },
+      "sheetCellPx": {
+        "x": 2192,
+        "y": 2192,
+        "width": 1024,
+        "height": 1024
+      },
+      "sourceComponent": "apps/web/src/components/clay/YarnSpool.tsx",
+      "props": "palette=\"lavender\"",
+      "usedOn": "About hero, Samples hero floating prop"
+    },
+    {
+      "index": 9,
+      "id": "flying-shuttle",
+      "name": "Flying shuttle",
+      "group": "props",
+      "file": "sprites/flying-shuttle.png",
+      "siteFile": "docs/assets/spritesheet/sprites/flying-shuttle.png -> apps/web/public/illustrations/flying-shuttle.webp",
+      "pixelSize": "1024x1024",
+      "contentBoxPx": {
+        "x": 92,
+        "y": 289,
+        "width": 840,
+        "height": 446
+      },
+      "safeContentBoxPx": {
+        "x": 92,
+        "y": 92,
+        "width": 840,
+        "height": 840
+      },
+      "sheetCellPx": {
+        "x": 48,
+        "y": 3264,
+        "width": 1024,
+        "height": 1024
+      },
+      "sourceComponent": "apps/web/src/components/clay/FlyingShuttle.tsx",
+      "props": "default",
+      "usedOn": "Landing hero floating prop"
+    },
+    {
+      "index": 10,
+      "id": "clay-weave-tile",
+      "name": "Woven clay tile",
+      "group": "props",
+      "file": "sprites/clay-weave-tile.png",
+      "siteFile": "docs/assets/spritesheet/sprites/clay-weave-tile.png -> apps/web/public/illustrations/clay-weave-tile.webp",
+      "pixelSize": "1024x1024",
+      "contentBoxPx": {
+        "x": 92,
+        "y": 257,
+        "width": 840,
+        "height": 509
+      },
+      "safeContentBoxPx": {
+        "x": 92,
+        "y": 92,
+        "width": 840,
+        "height": 840
+      },
+      "sheetCellPx": {
+        "x": 1120,
+        "y": 3264,
+        "width": 1024,
+        "height": 1024
+      },
+      "sourceComponent": "apps/web/src/components/clay/ClayWeaveTile.tsx",
+      "props": "default",
+      "usedOn": "Landing hero headline inline"
+    },
+    {
+      "index": 11,
+      "id": "thread-loop",
+      "name": "Needle and thread loop",
+      "group": "props",
+      "file": "sprites/thread-loop.png",
+      "siteFile": "docs/assets/spritesheet/sprites/thread-loop.png -> apps/web/public/illustrations/thread-loop.webp",
+      "pixelSize": "1024x1024",
+      "contentBoxPx": {
+        "x": 92,
+        "y": 205,
+        "width": 840,
+        "height": 614
+      },
+      "safeContentBoxPx": {
+        "x": 92,
+        "y": 92,
+        "width": 840,
+        "height": 840
+      },
+      "sheetCellPx": {
+        "x": 2192,
+        "y": 3264,
+        "width": 1024,
+        "height": 1024
+      },
+      "sourceComponent": "apps/web/src/components/clay/ThreadLoop.tsx",
+      "props": "default",
+      "usedOn": "Landing hero, About hero, 404"
+    },
+    {
+      "index": 12,
+      "id": "woven-loop",
+      "name": "Interlocking woven loops",
+      "group": "props",
+      "file": "sprites/woven-loop.png",
+      "siteFile": "docs/assets/spritesheet/sprites/woven-loop.png -> apps/web/public/illustrations/woven-loop.webp",
+      "pixelSize": "1024x1024",
+      "contentBoxPx": {
+        "x": 92,
+        "y": 144,
+        "width": 840,
+        "height": 736
+      },
+      "safeContentBoxPx": {
+        "x": 92,
+        "y": 92,
+        "width": 840,
+        "height": 840
+      },
+      "sheetCellPx": {
+        "x": 48,
+        "y": 4336,
+        "width": 1024,
+        "height": 1024
+      },
+      "sourceComponent": "apps/web/src/components/clay/PatternSwatchCard.tsx",
+      "props": "default",
+      "usedOn": "Landing hero floating prop (PatternSwatchCard)"
+    },
+    {
+      "index": 13,
+      "id": "wrapped-yarn-bead-iris",
+      "name": "Wrapped yarn bead, iris",
+      "group": "props",
+      "file": "sprites/wrapped-yarn-bead-iris.png",
+      "siteFile": "docs/assets/spritesheet/sprites/wrapped-yarn-bead-iris.png -> apps/web/public/illustrations/wrapped-yarn-bead-iris.webp",
+      "pixelSize": "1024x1024",
+      "contentBoxPx": {
+        "x": 122,
+        "y": 92,
+        "width": 779,
+        "height": 840
+      },
+      "safeContentBoxPx": {
+        "x": 92,
+        "y": 92,
+        "width": 840,
+        "height": 840
+      },
+      "sheetCellPx": {
+        "x": 1120,
+        "y": 4336,
+        "width": 1024,
+        "height": 1024
+      },
+      "sourceComponent": "apps/web/src/components/clay/WrappedYarnBead.tsx",
+      "props": "palette=\"iris\"",
+      "usedOn": "Guide dialog footer, Saved designs hero accent"
+    },
+    {
+      "index": 14,
+      "id": "wrapped-yarn-bead-sky",
+      "name": "Wrapped yarn bead, sky",
+      "group": "props",
+      "file": "sprites/wrapped-yarn-bead-sky.png",
+      "siteFile": "docs/assets/spritesheet/sprites/wrapped-yarn-bead-sky.png -> apps/web/public/illustrations/wrapped-yarn-bead-sky.webp",
+      "pixelSize": "1024x1024",
+      "contentBoxPx": {
+        "x": 134,
+        "y": 92,
+        "width": 756,
+        "height": 840
+      },
+      "safeContentBoxPx": {
+        "x": 92,
+        "y": 92,
+        "width": 840,
+        "height": 840
+      },
+      "sheetCellPx": {
+        "x": 2192,
+        "y": 4336,
+        "width": 1024,
+        "height": 1024
+      },
+      "sourceComponent": "apps/web/src/components/clay/WrappedYarnBead.tsx",
+      "props": "palette=\"sky\"",
+      "usedOn": "Saved designs hero accent"
+    },
+    {
+      "index": 15,
+      "id": "stitch-mark-iris",
+      "name": "Stitch mark, iris",
+      "group": "accents",
+      "file": "sprites/stitch-mark-iris.png",
+      "siteFile": "docs/assets/spritesheet/sprites/stitch-mark-iris.png -> apps/web/public/illustrations/stitch-mark-iris.webp",
+      "pixelSize": "1024x1024",
+      "contentBoxPx": {
+        "x": 94,
+        "y": 92,
+        "width": 835,
+        "height": 840
+      },
+      "safeContentBoxPx": {
+        "x": 92,
+        "y": 92,
+        "width": 840,
+        "height": 840
+      },
+      "sheetCellPx": {
+        "x": 48,
+        "y": 5408,
+        "width": 1024,
+        "height": 1024
+      },
+      "sourceComponent": "apps/web/src/components/clay/StitchMark.tsx",
+      "props": "tone=\"iris\"",
+      "usedOn": "Landing hero + finale, About hero floating accent"
+    },
+    {
+      "index": 16,
+      "id": "stitch-mark-peach",
+      "name": "Stitch mark, peach",
+      "group": "accents",
+      "file": "sprites/stitch-mark-peach.png",
+      "siteFile": "docs/assets/spritesheet/sprites/stitch-mark-peach.png -> apps/web/public/illustrations/stitch-mark-peach.webp",
+      "pixelSize": "1024x1024",
+      "contentBoxPx": {
+        "x": 119,
+        "y": 92,
+        "width": 785,
+        "height": 840
+      },
+      "safeContentBoxPx": {
+        "x": 92,
+        "y": 92,
+        "width": 840,
+        "height": 840
+      },
+      "sheetCellPx": {
+        "x": 1120,
+        "y": 5408,
+        "width": 1024,
+        "height": 1024
+      },
+      "sourceComponent": "apps/web/src/components/clay/StitchMark.tsx",
+      "props": "tone=\"peach\"",
+      "usedOn": "Landing hero + finale, About hero floating accent"
+    },
+    {
+      "index": 17,
+      "id": "stitch-mark-solar",
+      "name": "Stitch mark, solar",
+      "group": "accents",
+      "file": "sprites/stitch-mark-solar.png",
+      "siteFile": "docs/assets/spritesheet/sprites/stitch-mark-solar.png -> apps/web/public/illustrations/stitch-mark-solar.webp",
+      "pixelSize": "1024x1024",
+      "contentBoxPx": {
+        "x": 102,
+        "y": 92,
+        "width": 819,
+        "height": 840
+      },
+      "safeContentBoxPx": {
+        "x": 92,
+        "y": 92,
+        "width": 840,
+        "height": 840
+      },
+      "sheetCellPx": {
+        "x": 2192,
+        "y": 5408,
+        "width": 1024,
+        "height": 1024
+      },
+      "sourceComponent": "apps/web/src/components/clay/StitchMark.tsx",
+      "props": "tone=\"solar\"",
+      "usedOn": "Landing hero + finale, Samples hero floating accent"
+    },
+    {
+      "index": 18,
+      "id": "stitch-mark-lavender",
+      "name": "Stitch mark, lavender",
+      "group": "accents",
+      "file": "sprites/stitch-mark-lavender.png",
+      "siteFile": "docs/assets/spritesheet/sprites/stitch-mark-lavender.png -> apps/web/public/illustrations/stitch-mark-lavender.webp",
+      "pixelSize": "1024x1024",
+      "contentBoxPx": {
+        "x": 97,
+        "y": 92,
+        "width": 830,
+        "height": 840
+      },
+      "safeContentBoxPx": {
+        "x": 92,
+        "y": 92,
+        "width": 840,
+        "height": 840
+      },
+      "sheetCellPx": {
+        "x": 48,
+        "y": 6480,
+        "width": 1024,
+        "height": 1024
+      },
+      "sourceComponent": "apps/web/src/components/clay/StitchMark.tsx",
+      "props": "tone=\"lavender\"",
+      "usedOn": "Landing hero floating accent"
+    },
+    {
+      "index": 19,
+      "id": "stitch-mark-mint",
+      "name": "Stitch mark, mint",
+      "group": "accents",
+      "file": "sprites/stitch-mark-mint.png",
+      "siteFile": "docs/assets/spritesheet/sprites/stitch-mark-mint.png -> apps/web/public/illustrations/stitch-mark-mint.webp",
+      "pixelSize": "1024x1024",
+      "contentBoxPx": {
+        "x": 109,
+        "y": 92,
+        "width": 805,
+        "height": 840
+      },
+      "safeContentBoxPx": {
+        "x": 92,
+        "y": 92,
+        "width": 840,
+        "height": 840
+      },
+      "sheetCellPx": {
+        "x": 1120,
+        "y": 6480,
+        "width": 1024,
+        "height": 1024
+      },
+      "sourceComponent": "apps/web/src/components/clay/StitchMark.tsx",
+      "props": "tone=\"mint\"",
+      "usedOn": "Landing hero floating accent"
+    },
+    {
+      "index": 20,
+      "id": "clay-loom",
+      "name": "Loomi at the loom",
+      "group": "characters",
+      "file": "sprites/clay-loom.png",
+      "siteFile": "docs/assets/spritesheet/sprites/clay-loom.png -> apps/web/public/illustrations/clay-loom.webp",
+      "pixelSize": "1024x1024",
+      "contentBoxPx": {
+        "x": 92,
+        "y": 140,
+        "width": 840,
+        "height": 744
+      },
+      "safeContentBoxPx": {
+        "x": 92,
+        "y": 92,
+        "width": 840,
+        "height": 840
+      },
+      "sheetCellPx": {
+        "x": 2192,
+        "y": 6480,
+        "width": 1024,
+        "height": 1024
+      },
+      "sourceComponent": "apps/web/src/components/clay/ClayLoom.tsx",
+      "props": "default",
+      "usedOn": "Landing hero centerpiece"
+    }
+  ],
+  "excluded": [
+    {
+      "item": "Brand logos (lockup, mark, favicon)",
+      "reason": "Logos are intentionally excluded from the spritesheet and stay at apps/web/public/brand/weave-lockup.png, apps/web/public/brand/weave-mark.png and apps/web/public/favicon.png."
+    }
+  ],
+  "notReplaced": [
+    {
+      "item": "ClayPuff background drift",
+      "reason": "The supplied icon sheet has no equivalent for the soft abstract white-clay backdrop behind the hero, StartSpec and About hero. ClayPuff stays as an inline SVG background shape (apps/web/src/components/clay/ClayPuff.tsx)."
+    }
+  ],
+  "notIncluded": [
+    {
+      "item": "WeaveSwatch pattern thumbnails",
+      "reason": "Generated at runtime from weave structure matrices, not a fixed illustration asset."
+    },
+    {
+      "item": "3D loom scene and fabric",
+      "reason": "Rendered live in WebGL from the generated draft and simulation state, not a static image."
+    },
+    {
+      "item": "UI icons",
+      "reason": "Lucide React icons drawn as SVG components with currentColor; not custom standalone artwork."
+    },
+    {
+      "item": "Pattern previews and exports",
+      "reason": "Generated per design from the weave matrix and colorway data."
+    }
+  ],
+  "replacementNotes": [
+    "Each sprite was cut out of the supplied sheet, centered inside the 840x840 px safe box and exported as a 1024x1024 px transparent PNG.",
+    "Keep replacements within the same 840x840 px safe content box so existing placements, CSS sizes and float animations stay unchanged.",
+    "The site loads the sprites from apps/web/public/illustrations/<id>.webp. Keep the sprite ids from this manifest when swapping artwork."
+  ]
+}

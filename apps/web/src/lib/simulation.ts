@@ -72,6 +72,24 @@ export function dedupeSortEvents(rawEvents: unknown[] | null | undefined): Simul
   return result;
 }
 
+function isTerminalRunStatus(
+  status: string | null | undefined,
+  state?: LoomState | null,
+): boolean {
+  const value = String(status ?? "").toLowerCase();
+  const phase = String(state?.phase ?? "").toLowerCase();
+  const execution = String(state?.execution_status ?? "").toLowerCase();
+  return (
+    value === "completed" ||
+    value === "failed" ||
+    value === "faulted" ||
+    value === "error" ||
+    phase === "completed" ||
+    phase === "faulted" ||
+    execution === "error"
+  );
+}
+
 export function createInitialSimulationState(
   simulationId: string | null = null,
   initial?: InitialSimulation | null,
@@ -79,15 +97,18 @@ export function createInitialSimulationState(
   const events = dedupeSortEvents(initial?.events);
   const eventMax = events.reduce((max, event) => Math.max(max, event.sequence_number), 0);
   const stateSeq = Math.max(0, Math.trunc(Number(initial?.state?.last_sequence_number) || 0));
+  const initialStatus = initial?.status ?? null;
+  const terminal = isTerminalRunStatus(initialStatus, initial?.state);
+  const created = /^(created|idle)$/.test(String(initialStatus ?? "").toLowerCase());
   return {
     simulationId: initial?.simulationId ?? simulationId ?? null,
     state: initial?.state ? { ...initial.state } : null,
     events,
     lastSeen: Math.max(eventMax, stateSeq),
-    runStatus: initial?.status ?? null,
-    matches: initial?.matches ?? null,
-    finalMatrix: initial?.finalMatrix ?? null,
-    finalMatrixHash: initial?.finalMatrixHash ?? null,
+    runStatus: initialStatus,
+    matches: terminal && typeof initial?.matches === "boolean" ? initial.matches : null,
+    finalMatrix: created && !terminal ? null : initial?.finalMatrix ?? null,
+    finalMatrixHash: created && !terminal ? null : initial?.finalMatrixHash ?? null,
     connection: "idle",
     connectionError: null,
     reconnectAttempt: 0,
@@ -270,14 +291,17 @@ function applySnapshot(
     mergedState && typeof mergedState.last_sequence_number === "number"
       ? Math.trunc(mergedState.last_sequence_number)
       : 0;
+  const snapshotStatus = envelope.status ?? deriveRunStatusFromState(mergedState, state.runStatus);
+  const terminal = isTerminalRunStatus(snapshotStatus, mergedState);
+  const resetToCreated = !terminal && /^(created|idle)$/.test(String(snapshotStatus ?? "").toLowerCase());
   next = {
     ...next,
     state: mergedState,
     lastSeen: Math.max(state.lastSeen, hasSeq ? seq : 0, stateSeq),
-    runStatus: envelope.status ?? deriveRunStatusFromState(mergedState, state.runStatus),
-    matches: envelope.matches ?? state.matches,
-    finalMatrix: envelope.finalMatrix ?? state.finalMatrix,
-    finalMatrixHash: envelope.finalMatrixHash ?? state.finalMatrixHash,
+    runStatus: snapshotStatus,
+    matches: terminal ? envelope.matches ?? state.matches : resetToCreated ? null : state.matches,
+    finalMatrix: resetToCreated ? null : envelope.finalMatrix ?? state.finalMatrix,
+    finalMatrixHash: resetToCreated ? null : envelope.finalMatrixHash ?? state.finalMatrixHash,
     connectionError: null,
   };
   // Some servers bundle replayed events with the snapshot.
@@ -305,17 +329,27 @@ function applyResponse(
       ? Math.trunc(mergedState.last_sequence_number)
       : 0;
   const lastSeen = Math.max(next.lastSeen, stateSeq);
+  const responseStatus = response.status ?? deriveRunStatusFromState(mergedState, state.runStatus);
+  const terminal = isTerminalRunStatus(responseStatus, mergedState);
+  const resetToCreated = !terminal && /^(created|idle)$/.test(String(responseStatus ?? "").toLowerCase());
+  const matches = terminal
+    ? response.matches ??
+      (typeof mergedState?.matches === "boolean" ? mergedState.matches : next.matches)
+    : resetToCreated
+      ? null
+      : next.matches;
   return {
     ...next,
     state: mergedState,
     lastSeen,
-    runStatus: response.status ?? deriveRunStatusFromState(mergedState, state.runStatus),
-    matches: response.matches ?? (typeof mergedState?.matches === "boolean" ? mergedState.matches : state.matches),
-    finalMatrix: response.final_matrix ?? state.finalMatrix,
-    finalMatrixHash:
-      response.final_matrix_hash ??
-      (typeof mergedState?.final_matrix_hash === "string" ? mergedState.final_matrix_hash : null) ??
-      state.finalMatrixHash,
+    runStatus: responseStatus,
+    matches,
+    finalMatrix: resetToCreated ? null : response.final_matrix ?? next.finalMatrix,
+    finalMatrixHash: resetToCreated
+      ? null
+      : response.final_matrix_hash ??
+        (typeof mergedState?.final_matrix_hash === "string" ? mergedState.final_matrix_hash : null) ??
+        next.finalMatrixHash,
     lastMessageAt: next.lastMessageAt,
   };
 }
@@ -441,6 +475,92 @@ export function simulationReducer(
     default:
       return state;
   }
+}
+
+export interface TransportCapabilities {
+  status: string;
+  terminal: boolean;
+  created: boolean;
+  running: boolean;
+  paused: boolean;
+  canRun: boolean;
+  canStep: boolean;
+  canForward: boolean;
+  canPause: boolean;
+  canResume: boolean;
+  canStop: boolean;
+  canReset: boolean;
+  primary: "replay" | "run" | "pause" | "resume";
+}
+
+const TERMINAL_TRANSPORT_STATUSES = new Set([
+  "completed",
+  "failed",
+  "faulted",
+  "error",
+  "stopped",
+  "interrupted",
+]);
+
+/**
+ * Transport capabilities derived from the backend simulation allowlist.
+ *
+ * The backend runs `run` synchronously to completion, so live runs normally
+ * move straight from created to completed. Paused/running states are still
+ * honoured when the authoritative server state reports them, but no
+ * unreachable control is advertised for terminal states.
+ */
+export function transportCapabilities(
+  rawStatus: string | null | undefined,
+  state?: LoomState | null,
+): TransportCapabilities {
+  const raw = String(rawStatus ?? "").trim().toLowerCase();
+  const status =
+    raw === "idle" || raw === ""
+      ? "created"
+      : raw === "faulted" || raw === "error"
+        ? "failed"
+        : raw;
+  const terminal = TERMINAL_TRANSPORT_STATUSES.has(status);
+  const created = status === "created";
+  const running = status === "running";
+  const paused = status === "paused";
+  const phase = String(state?.phase ?? "").trim().toLowerCase();
+  const phaseBlocked = phase === "completed" || phase === "faulted";
+  const nextOperation = state?.next_operation ?? null;
+  const safeBoundary = nextOperation == null || nextOperation === "";
+  const currentPick = Math.max(0, Math.trunc(Number(state?.current_pick) || 0));
+  const totalPicks = Math.max(0, Math.trunc(Number(state?.total_picks) || 0));
+  const picksRemain = totalPicks <= 0 || currentPick < totalPicks;
+
+  const canRun = (created || running) && !phaseBlocked;
+  const canStep = (created || running) && !phaseBlocked && picksRemain;
+  const canForward = (created || running) && !phaseBlocked;
+  const canPause = running && safeBoundary && !phaseBlocked;
+  const canResume = paused;
+  const canStop = paused || ((created || running) && safeBoundary && !phaseBlocked);
+  const canReset = true;
+
+  let primary: TransportCapabilities["primary"] = "replay";
+  if (paused) primary = "resume";
+  else if (running && canPause) primary = "pause";
+  else if ((created || running) && canRun) primary = "run";
+
+  return {
+    status,
+    terminal,
+    created,
+    running,
+    paused,
+    canRun,
+    canStep,
+    canForward,
+    canPause,
+    canResume,
+    canStop,
+    canReset,
+    primary,
+  };
 }
 
 /** Initial state snapshot used by the demo trace scrubber (no live backend). */

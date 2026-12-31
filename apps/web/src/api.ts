@@ -141,9 +141,16 @@ export function extractDesign(payload: unknown): Design {
         ? data.project
         : data;
   if (isRecord(candidate) && typeof candidate.id === "string" && typeof candidate.name === "string") {
+    const displayName =
+      typeof candidate.display_name === "string"
+        ? candidate.display_name
+        : isRecord(data) && typeof data.display_name === "string"
+          ? data.display_name
+          : undefined;
     return {
       id: candidate.id,
       name: candidate.name,
+      display_name: displayName,
       created_at: typeof candidate.created_at === "string" ? candidate.created_at : undefined,
       updated_at: typeof candidate.updated_at === "string" ? candidate.updated_at : undefined,
     };
@@ -178,6 +185,12 @@ export function extractDesignList(payload: unknown): Design[] {
       designs.push({
         id: item.id,
         name: typeof item.name === "string" ? item.name : item.id,
+        display_name:
+          typeof item.display_name === "string"
+            ? item.display_name
+            : isRecord(item.design) && typeof item.design.display_name === "string"
+              ? item.design.display_name
+              : undefined,
         created_at: typeof item.created_at === "string" ? item.created_at : undefined,
         updated_at: typeof item.updated_at === "string" ? item.updated_at : undefined,
       });
@@ -232,7 +245,7 @@ export function extractDesignDocument(payload: unknown, fallbackDesignId?: strin
   }
   if (!run && looksLikeRun(data)) {
     if (isRecord(data.design) && typeof data.design.id === "string" && !("prompt" in data)) {
-      // design-only wrapper — not a run
+      // design-only wrapper – not a run
     } else {
       run = data as DesignRun;
     }
@@ -450,7 +463,7 @@ export class WeaveApi {
     } catch (error) {
       if (timedOut) {
         throw new ApiError({
-          message: `The WEAVE API at ${this.baseUrl} did not respond in time.`,
+          message: "The local WEAVE service did not respond in time. Try again.",
           code: "TIMEOUT",
           retryable: true,
           url,
@@ -467,7 +480,7 @@ export class WeaveApi {
         });
       }
       throw new ApiError({
-        message: `Could not reach the WEAVE API at ${this.baseUrl}. Check that the API is running, or explore the sample data instead.`,
+        message: "Could not reach the local WEAVE service. Start it and try again.",
         code: "NETWORK_ERROR",
         retryable: true,
         url,
@@ -649,7 +662,7 @@ export function makeIdempotencyKey(): string {
 /** Export helpers shared by live links and demo samples. */
 export function formatBytes(bytes: number | undefined | null): string {
   const value = toFiniteInt(bytes, 0);
-  if (value <= 0) return "—";
+  if (value <= 0) return "–";
   if (value < 1024) return `${value} B`;
   if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KB`;
   return `${(value / (1024 * 1024)).toFixed(1)} MB`;

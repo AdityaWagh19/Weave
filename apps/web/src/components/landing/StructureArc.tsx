@@ -35,8 +35,8 @@ export function StructureArc() {
           or start from nothing.
         </h2>
         <p className="arc__lede" data-reveal>
-          Nine real interlacements from the frozen R1 registry. Every swatch is computed from its
-          canonical rule — pick one to carry a verified prompt straight into the studio.
+          Nine weave structures from the built-in library. Each swatch shows the real pattern for
+          that structure, and selecting one starts a design from it.
         </p>
       </div>
 
@@ -57,7 +57,7 @@ export function StructureArc() {
                   <a
                     className="arc-card"
                     href={studioPromptHref(item.prompt)}
-                    aria-label={`${item.name} — ${item.hint}. Open a ready prompt in the studio.`}
+                    aria-label={`${item.name}: ${item.hint}. Start a design from this structure.`}
                     onMouseEnter={() => setActiveId(item.id)}
                     onMouseLeave={() => setActiveId((current) => (current === item.id ? null : current))}
                     onFocus={() => setActiveId(item.id)}
@@ -84,14 +84,15 @@ export function StructureArc() {
                 </p>
                 <p className="arc__info-desc">{active.description}</p>
                 <span className="arc__info-cta">
-                  Click to open this prompt in the studio <ArrowUpRight size={13} aria-hidden="true" />
+                  Click to start a design from this structure{" "}
+                  <ArrowUpRight size={13} aria-hidden="true" />
                 </span>
               </>
             ) : (
               <p className="arc__info-hint">
                 Hover or focus a swatch to see its pattern.
                 <br />
-                Click one to open it in the studio with a ready prompt.
+                Click one to start a design from this structure.
               </p>
             )}
           </div>
@@ -108,7 +109,7 @@ export function StructureArc() {
                 className="arc-mobile__card"
                 href={studioPromptHref(item.prompt)}
                 style={{ "--frame": item.palette.frame } as CSSProperties}
-                aria-label={`${item.name} — ${item.hint}. ${item.description} Open a ready prompt in the studio.`}
+                aria-label={`${item.name}: ${item.hint}. ${item.description} Start a design from this structure.`}
               >
                 <span className="arc-mobile__swatch">
                   <WeaveSwatch matrix={item.matrix} ink={item.palette.ink} light={item.palette.light} />
@@ -117,7 +118,7 @@ export function StructureArc() {
                 <span className="arc-mobile__hint">{item.hint}</span>
                 <span className="arc-mobile__desc">{item.description}</span>
                 <span className="arc-mobile__cta">
-                  Open prompt in studio <ArrowUpRight size={13} aria-hidden="true" />
+                  Start a design from this structure <ArrowUpRight size={13} aria-hidden="true" />
                 </span>
               </a>
             </li>
@@ -127,7 +128,7 @@ export function StructureArc() {
 
       <div className="container arc__foot">
         <a href="#/samples" className="arc__more">
-          Or inspect a finished sample first <ArrowUpRight size={14} aria-hidden="true" />
+          Browse samples <ArrowUpRight size={14} aria-hidden="true" />
         </a>
       </div>
     </section>

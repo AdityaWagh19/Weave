@@ -1,12 +1,12 @@
 import clsx from "clsx";
-import { Eye, Layers, Lock, Play } from "lucide-react";
+import { Layers, Play } from "lucide-react";
 import { memo } from "react";
 
 import type { LoomState } from "../../types";
 import type { Coord } from "../../lib/findings";
 import { clamp, type NormalizedDraft } from "../../lib/matrix";
-import { EmptyState, StatusChip } from "../ui";
-import { Tag, WorkspaceSection } from "./WorkspacePrimitives";
+import { EmptyState } from "../ui";
+import { Collapsible } from "./WorkspacePrimitives";
 
 export interface DraftPanelsProps {
   draft: NormalizedDraft;
@@ -27,20 +27,19 @@ function shaftTone(shaft: number): string {
 function DraftPanelsView({ draft, rows, columns, selection, onSelect, state }: DraftPanelsProps) {
   if (!draft.present) {
     return (
-      <WorkspaceSection
-        id="draft"
-        index="02"
-        eyebrow="Draft"
-        title="Threading, tie-up & lift plan."
-        titleId="draft-title"
-      >
+      <section id="draft" className="studio-panel" aria-labelledby="draft-title">
+        <header className="studio-panel__head">
+          <h2 id="draft-title" className="studio-panel__title">
+            Draft
+          </h2>
+        </header>
         <div className="ws-panel">
-          <EmptyState tone="mist" icon={<Layers size={22} />} title="No draft in this result">
-            A draft is only generated after a pattern passes validation. Without one there is no
+          <EmptyState tone="mist" icon={<Layers size={22} />} title="No draft for this design">
+            WEAVE only makes a draft after a 2D pattern passes the checks. Without one there is no
             threading, lift plan or simulation.
           </EmptyState>
         </div>
-      </WorkspaceSection>
+      </section>
     );
   }
 
@@ -57,99 +56,87 @@ function DraftPanelsView({ draft, rows, columns, selection, onSelect, state }: D
   const livePick = state?.current_pick ?? null;
 
   const verification = (draft.verificationStatus ?? "").toLowerCase();
-  const verificationTone = /invalid|fail|error/.test(verification) ? "error" : verification ? "ok" : "neutral";
   const liveStateText = state
     ? `Live state: pick ${Math.min(state.total_picks ?? rows, (state.current_pick ?? 0) + 1)} · ${
         liveShafts.length > 0
           ? liveShafts.map((up, index) => `S${index + 1} ${up ? "raised" : "lowered"}`).join(", ")
           : "shaft positions not reported"
       }`
-    : "Live shaft positions appear once a simulation state is available.";
+    : "";
 
   return (
-    <WorkspaceSection
-      id="draft"
-      index="02"
-      eyebrow="Draft"
-      title="Threading, tie-up & lift plan."
-      titleId="draft-title"
-      lede="The loom plan exactly as the server generated it. A direct lift plan and tie-up + treadling describe the same cloth; the browser never rebuilds or edits the draft."
-      meta={
-        <>
-          <Tag>
-            <Lock size={12} aria-hidden="true" /> Read-only
-          </Tag>
-          {draft.draftId ? (
-            <Tag mono title={draft.draftId}>
-              {draft.draftId}
-            </Tag>
-          ) : null}
-        </>
-      }
-    >
+    <section id="draft" className="studio-panel" aria-labelledby="draft-title">
+      <header className="studio-panel__head">
+        <h2 id="draft-title" className="studio-panel__title">
+          Draft
+        </h2>
+        <p className="studio-panel__meta">
+          {draft.shaftCount} shafts · {draft.treadleCount} treadles ·{" "}
+          {draft.verificationStatus ?? (/invalid|fail|error/.test(verification) ? "invalid" : "read-only")}
+        </p>
+      </header>
       <div className="ws-panel draft-card">
-        <dl className="draft-facts" aria-label="Draft capability and profile">
-          <div className="draft-fact">
-            <dt>Shafts used</dt>
-            <dd>
-              {draft.shaftCount}
-              {draft.maxShafts != null ? (
-                <span className="draft-fact__meta"> / {draft.maxShafts} available</span>
-              ) : null}
-            </dd>
-          </div>
-          <div className="draft-fact">
-            <dt>Treadles used</dt>
-            <dd>
-              {draft.treadleCount}
-              {draft.maxTreadles != null ? (
-                <span className="draft-fact__meta"> / {draft.maxTreadles} available</span>
-              ) : null}
-            </dd>
-          </div>
-          <div className="draft-fact">
-            <dt>Loom profile</dt>
-            <dd>
-              {draft.profileId ?? "not reported"}
-              {draft.profileVersion ? <span className="draft-fact__meta"> v{draft.profileVersion}</span> : null}
-            </dd>
-          </div>
-          <div className="draft-fact">
-            <dt>Realization</dt>
-            <dd>{draft.realization ? draft.realization.replace(/_/g, " ").replace(/\+/g, " + ") : "not reported"}</dd>
-          </div>
-          <div className="draft-fact">
-            <dt>Draft verification</dt>
-            <dd>
-              <StatusChip
-                tone={verificationTone as "ok" | "error" | "neutral"}
-                symbol={verificationTone === "ok" ? "✓" : verificationTone === "error" ? "✕" : "–"}
-                size="sm"
-              >
-                {draft.verificationStatus ?? "Not reported"}
-              </StatusChip>
-            </dd>
-          </div>
-          {draft.heddleCapacity != null || draft.reedWidthMm != null ? (
+        <Collapsible className="draft-facts-details" summary="Draft facts">
+          <dl className="draft-facts" aria-label="Draft details">
             <div className="draft-fact">
-              <dt>Heddle & reed limits</dt>
+              <dt>Shafts used</dt>
               <dd>
-                {draft.heddleCapacity != null ? `${draft.heddleCapacity} heddles` : "heddles not reported"}
-                <span className="draft-fact__meta"> · </span>
-                {draft.reedWidthMm != null ? `${draft.reedWidthMm} mm reed` : "reed not reported"}
+                {draft.shaftCount}
+                {draft.maxShafts != null ? (
+                  <span className="draft-fact__meta"> / {draft.maxShafts} available</span>
+                ) : null}
               </dd>
             </div>
-          ) : null}
-          {draft.liftPlanSource === "derived" ? (
-            <div className="draft-fact draft-fact--note">
-              <dt>Lift plan</dt>
+            <div className="draft-fact">
+              <dt>Treadles used</dt>
               <dd>
-                The server didn&apos;t return a lift plan, so this view derives it from the tie-up and
-                treadling.
+                {draft.treadleCount}
+                {draft.maxTreadles != null ? (
+                  <span className="draft-fact__meta"> / {draft.maxTreadles} available</span>
+                ) : null}
               </dd>
             </div>
-          ) : null}
-        </dl>
+            <div className="draft-fact">
+              <dt>Loom profile</dt>
+              <dd>
+                {draft.profileId ?? "not reported"}
+                {draft.profileVersion ? (
+                  <span className="draft-fact__meta"> v{draft.profileVersion}</span>
+                ) : null}
+              </dd>
+            </div>
+            <div className="draft-fact">
+              <dt>Realization</dt>
+              <dd>
+                {draft.realization
+                  ? draft.realization.replace(/_/g, " ").replace(/\+/g, " + ")
+                  : "not reported"}
+              </dd>
+            </div>
+            <div className="draft-fact">
+              <dt>Verification</dt>
+              <dd>{draft.verificationStatus ?? "Not reported"}</dd>
+            </div>
+            {draft.heddleCapacity != null || draft.reedWidthMm != null ? (
+              <div className="draft-fact">
+                <dt>Heddle &amp; reed limits</dt>
+                <dd>
+                  {draft.heddleCapacity != null ? `${draft.heddleCapacity} heddles` : "heddles not reported"}
+                  <span className="draft-fact__meta"> · </span>
+                  {draft.reedWidthMm != null ? `${draft.reedWidthMm} mm reed` : "reed not reported"}
+                </dd>
+              </div>
+            ) : null}
+            {draft.liftPlanSource === "derived" ? (
+              <div className="draft-fact draft-fact--note">
+                <dt>Lift plan</dt>
+                <dd>
+                  No lift plan was returned, so this view derives one from the tie-up and treadling.
+                </dd>
+              </div>
+            ) : null}
+          </dl>
+        </Collapsible>
 
         <div className="draft-grid">
           {/* THREADING ------------------------------------------------------ */}
@@ -193,13 +180,6 @@ function DraftPanelsView({ draft, rows, columns, selection, onSelect, state }: D
             ) : (
               <p className="draft-panel__empty">Threading wasn&apos;t returned for this draft.</p>
             )}
-            <p className="draft-panel__foot meta-text">
-              One column per end (warp). Selected end{" "}
-              {selectedEnd != null
-                ? `${selectedEnd + 1} · shaft ${draft.threading?.[selectedEnd] ?? "—"}`
-                : "—"}
-              .
-            </p>
           </section>
 
           {/* TREADLING ------------------------------------------------------ */}
@@ -230,7 +210,7 @@ function DraftPanelsView({ draft, rows, columns, selection, onSelect, state }: D
                       )}
                       aria-label={`Pick ${pickIndex + 1}: ${
                         treadle != null ? `treadle ${treadle}` : "no treadle"
-                      }${selected ? ", selected" : ""}${active ? ", backend current pick" : ""}`}
+                      }${selected ? ", selected" : ""}${active ? ", current pick" : ""}`}
                       aria-pressed={selected}
                       onClick={() =>
                         onSelect({
@@ -245,7 +225,7 @@ function DraftPanelsView({ draft, rows, columns, selection, onSelect, state }: D
                       </span>
                       <span className="treadling-row__bar" aria-hidden="true" />
                       <span className="treadling-row__treadle">
-                        {treadle != null ? `T${treadle}` : "—"}
+                        {treadle != null ? `T${treadle}` : "–"}
                       </span>
                     </button>
                   );
@@ -253,16 +233,9 @@ function DraftPanelsView({ draft, rows, columns, selection, onSelect, state }: D
               </div>
             ) : (
               <p className="draft-panel__empty">
-                No treadle realization was reported — this draft uses a direct lift plan only.
+                No treadling was reported. This draft uses a direct lift plan only.
               </p>
             )}
-            <p className="draft-panel__foot meta-text">
-              One row per pick (weft). Selected pick{" "}
-              {selectedPick != null
-                ? `${selectedPick + 1} · treadle ${draft.treadling?.[selectedPick] ?? "—"}`
-                : "—"}
-              .
-            </p>
           </section>
 
           {/* TIE-UP --------------------------------------------------------- */}
@@ -321,12 +294,9 @@ function DraftPanelsView({ draft, rows, columns, selection, onSelect, state }: D
               </div>
             ) : (
               <p className="draft-panel__empty">
-                No tie-up was reported — the draft is realized with a direct lift plan only.
+                No tie-up was reported. This draft uses a direct lift plan only.
               </p>
             )}
-            <p className="draft-panel__foot meta-text">
-              Rows are treadles, columns are shafts. A filled mark means the treadle lifts that shaft.
-            </p>
           </section>
 
           {/* LIFT PLAN ------------------------------------------------------ */}
@@ -374,7 +344,7 @@ function DraftPanelsView({ draft, rows, columns, selection, onSelect, state }: D
                               className="liftplan-pick"
                               aria-label={`Pick ${pickIndex + 1}: shafts ${
                                 [...lift].sort((a, b) => a - b).join(", ") || "none"
-                              }${selected ? ", selected" : ""}${active ? ", backend current pick" : ""}`}
+                              }${selected ? ", selected" : ""}${active ? ", current pick" : ""}`}
                               aria-pressed={selected}
                               onClick={() =>
                                 onSelect({
@@ -413,33 +383,16 @@ function DraftPanelsView({ draft, rows, columns, selection, onSelect, state }: D
               </div>
             ) : (
               <p className="draft-panel__empty">
-                No lift plan was returned, and none could be derived, for this draft.
+                No lift plan was returned or could be derived for this draft.
               </p>
             )}
-            <p className="draft-panel__foot meta-text">
-              Rows are picks, columns are shafts; filled means raised. {liveStateText}
-            </p>
+            {liveStateText ? (
+              <p className="draft-panel__foot meta-text">{liveStateText}</p>
+            ) : null}
           </section>
         </div>
-
-        <div className="draft-legend" aria-label="Draft legend">
-          <Eye size={14} aria-hidden="true" />
-          <span>Selected pick and end stay highlighted across all four panels and the matrix.</span>
-          <span className="draft-legend__spacer" />
-          <span className="meta-text">
-            {state
-              ? `Backend shaft positions: ${
-                  liveShafts.length > 0
-                    ? liveShafts
-                        .map((up, index) => `S${index + 1} ${up ? "raised" : "lowered"}`)
-                        .join(", ")
-                    : "not reported"
-                }`
-              : "Live shaft positions appear here once a simulation state is available."}
-          </span>
-        </div>
       </div>
-    </WorkspaceSection>
+    </section>
   );
 }
 

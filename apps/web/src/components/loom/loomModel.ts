@@ -42,6 +42,8 @@ export interface LoomVisualModel {
   threading: number[];
   weftInserted: boolean;
   reedPosition: number | null;
+  treadleCount: number;
+  activeTreadle: number | null;
   faultReason: string | null;
   lastEventType: string | null;
 }
@@ -95,12 +97,21 @@ export function buildLoomModel(options: {
       ? state.fault_reason
       : null;
 
+  const terminal =
+    phase === "completed" ||
+    phase === "faulted" ||
+    executionStatus === "error" ||
+    runStatus === "completed" ||
+    isFailedStatus(runStatus);
+  // The backend reports `matches: false` for fresh/created runs too, so a
+  // mismatch only counts as a failure once the run has actually finished or
+  // faulted.
   const failed =
     phase === "faulted" ||
     executionStatus === "error" ||
     isFailedStatus(runStatus) ||
-    matches === false ||
-    options.ok === false;
+    (matches === false && terminal && runStatus !== "created" && runStatus !== "running" && runStatus !== "paused") ||
+    (options.ok === false && terminal);
   if (failed) phase = "faulted";
   else if (phase === "completed" && runStatus && /(running|paused|created)/.test(runStatus)) {
     // Trust an explicit non-completed run status if the state is stale.
@@ -154,13 +165,13 @@ export function buildLoomModel(options: {
         : "Cloth complete"
       : fabricStatus === "failed"
         ? matches === false
-          ? "FAILED — final matrix mismatch; fabric not verified"
+          ? "FAILED · final matrix mismatch; cloth not verified"
           : faultReason
-            ? `FAILED — ${faultReason}`
-            : "FAILED — simulation faulted; fabric not verified"
+            ? `FAILED · ${faultReason}`
+            : "FAILED · simulation faulted; cloth not verified"
         : fabricStatus === "partial"
           ? `${committedCount} of ${totalPicks} picks committed`
-          : "No picks committed yet — warp sheet only";
+          : "No picks committed yet · warp sheet only";
   const fabricSymbol =
     fabricStatus === "complete" ? "✓" : fabricStatus === "failed" ? "✕" : fabricStatus === "partial" ? "◐" : "○";
 
@@ -212,6 +223,23 @@ export function buildLoomModel(options: {
       : eventTypeOf(lastEvent)
     : null;
 
+  const treadleCount = Math.max(
+    0,
+    Math.trunc(Number(draft.treadleCount) || 0),
+    draft.tieUp.treadleIds.length,
+  );
+  let activeTreadle: number | null = null;
+  if (ACTIVE_PHASES.has(phase) && draft.treadling && draft.treadling.length > 0) {
+    const rawTreadle = Math.trunc(Number(draft.treadling[currentPick % draft.treadling.length]));
+    if (
+      Number.isFinite(rawTreadle) &&
+      rawTreadle >= 1 &&
+      (treadleCount === 0 || rawTreadle <= treadleCount)
+    ) {
+      activeTreadle = rawTreadle - 1;
+    }
+  }
+
   const activePhase = ACTIVE_PHASES.has(phase);
   const progress =
     totalPicks > 0
@@ -219,7 +247,12 @@ export function buildLoomModel(options: {
         ? 1
         : clamp((currentPick + (activePhase ? 0.5 : 0)) / totalPicks, 0, 1)
       : 0;
-  const pickDisplay = phase === "completed" ? totalPicks : Math.min(totalPicks || currentPick + 1, currentPick + 1);
+  const pickDisplay =
+    phase === "completed"
+      ? totalPicks
+      : activePhase
+        ? Math.min(totalPicks || currentPick + 1, currentPick + 1)
+        : Math.min(totalPicks, currentPick);
 
   return {
     phase,
@@ -247,6 +280,8 @@ export function buildLoomModel(options: {
     weftInserted: Boolean(state?.weft_inserted),
     reedPosition:
       typeof state?.reed_position === "number" ? Math.trunc(state.reed_position) : null,
+    treadleCount,
+    activeTreadle,
     faultReason,
     lastEventType,
   };

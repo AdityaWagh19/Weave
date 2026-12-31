@@ -100,18 +100,18 @@ export function derivePipeline(run: DesignRun | null): PipelineStage[] {
   let interpretDetail: string;
   if (status === "clarify") {
     interpretState = "attention";
-    interpretDetail = "Clarification needed before design";
+    interpretDetail = "Details needed before design";
   } else if (status === "unsupported") {
     interpretState = "attention";
-    interpretDetail = "Request is outside the supported registry";
+    interpretDetail = "Requested structure isn't supported";
   } else if (hasSpec) {
     interpretState = "done";
     const structure = isRecord(run.design_spec) ? run.design_spec.structure : null;
     const variant = isRecord(run.design_spec) ? run.design_spec.variant : null;
     interpretDetail =
       typeof structure === "string"
-        ? `DesignSpec · ${structure}${typeof variant === "string" && variant !== structure ? ` ${variant}` : ""}`
-        : "DesignSpec normalized";
+        ? `Design spec · ${structure}${typeof variant === "string" && variant !== structure ? ` ${variant}` : ""}`
+        : "Design spec ready";
     if (status === "failed" && stageFromError(run, "interpret", "nlp", "language")) {
       interpretState = "failed";
       interpretDetail = "Interpretation failed";
@@ -121,7 +121,7 @@ export function derivePipeline(run: DesignRun | null): PipelineStage[] {
     interpretDetail = "Interpretation failed";
   } else {
     interpretState = "failed";
-    interpretDetail = "No DesignSpec was returned";
+    interpretDetail = "No design spec was returned";
   }
   stages.push(stage("interpret", interpretState, interpretDetail, "#design-spec"));
   upstreamBlocked = interpretState !== "done";
@@ -133,15 +133,15 @@ export function derivePipeline(run: DesignRun | null): PipelineStage[] {
   let compileDetail: string;
   if (hasDsl && hasIr) {
     compileState = "done";
-    compileDetail = "DSL parsed → canonical IR";
+    compileDetail = "DSL compiled to IR";
   } else if (status === "failed" && stageFromError(run, "compile", "dsl", "parse", "semantic")) {
     compileState = "failed";
-    compileDetail = "DSL / compiler error";
+    compileDetail = "DSL compile error";
   } else {
     compileState = "blocked";
     compileDetail = upstreamBlocked
-      ? "Waiting for a valid DesignSpec"
-      : "No compiled IR was returned";
+      ? "Waiting for a valid design spec"
+      : "No IR was returned";
   }
   stages.push(stage("compile", compileState, compileDetail, "#artifacts"));
   const compileBlocked = compileState !== "done";
@@ -154,13 +154,13 @@ export function derivePipeline(run: DesignRun | null): PipelineStage[] {
     const rows = toFiniteInt(pattern.rows, 0);
     const columns = toFiniteInt(pattern.columns, 0);
     patternState = "done";
-    patternDetail = rows && columns ? `${rows} picks × ${columns} ends` : "Pattern artifact generated";
+    patternDetail = rows && columns ? `${rows} picks × ${columns} ends` : "2D pattern generated";
   } else if (status === "failed" && stageFromError(run, "pattern")) {
     patternState = "failed";
-    patternDetail = "Pattern generation failed";
+    patternDetail = "Couldn't generate the 2D pattern";
   } else {
     patternState = "blocked";
-    patternDetail = compileBlocked ? "Waiting for compiled IR" : "No pattern artifact was generated";
+    patternDetail = compileBlocked ? "Waiting for IR" : "No 2D pattern was generated";
   }
   stages.push(stage("pattern", patternState, patternDetail, "#matrix"));
   const patternBlocked = patternState !== "done";
@@ -179,13 +179,13 @@ export function derivePipeline(run: DesignRun | null): PipelineStage[] {
     const ok = validation.ok;
     if (rawStatus.includes("inconclusive") || (ok !== true && errors === 0 && inconclusive > 0)) {
       validationState = "inconclusive";
-      validationDetail = `${Math.max(inconclusive, findings)} inconclusive finding(s)`;
+      validationDetail = `Inconclusive findings: ${Math.max(inconclusive, findings)}`;
     } else if (ok === false || /invalid|fail|error/.test(rawStatus)) {
       validationState = "failed";
-      validationDetail = `${Math.max(errors, findings)} finding(s) · not valid`;
+      validationDetail = `Findings: ${Math.max(errors, findings)} · not valid`;
     } else if (warnings > 0 || rawStatus.includes("warning")) {
       validationState = "warning";
-      validationDetail = `Valid with ${warnings} warning(s)`;
+      validationDetail = `Valid · warnings: ${warnings}`;
     } else if (ok === true || /^valid$|^ok$|^pass/.test(rawStatus)) {
       validationState = "done";
       validationDetail = "Valid · no blocking findings";
@@ -195,14 +195,14 @@ export function derivePipeline(run: DesignRun | null): PipelineStage[] {
     }
     if (status === "limited" && validationState === "done") {
       validationState = "limited";
-      validationDetail = "Valid · capability limitations reported";
+      validationDetail = "Valid · capability limits reported";
     }
   } else if (status === "failed" && stageFromError(run, "validation")) {
     validationState = "failed";
     validationDetail = "Validation failed";
   } else {
     validationState = "blocked";
-    validationDetail = patternBlocked ? "Waiting for pattern artifact" : "No validation report was returned";
+    validationDetail = patternBlocked ? "Waiting for a 2D pattern" : "No validation report";
   }
   stages.push(stage("validation", validationState, validationDetail, "#validation"));
   const validationBlocked = !(validationState === "done" || validationState === "warning" || validationState === "limited");
@@ -217,7 +217,7 @@ export function derivePipeline(run: DesignRun | null): PipelineStage[] {
     const verify = normalizeStatus(draft.verification_status);
     if (/invalid|fail|error/.test(verify)) {
       draftState = "failed";
-      draftDetail = "Draft verification reported invalid";
+      draftDetail = "Draft verification failed";
     } else {
       draftState = "done";
       draftDetail = `${shafts || "?"} shafts · ${treadles || "–"} treadles${
@@ -226,10 +226,10 @@ export function derivePipeline(run: DesignRun | null): PipelineStage[] {
     }
   } else if (status === "failed" && stageFromError(run, "draft", "capability")) {
     draftState = "failed";
-    draftDetail = "Draft generation / capability error";
+    draftDetail = "Couldn't build a draft within the loom limits";
   } else {
     draftState = "blocked";
-    draftDetail = validationBlocked ? "Validation did not pass" : "No draft artifact was returned";
+    draftDetail = validationBlocked ? "Validation didn't pass" : "No draft was returned";
   }
   stages.push(stage("draft", draftState, draftDetail, "#draft"));
   const draftBlocked = draftState !== "done";
@@ -247,7 +247,7 @@ export function derivePipeline(run: DesignRun | null): PipelineStage[] {
     } else if (/fail|fault|error/.test(simStatus) || matches === false || simulation.ok === false) {
       simulationState = "failed";
       simulationDetail =
-        matches === false ? "Failed · final matrix mismatch" : "Failed / faulted simulation";
+        matches === false ? "Failed · final matrix mismatch" : "Simulation failed or faulted";
     } else if (simStatus === "paused" || simStatus === "running" || simStatus === "created") {
       simulationState = "running";
       simulationDetail = `Simulation ${simStatus}`;
@@ -272,13 +272,13 @@ export function derivePipeline(run: DesignRun | null): PipelineStage[] {
     const width = run.preview ? toFiniteInt(run.preview.width, 0) : 0;
     const height = run.preview ? toFiniteInt(run.preview.height, 0) : 0;
     previewState = "done";
-    previewDetail = width && height ? `Creative preview ${typeof width === "number" ? `${height} × ${width}` : ""}` : "Preview generated";
+    previewDetail = width && height ? `Cloth preview · ${typeof width === "number" ? `${height} × ${width}` : ""}` : "Cloth preview generated";
   } else if (status === "failed" && stageFromError(run, "preview", "render")) {
     previewState = "failed";
-    previewDetail = "Preview generation failed";
+    previewDetail = "Couldn't generate the cloth preview";
   } else {
     previewState = "blocked";
-    previewDetail = simulationState === "failed" ? "Preview withheld after failure" : "No preview artifact was returned";
+    previewDetail = simulationState === "failed" ? "Cloth preview withheld after failure" : "No cloth preview was returned";
   }
   stages.push(stage("preview", previewState, previewDetail, "#preview"));
 
@@ -300,7 +300,7 @@ export function runStatusBadge(run: DesignRun | null): RunStatusBadge {
     case "limited":
       return { label: "Limited", symbol: "◐", tone: "warn" };
     case "clarify":
-      return { label: "Needs clarification", symbol: "?", tone: "warn" };
+      return { label: "Needs more details", symbol: "?", tone: "warn" };
     case "unsupported":
       return { label: "Unsupported", symbol: "⊘", tone: "warn" };
     case "failed":

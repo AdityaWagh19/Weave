@@ -1,10 +1,10 @@
-import { CircleHelp, FlaskConical, OctagonAlert, ShieldAlert, TriangleAlert } from "lucide-react";
+import { CircleAlert, OctagonAlert, ShieldAlert } from "lucide-react";
 import { memo } from "react";
 
 import type { DesignRun } from "../../types";
 import { isRecord } from "../../lib/matrix";
-import { ErrorCard } from "../ui";
-import { Callout, Tag } from "./WorkspacePrimitives";
+import { classifyRunOutcome } from "../../lib/runOutcome";
+import { Callout, Collapsible, Tag } from "./WorkspacePrimitives";
 
 function textOf(value: unknown, fallback = ""): string {
   if (typeof value === "string") return value;
@@ -12,90 +12,22 @@ function textOf(value: unknown, fallback = ""): string {
   return fallback;
 }
 
-function ClarificationList({ items }: { items: unknown[] }) {
-  return (
-    <ul className="alert-list">
-      {items.map((item, index) => {
-        if (typeof item === "string") {
-          return (
-            <li key={index} className="alert-list__item">
-              <span className="alert-list__mark" aria-hidden="true" />
-              <span>{item}</span>
-            </li>
-          );
-        }
-        if (!isRecord(item)) return null;
-        const question = textOf(item.question ?? item.message ?? item.prompt, "More detail is needed.");
-        const field = textOf(item.field);
-        const reason = textOf(item.reason ?? item.detail);
-        const candidates = Array.isArray(item.candidates)
-          ? item.candidates.filter((candidate): candidate is string => typeof candidate === "string")
-          : [];
-        return (
-          <li key={index} className="alert-list__item">
-            <span className="alert-list__mark" aria-hidden="true" />
-            <div>
-              <p className="alert-list__title">{question}</p>
-              <div className="alert-list__meta">
-                {field ? <Tag mono>{field}</Tag> : null}
-                {reason ? <span>{reason}</span> : null}
-              </div>
-              {candidates.length > 0 ? (
-                <div className="alert-list__chips">
-                  <span className="meta-text">Examples:</span>
-                  {candidates.map((candidate) => (
-                    <Tag key={candidate}>{candidate}</Tag>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-          </li>
-        );
-      })}
-    </ul>
-  );
+export function limitationsOf(run: DesignRun): unknown[] {
+  return [
+    ...(Array.isArray(run.limitations) ? run.limitations : []),
+    ...(run.preview && Array.isArray(run.preview.limitations) ? run.preview.limitations : []),
+  ];
 }
 
-function UnsupportedList({ items }: { items: unknown[] }) {
-  return (
-    <ul className="alert-list">
-      {items.map((item, index) => {
-        if (typeof item === "string") {
-          return (
-            <li key={index} className="alert-list__item">
-              <span className="alert-list__mark" aria-hidden="true" />
-              <span>{item}</span>
-            </li>
-          );
-        }
-        if (!isRecord(item)) return null;
-        const name = textOf(item.item ?? item.name ?? item.feature, "Requested feature");
-        const reason = textOf(item.reason ?? item.message);
-        const supported = Array.isArray(item.supported)
-          ? item.supported.filter((candidate): candidate is string => typeof candidate === "string")
-          : [];
-        return (
-          <li key={index} className="alert-list__item">
-            <span className="alert-list__mark" aria-hidden="true" />
-            <div>
-              <p className="alert-list__title">
-                <strong>{name}</strong> isn&apos;t supported yet
-              </p>
-              {reason ? <p className="alert-list__body">{reason}</p> : null}
-              {supported.length > 0 ? (
-                <div className="alert-list__chips">
-                  <span className="meta-text">Supported instead:</span>
-                  {supported.map((candidate) => (
-                    <Tag key={candidate}>{candidate}</Tag>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-          </li>
-        );
-      })}
-    </ul>
-  );
+function limitSummary(items: unknown[]): string {
+  for (const item of items) {
+    if (typeof item === "string" && item.trim()) return item.trim();
+    if (isRecord(item)) {
+      const message = textOf(item.message ?? item.detail).trim();
+      if (message) return message;
+    }
+  }
+  return "Some details were simplified for this result.";
 }
 
 function LimitationsList({ items }: { items: unknown[] }) {
@@ -112,7 +44,7 @@ function LimitationsList({ items }: { items: unknown[] }) {
         }
         if (!isRecord(item)) return null;
         const code = textOf(item.code ?? item.kind, "Limitation");
-        const message = textOf(item.message ?? item.detail, "A capability limitation was reported.");
+        const message = textOf(item.message ?? item.detail, "A limit was reported for this run.");
         const alternative = textOf(item.alternative ?? item.suggestion);
         const severity = textOf(item.severity);
         return (
@@ -130,122 +62,117 @@ function LimitationsList({ items }: { items: unknown[] }) {
   );
 }
 
-function RunAlertsView({ run, isDemo = false }: { run: DesignRun; isDemo?: boolean }) {
+/** Limits prose lives under Details only. */
+export function RunLimitsDetails({ run }: { run: DesignRun }) {
+  const info = classifyRunOutcome(run);
+  const limitations = limitationsOf(run);
+  if (info.outcome === "invalid" || info.outcome === "needs-detail" || info.outcome === "unsupported") {
+    return null;
+  }
+  if (limitations.length === 0) return null;
+  return (
+    <section className="ws-panel run-limits-detail" aria-labelledby="run-limits-title">
+      <h2 id="run-limits-title" className="run-limits-detail__title">
+        Limits on this result
+      </h2>
+      <LimitationsList items={limitations} />
+    </section>
+  );
+}
+
+/** Technical error fields stay under Details. */
+export function RunErrorDetails({ run }: { run: DesignRun }) {
+  const info = classifyRunOutcome(run);
+  if (info.outcome !== "error" || !run.error) return null;
+  return (
+    <Collapsible className="run-error-detail" summary="Technical details">
+      <dl className="kv-grid">
+        <div className="kv-grid__row">
+          <dt>Code</dt>
+          <dd>
+            <code className="inline-code">{textOf(run.error.code, "PIPELINE_FAILED")}</code>
+          </dd>
+        </div>
+        {run.error.stage ? (
+          <div className="kv-grid__row">
+            <dt>Stage</dt>
+            <dd>{run.error.stage}</dd>
+          </div>
+        ) : null}
+        {run.error.message ? (
+          <div className="kv-grid__row">
+            <dt>Message</dt>
+            <dd>{run.error.message}</dd>
+          </div>
+        ) : null}
+        {run.error.correlation_id ? (
+          <div className="kv-grid__row">
+            <dt>Reference</dt>
+            <dd>
+              <code className="inline-code">{run.error.correlation_id}</code>
+            </dd>
+          </div>
+        ) : null}
+      </dl>
+    </Collapsible>
+  );
+}
+
+function RunAlertsView({ run, onRetry }: { run: DesignRun; onRetry?: () => void }) {
+  const info = classifyRunOutcome(run);
+  if (info.outcome === "needs-detail" || info.outcome === "unsupported") return null;
+
+  const limitations = limitationsOf(run);
   const status = (run.status ?? "").toLowerCase();
-  const clarifications = Array.isArray(run.clarifications) ? run.clarifications : [];
-  const specClarifications =
-    isRecord(run.design_spec) && Array.isArray(run.design_spec.clarifications)
-      ? (run.design_spec.clarifications as unknown[])
-      : [];
-  const allClarifications = clarifications.length > 0 ? clarifications : specClarifications;
-
-  const unsupported = Array.isArray(run.unsupported) ? run.unsupported : [];
-  const specUnsupported =
-    isRecord(run.design_spec) && Array.isArray(run.design_spec.unsupported)
-      ? (run.design_spec.unsupported as unknown[])
-      : [];
-  const allUnsupported = unsupported.length > 0 ? unsupported : specUnsupported;
-
-  const limitations = [
-    ...(Array.isArray(run.limitations) ? run.limitations : []),
-    ...(run.preview && Array.isArray(run.preview.limitations) ? run.preview.limitations : []),
-  ];
-  const error = run.error ?? null;
-  const failed =
-    status === "failed" || (!run.ok && Boolean(error) && status !== "clarify" && status !== "unsupported");
 
   return (
     <div className="run-alerts">
-      {isDemo ? (
+      {info.outcome === "invalid" ? (
         <Callout
-          tone="info"
-          className="sample-callout"
-          icon={<FlaskConical size={17} />}
-          title="You're viewing frozen sample data"
-          action={
-            <a href="#/studio" className="text-link">
-              Open the live studio
-            </a>
-          }
-        >
-          <p>
-            This result was generated once by the local WEAVE engine and bundled with the app — it
-            isn&apos;t live backend state. Exports come from this fixture, and the trace scrubber replays
-            recorded events only.
-          </p>
-        </Callout>
-      ) : null}
-
-      {status === "clarify" || (allClarifications.length > 0 && !run.pattern) ? (
-        <Callout
-          tone="warn"
+          tone="error"
           role="status"
-          testId="clarify-panel"
-          icon={<CircleHelp size={19} />}
-          title="Clarification needed before weaving"
+          testId="validation-failed"
+          icon={<OctagonAlert size={18} />}
+          title={`${info.findingCount} ${info.findingCount === 1 ? "finding" : "findings"} stopped this design`}
         >
           <p className="ws-callout__lead">
-            The interpreter didn&apos;t guess at missing details, so no pattern, draft or simulation was
-            generated. Add the details below to your brief and submit again.
+            No draft or cloth was made. Checks lists what failed and where.
           </p>
-          <ClarificationList items={allClarifications} />
         </Callout>
       ) : null}
 
-      {status === "unsupported" || (allUnsupported.length > 0 && !run.pattern) ? (
-        <Callout
-          tone="warn"
-          role="status"
-          testId="unsupported-panel"
-          icon={<OctagonAlert size={19} />}
-          title="Outside what WEAVE can weave today"
-        >
-          <p className="ws-callout__lead">
-            WEAVE reported exactly what it can&apos;t do instead of quietly substituting another
-            structure. Remove or change the item below and submit again.
-          </p>
-          <UnsupportedList items={allUnsupported} />
-        </Callout>
-      ) : null}
-
-      {failed && error ? (
-        <div data-testid="run-error">
-          <ErrorCard
-            title="The design run didn't finish"
-            error={{
-              code: error.code ?? "PIPELINE_FAILED",
-              message: error.message ?? "The design request failed.",
-              stage: error.stage ?? null,
-              status: null,
-              correlationId: error.correlation_id ?? null,
-              findings: Array.isArray(error.findings) ? error.findings : [],
-            }}
-          />
+      {info.outcome === "error" ? (
+        <div className="ws-panel run-error-panel" data-testid="run-error" role="alert">
+          <span className="run-error-panel__icon" aria-hidden="true">
+            <CircleAlert size={22} />
+          </span>
+          <div className="run-error-panel__body">
+            <h2 className="run-error-panel__title">This design didn&apos;t finish</h2>
+            <p className="run-error-panel__lede">
+              No pattern was made. Try again, or start a new brief.
+            </p>
+            <div className="inline-actions">
+              {onRetry ? (
+                <button type="button" className="btn btn--primary btn--sm" onClick={onRetry}>
+                  Try again
+                </button>
+              ) : null}
+              <a href="#/studio" className="btn btn--secondary btn--sm">
+                Start a new brief
+              </a>
+            </div>
+            <RunErrorDetails run={run} />
+          </div>
         </div>
       ) : null}
 
-      {limitations.length > 0 ? (
-        <Callout
-          tone="note"
-          icon={<TriangleAlert size={18} />}
-          title={`Capability notes (${limitations.length})`}
-        >
-          <p className="ws-callout__lead">
-            The result is usable, with the following limits reported by the server.
-          </p>
-          <LimitationsList items={limitations} />
-        </Callout>
-      ) : null}
-
-      {status === "limited" && limitations.length === 0 ? (
+      {info.outcome === "complete" && (status === "limited" || limitations.length > 0) ? (
         <Callout
           tone="note"
           icon={<ShieldAlert size={18} />}
-          title="The server reported a limited result"
+          title="A few limits on this result"
         >
-          <p className="ws-callout__lead">
-            The run completed with limitations, but no limitation details were attached to this response.
-          </p>
+          <p className="ws-callout__lead">{limitSummary(limitations)} Details lists every limit.</p>
         </Callout>
       ) : null}
     </div>

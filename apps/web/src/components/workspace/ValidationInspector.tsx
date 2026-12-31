@@ -1,4 +1,4 @@
-import clsx from "clsx";
+﻿import clsx from "clsx";
 import { ArrowUp, CircleHelp, Filter, MapPin, ShieldCheck, TriangleAlert, X } from "lucide-react";
 import { memo, useId } from "react";
 
@@ -10,16 +10,8 @@ import {
   type NormalizedValidation,
   type SeverityKey,
 } from "../../lib/findings";
-import { shortHash } from "../../lib/hooks";
-import { EmptyState, StatusChip } from "../ui";
-import {
-  Callout,
-  Collapsible,
-  StatTile,
-  Tag,
-  WorkspaceSection,
-  type WsTone,
-} from "./WorkspacePrimitives";
+import { EmptyState } from "../ui";
+import { Collapsible, Tag } from "./WorkspacePrimitives";
 
 export interface ValidationInspectorProps {
   validation: NormalizedValidation;
@@ -69,15 +61,14 @@ function FindingsList({
           <>
             <ShieldCheck size={20} aria-hidden="true" />
             <p>
-              <strong>No findings.</strong> The server marked this validation valid with zero findings.
-              This panel only shows the report it returned.
+              <strong>No findings.</strong> Every check passed.
             </p>
           </>
         ) : validation.statusKind === "inconclusive" ? (
           <>
             <CircleHelp size={20} aria-hidden="true" />
             <p>
-              <strong>Inconclusive — not a pass.</strong> The report has no findings, but its status is
+              <strong>Inconclusive, not a pass.</strong> The report has no findings, but its status is
               inconclusive, so validity wasn&apos;t confirmed.
             </p>
           </>
@@ -109,8 +100,8 @@ function FindingsList({
         }
       >
         {validation.findings.length}{" "}
-        {validation.findings.length === 1 ? "finding exists" : "findings exist"} in the report. Widen or
-        clear the severity, direction or rule filter to see them.
+        {validation.findings.length === 1 ? "finding exists" : "findings exist"} in the report. Clear
+        or widen the severity, direction or rule filter to see them.
       </EmptyState>
     );
   }
@@ -142,27 +133,27 @@ function FindingsList({
                 aria-pressed={active}
                 aria-label={`${meta.label} finding ${finding.ruleId}: ${finding.message}. ${
                   hasCoords
-                    ? "Activate to highlight its coordinates in the matrix."
+                    ? "Select to highlight its coordinates in the 2D pattern."
                     : "No coordinates reported."
                 }`}
                 onClick={() => (active ? onClearActive() : onActivate(finding))}
               >
                 <span className="finding__tags">
-                  <StatusChip
-                    tone={meta.tone as "error" | "warn" | "info" | "inconclusive"}
-                    symbol={meta.symbol}
-                    size="sm"
-                  >
+                  <span className={clsx("finding__severity", meta.tone === "ok" ? "is-ok" : `is-${meta.tone}`)}>
                     {meta.label}
-                  </StatusChip>
-                  <code className="finding__rule">{finding.ruleId}</code>
+                  </span>
+                  {finding.ruleIds.map((id) => (
+                    <Tag key={id} mono>
+                      {id}
+                    </Tag>
+                  ))}
                   {finding.category ? <Tag>{finding.category}</Tag> : null}
                   {finding.direction ? (
                     <Tag
                       title={
                         finding.directionInferred
                           ? "Direction inferred from the finding message"
-                          : "Direction reported by the server"
+                          : "Direction reported with the finding"
                       }
                     >
                       direction: {finding.direction}
@@ -176,14 +167,14 @@ function FindingsList({
                 <span className="finding__locate">
                   <MapPin size={13} aria-hidden="true" />
                   {active
-                    ? "Highlighted in the matrix — select again to clear"
+                    ? "Highlighted in the 2D pattern. Select again to clear"
                     : hasCoords
-                      ? `Select to highlight in the matrix${
+                      ? `Select to highlight in the 2D pattern${
                           cellCount > 0
                             ? ` (${cellCount} ${cellCount === 1 ? "cell" : "cells"})`
                             : ""
                         }`
-                      : "No coordinates in the matrix"}
+                      : "No coordinates in the 2D pattern"}
                 </span>
               </button>
               {hasDetails ? (
@@ -192,6 +183,12 @@ function FindingsList({
                   summary="Evidence & coordinates"
                 >
                   <dl className="finding__evidence">
+                    <div className="finding__kv">
+                      <dt>Rule</dt>
+                      <dd>
+                        <code>{finding.ruleIds.join(" · ")}</code>
+                      </dd>
+                    </div>
                     {finding.expected.length > 0 ? (
                       <div className="finding__kv">
                         <dt>Expected</dt>
@@ -227,11 +224,11 @@ function FindingsList({
                         <dd>
                           {finding.span.start
                             ? `start: end ${finding.span.start.x + 1}, pick ${finding.span.start.y + 1}`
-                            : "start: —"}{" "}
+                            : "start: not set"}{" "}
                           →{" "}
                           {finding.span.end
                             ? `end: end ${finding.span.end.x + 1}, pick ${finding.span.end.y + 1}`
-                            : "end: —"}
+                            : "end: not set"}
                         </dd>
                       </div>
                     ) : null}
@@ -279,6 +276,7 @@ function ValidationInspectorView({
   const ruleId = useId();
   const filtersActive =
     filters.severity !== "all" || filters.direction !== "all" || filters.rule !== "all";
+  const showFilters = validation.findings.length > 3;
 
   const directionOptions = [...validation.directionOptions];
   if (filters.direction !== "all" && !directionOptions.includes(filters.direction)) {
@@ -290,132 +288,63 @@ function ValidationInspectorView({
   }
 
   return (
-    <WorkspaceSection
-      id="validation"
-      index="03"
-      eyebrow="Validation"
-      title="Findings & evidence."
-      titleId="validation-title"
-      lede="Every finding comes straight from the server's validator, with exact end and pick coordinates where reported. Inconclusive results are never shown as a pass."
-      meta={
-        <>
-          {validation.present ? (
-            <StatusChip tone={summaryTone(validation.statusKind)} symbol={validation.statusSymbol} size="md">
-              {validation.statusLabel}
-              {validation.scope ? ` · ${validation.scope} scope` : ""}
-            </StatusChip>
-          ) : (
-            <StatusChip tone="neutral" symbol="–" size="md">
-              No report
-            </StatusChip>
-          )}
-          {validation.reportId ? (
-            <Tag mono title={validation.reportId}>
-              {validation.reportId}
-            </Tag>
-          ) : null}
-        </>
-      }
-    >
+    <section id="validation" className="studio-panel" aria-labelledby="validation-title">
+      <header className="studio-panel__head">
+        <h2 id="validation-title" className="studio-panel__title">
+          Checks
+        </h2>
+        {validation.present ? (
+          <p className="studio-panel__meta">
+            {validation.findings.length === 0
+              ? validation.statusKind === "valid"
+                ? "No findings"
+                : validation.statusLabel
+              : `${validation.counts.total} ${validation.counts.total === 1 ? "finding" : "findings"}`}
+          </p>
+        ) : null}
+      </header>
+
       {!validation.present ? (
         <div className="ws-panel">
-          <EmptyState tone="mist" title="No validation report in this result">
-            Validation only runs once a pattern exists. Requests that stop for clarification or fall
-            outside the supported range never reach it, and earlier failures produce no report.
+          <EmptyState tone="mist" title="No checks report in this result">
+            Checks only run once a 2D pattern exists. Briefs that need more detail or fall outside
+            the supported range never reach this stage.
           </EmptyState>
         </div>
+      ) : validation.findings.length === 0 ? (
+        <div className="ws-panel checks-clean" role="status">
+          {validation.statusKind === "valid" ? (
+            <>
+              <ShieldCheck size={20} aria-hidden="true" />
+              <p className="checks-clean__title">Every check passed.</p>
+            </>
+          ) : validation.statusKind === "inconclusive" ? (
+            <>
+              <CircleHelp size={20} aria-hidden="true" />
+              <div>
+                <p className="checks-clean__title">Inconclusive, not a pass.</p>
+                <p className="meta-text">
+                  The report has no findings, but its status does not confirm validity.
+                </p>
+              </div>
+            </>
+          ) : (
+            <>
+              <TriangleAlert size={20} aria-hidden="true" />
+              <div>
+                <p className="checks-clean__title">No findings reported.</p>
+                <p className="meta-text">
+                  The report status ({validation.statusRaw ?? "not reported"}) does not confirm
+                  validity.
+                </p>
+              </div>
+            </>
+          )}
+        </div>
       ) : (
-        <div className="validation-body">
-          <div className="validation-counts" role="group" aria-label="Finding counts">
-            {(
-              [
-                ["errors", "error", "Errors"],
-                ["warnings", "warning", "Warnings"],
-                ["info", "info", "Info"],
-                ["inconclusive", "inconclusive", "Inconclusive"],
-              ] as Array<[keyof NormalizedValidation["counts"], SeverityKey, string]>
-            ).map(([key, severity, label]) => {
-              const meta = SEVERITY_META[severity];
-              const selected = filters.severity === severity;
-              return (
-                <StatTile
-                  key={key}
-                  value={validation.counts[key]}
-                  label={label}
-                  tone={meta.tone as WsTone}
-                  active={selected}
-                  ariaPressed={selected}
-                  ariaLabel={`${label}: ${validation.counts[key]}${selected ? ", filter active" : ""}`}
-                  onClick={() =>
-                    onFiltersChange({
-                      ...filters,
-                      severity: selected ? "all" : severity,
-                    })
-                  }
-                />
-              );
-            })}
-            <StatTile
-              value={validation.counts.total}
-              label="Total"
-              tone="total"
-              ariaLabel={`Total findings: ${validation.counts.total}`}
-            />
-          </div>
-
-          <dl className="validation-meta">
-            <div>
-              <dt>Report hash</dt>
-              <dd>
-                <code className="code-pill" title={validation.reportHash ?? undefined}>
-                  {shortHash(validation.reportHash, 14)}
-                </code>
-              </dd>
-            </div>
-            {validation.artifactHash ? (
-              <div>
-                <dt>Artifact hash</dt>
-                <dd>
-                  <code className="code-pill" title={validation.artifactHash}>
-                    {shortHash(validation.artifactHash, 14)}
-                  </code>
-                </dd>
-              </div>
-            ) : null}
-            {validation.statusRaw ? (
-              <div>
-                <dt>Reported status</dt>
-                <dd>
-                  <code className="inline-code">{validation.statusRaw}</code>
-                  {validation.ok != null ? (
-                    <span className="meta-text"> · ok={String(validation.ok)}</span>
-                  ) : null}
-                </dd>
-              </div>
-            ) : null}
-          </dl>
-
-          {validation.statusKind === "inconclusive" || validation.counts.inconclusive > 0 ? (
-            <Callout tone="note" icon={<CircleHelp size={18} />} title="Inconclusive is not a pass">
-              <p>
-                {validation.counts.inconclusive} inconclusive{" "}
-                {validation.counts.inconclusive === 1 ? "finding was" : "findings were"} reported — the
-                checker couldn&apos;t decide {validation.counts.inconclusive === 1 ? "it" : "them"}. Treat
-                this result as unresolved until the server returns a conclusive validation.
-              </p>
-            </Callout>
-          ) : null}
-          {validation.statusKind === "valid_with_warnings" ? (
-            <Callout tone="warn" icon={<TriangleAlert size={18} />} title="Valid, with warnings">
-              <p>
-                The server marked this artifact valid while reporting {validation.counts.warnings}{" "}
-                {validation.counts.warnings === 1 ? "warning" : "warnings"}. Review{" "}
-                {validation.counts.warnings === 1 ? "it" : "them"} below.
-              </p>
-            </Callout>
-          ) : null}
-
-          <div className="filter-bar ws-panel" role="search" aria-label="Filter findings">
+        <div className="validation-body validation-body--studio">
+          {showFilters ? (
+          <div className="filter-bar filter-bar--studio" role="search" aria-label="Filter findings">
             <div className="filter-bar__field">
               <label htmlFor={severityId} className="field-label">
                 Severity
@@ -494,15 +423,26 @@ function ValidationInspectorView({
                   className="btn btn--primary btn--sm filter-bar__locate"
                   onClick={onLocateActive}
                 >
-                  <ArrowUp size={14} aria-hidden="true" /> Locate in matrix
+                  <ArrowUp size={14} aria-hidden="true" /> Show in 2D pattern
                 </button>
               ) : null}
             </div>
           </div>
+          ) : null}
+
+          {validation.statusKind === "valid_with_warnings" ? (
+            <p className="studio-note">
+              Valid with {validation.counts.warnings}{" "}
+              {validation.counts.warnings === 1 ? "warning" : "warnings"} to review.
+            </p>
+          ) : null}
+          {validation.statusKind === "inconclusive" || validation.counts.inconclusive > 0 ? (
+            <p className="studio-note">Inconclusive findings do not count as a pass.</p>
+          ) : null}
 
           <FindingsList
             validation={validation}
-            filteredFindings={filteredFindings}
+            filteredFindings={showFilters ? filteredFindings : validation.findings}
             activeFindingId={activeFindingId}
             onActivate={onActivate}
             onClearActive={onClearActive}
@@ -510,7 +450,7 @@ function ValidationInspectorView({
           />
         </div>
       )}
-    </WorkspaceSection>
+    </section>
   );
 }
 

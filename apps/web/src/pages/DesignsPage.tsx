@@ -1,11 +1,19 @@
-import { ArrowUpRight, RefreshCw, Server } from "lucide-react";
+﻿import { ArrowUpRight, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { api, toErrorInfo, type ErrorInfo } from "../api";
-import { WrappedYarnBead, WovenPuff, ClayMascot } from "../components/Brand";
+import { ClayMascot, ClayWeaveTile, WovenPuff, WrappedYarnBead } from "../components/Brand";
 import { EmptyState, ErrorCard, LoadingPanel } from "../components/ui";
+import { designDisplayName } from "../lib/designDisplayName";
 import { formatTimestamp } from "../lib/hooks";
 import type { Design } from "../types";
+
+function friendlyLoadError(info: ErrorInfo): ErrorInfo {
+  if (info.code === "NETWORK_ERROR" || info.code === "TIMEOUT") {
+    return { ...info, message: "Could not reach the local WEAVE service. Start it and try again." };
+  }
+  return { ...info, message: "Could not load your saved designs. Try again in a moment." };
+}
 
 export function DesignsPage() {
   const [designs, setDesigns] = useState<Design[]>([]);
@@ -46,9 +54,7 @@ export function DesignsPage() {
             <p className="eyebrow">Saved designs</p>
             <h1 className="page-hero__title">Your studio shelf.</h1>
             <p className="page-hero__lede">
-              Designs saved by the local WEAVE API (<code>GET {api.baseUrl}/designs</code>). Open
-              one to load its latest run and artifacts. There are no accounts — this list is your
-              own local store.
+              Your designs stay on this computer. Open one to see its latest result.
             </p>
             <div className="page-hero__actions">
               <a href="#/studio" className="btn btn--primary btn--lg">
@@ -78,22 +84,23 @@ export function DesignsPage() {
       <section className="container designs-view__body" aria-label="Saved designs">
         {loading ? (
           <div className="designs-state panel-flat">
-            <LoadingPanel label="Loading designs from the local API…" lines={4} />
+            <LoadingPanel label="Loading your designs…" lines={4} />
           </div>
         ) : error ? (
           <div className="designs-state designs-state--error panel-flat">
-            <ErrorCard title="Could not load saved designs" error={error} onRetry={load} />
+            <ErrorCard
+              title="Could not load saved designs"
+              error={friendlyLoadError(error)}
+              onRetry={load}
+              showMeta={false}
+            />
             <div className="designs-state__actions">
               <a href="#/samples" className="btn btn--secondary btn--sm">
-                Explore frozen samples instead
+                Browse samples
               </a>
               <a href="#/studio" className="btn btn--primary btn--sm">
-                Open the studio
+                New design
               </a>
-              <span className="designs-state__meta">
-                <Server size={13} aria-hidden="true" /> Expected API base: <code>{api.baseUrl}</code>{" "}
-                (override with <code>VITE_API_BASE</code>)
-              </span>
             </div>
           </div>
         ) : designs.length === 0 ? (
@@ -106,8 +113,7 @@ export function DesignsPage() {
               </a>
             }
           >
-            Designs appear here once you submit a brief in the live studio. No API running? The
-            guided demo and the sample gallery work entirely offline.
+            Designs you make in the studio will appear here.
           </EmptyState>
         ) : (
           <ul className="shelf-list" aria-label="Saved designs">
@@ -115,12 +121,31 @@ export function DesignsPage() {
               <li key={design.id}>
                 <a href={`#/studio/${encodeURIComponent(design.id)}`} className="shelf-row">
                   <div className="shelf-row__main">
-                    <span className="shelf-row__name">{design.name}</span>
-                    <code className="code-pill">{design.id}</code>
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        display: "inline-grid",
+                        placeItems: "center",
+                        flex: "none",
+                        width: 40,
+                        height: 40,
+                        borderRadius: 10,
+                        background: "var(--color-bone-white)",
+                        border: "1px solid var(--color-line)",
+                      }}
+                    >
+                      <ClayWeaveTile size={34} />
+                    </span>
+                    <span className="shelf-row__name">
+                      {designDisplayName({
+                        name: design.display_name ?? design.name,
+                        fallback: "Untitled design",
+                      })}
+                    </span>
                   </div>
                   <div className="shelf-row__meta">
                     <span className="meta-text">
-                      updated {formatTimestamp(design.updated_at ?? design.created_at)}
+                      Updated {formatTimestamp(design.updated_at ?? design.created_at)}
                     </span>
                     <span className="shelf-row__arrow" aria-hidden="true">
                       <ArrowUpRight size={16} />

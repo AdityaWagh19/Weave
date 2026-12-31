@@ -8,7 +8,6 @@ import { useHashRoute } from "./lib/hooks";
 import { AboutPage } from "./pages/AboutPage";
 import { DesignsPage } from "./pages/DesignsPage";
 import { GalleryPage } from "./pages/GalleryPage";
-import { GuidedDemoPage } from "./pages/GuidedDemoPage";
 import { LandingPage } from "./pages/LandingPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import "./styles/demo.css";
@@ -22,26 +21,22 @@ export function App() {
   const studioDesignId = segments[0] === "studio" ? segments[1] ?? null : null;
   const demoKeyParam = segments[0] === "demo" ? segments[1] ?? query.get("key") : query.get("key");
   const isDemo = segments[0] === "demo" || (segments[0] === "studio" && demoFlag);
-  const isGuidedDemo = segments[0] === "demo" && !segments[1];
 
   useEffect(() => {
-    let title = "WEAVE — a plain brief becomes cloth you can check";
-    if (isGuidedDemo) title = "Guided demo · WEAVE";
-    else if (segments[0] === "demo" && segments[1]) title = "Sample workspace · WEAVE";
+    let title = "WEAVE · weave an idea into cloth";
+    if (segments[0] === "demo" && segments[1]) title = "Sample workspace · WEAVE";
     else if (segments[0] === "studio" && isDemo) title = "Sample workspace · WEAVE";
     else if (segments[0] === "studio") title = "Studio · WEAVE";
-    else if (segments[0] === "samples") title = "Sample gallery · WEAVE";
+    else if (segments[0] === "samples" || segments[0] === "demo") title = "Samples · WEAVE";
     else if (segments[0] === "about") title = "About · WEAVE";
     else if (segments[0] === "designs") title = "Saved designs · WEAVE";
     else if (path !== "/") title = "Not found · WEAVE";
     document.title = title;
-  }, [path, segments, isDemo, isGuidedDemo]);
+  }, [path, segments, isDemo]);
 
   let content: ReactNode;
   if (path === "/") {
     content = <LandingPage />;
-  } else if (isGuidedDemo) {
-    content = <GuidedDemoPage />;
   } else if (segments[0] === "demo" && segments[1]) {
     content = (
       <StudioPage
@@ -72,7 +67,7 @@ export function App() {
         />
       );
     }
-  } else if (segments[0] === "samples") {
+  } else if (segments[0] === "samples" || segments[0] === "demo") {
     content = <GalleryPage />;
   } else if (segments[0] === "about") {
     content = <AboutPage />;

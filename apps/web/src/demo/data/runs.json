@@ -2,7 +2,7 @@
   "dsg_demo_scarf": {
     "design_id": "dsg_demo_scarf",
     "version_id": "ver_demo_scarf_1",
-    "prompt": "Design a scarf in 2/2 twill 8x8, colours navy and cream, 24 ends per cm, 22 picks per cm, 16 cm wide and 150 cm long, with a fringed finish.",
+    "prompt": "Design a scarf in 2/2 twill 8x8, colors navy and cream, 24 ends per cm, 22 picks per cm, 16 cm wide and 150 cm long, with a fringed finish.",
     "status": "ok",
     "ok": true,
     "design_spec": {
@@ -2363,7 +2363,7 @@
   "dsg_demo_cushion": {
     "design_id": "dsg_demo_cushion",
     "version_id": "ver_demo_cushion_1",
-    "prompt": "Design a cushion cover in 2/2 twill 8x8, colours sage and oat, 45 cm square, with a checker motif panel called Front.",
+    "prompt": "Design a cushion cover in 2/2 twill 8x8, colors sage and oat, 45 cm square, with a checker motif panel called Front.",
     "status": "ok",
     "ok": true,
     "design_spec": {
@@ -4743,7 +4743,7 @@
   "dsg_demo_throw": {
     "design_id": "dsg_demo_throw",
     "version_id": "ver_demo_throw_1",
-    "prompt": "Design a throw in 2/2 twill 16x16, colours rust and cream, 24 ends per cm, 20 picks per cm, with a fringed finish.",
+    "prompt": "Design a throw in 2/2 twill 16x16, colors rust and cream, 24 ends per cm, 20 picks per cm, with a fringed finish.",
     "status": "ok",
     "ok": true,
     "design_spec": {
@@ -10611,7 +10611,7 @@
   "dsg_demo_apron": {
     "design_id": "dsg_demo_apron",
     "version_id": "ver_demo_apron_1",
-    "prompt": "Design an apron in 2/2 twill 8x8, colours stone and charcoal, with stripes.",
+    "prompt": "Design an apron in 2/2 twill 8x8, colors stone and charcoal, with stripes.",
     "status": "ok",
     "ok": true,
     "design_spec": {
@@ -12937,7 +12937,7 @@
   "dsg_demo_placemat": {
     "design_id": "dsg_demo_placemat",
     "version_id": "ver_demo_placemat_1",
-    "prompt": "Design a placemat in 2/2 herringbone 8x4, colours indigo and ecru, 30 cm x 45 cm.",
+    "prompt": "Design a placemat in 2/2 herringbone 8x4, colors indigo and ecru, 30 cm x 45 cm.",
     "status": "ok",
     "ok": true,
     "design_spec": {

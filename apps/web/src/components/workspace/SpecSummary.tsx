@@ -10,7 +10,7 @@ import { EmptyState } from "../ui";
 import { Collapsible, Tag, WorkspaceSection, type WsTone } from "./WorkspacePrimitives";
 
 export function ColourSwatch({ value, label }: { value: unknown; label?: string }) {
-  const text = typeof value === "string" ? value : String(value ?? "—");
+  const text = typeof value === "string" ? value : String(value ?? "–");
   const css = resolveCssColour(text);
   return (
     <span className="colour-chip" title={text}>
@@ -25,7 +25,7 @@ export function ColourSwatch({ value, label }: { value: unknown; label?: string 
 }
 
 function ColourList({ values }: { values: unknown[] }) {
-  if (values.length === 0) return <span className="muted">—</span>;
+  if (values.length === 0) return <span className="muted">–</span>;
   return (
     <span className="colour-list">
       {values.map((value, index) => (
@@ -46,7 +46,7 @@ function humanKey(key: string): string {
 }
 
 function scalarText(value: unknown): string {
-  if (value == null) return "—";
+  if (value == null) return "–";
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (typeof value === "number") return String(value);
   if (typeof value === "string") return value;
@@ -63,7 +63,7 @@ function KeyValueList({ data, skip = [] }: { data: Record<string, unknown>; skip
     if (isRecord(value) && Object.keys(value).length === 0) return false;
     return true;
   });
-  if (entries.length === 0) return <p className="spec-muted">None reported</p>;
+  if (entries.length === 0) return <p className="spec-muted">Not reported</p>;
   return (
     <dl className="kv-grid">
       {entries.map(([key, value]) => {
@@ -123,7 +123,7 @@ function SpecColumn({
 }
 
 const PROVENANCE_META: Record<string, { label: string; tone: WsTone }> = {
-  explicit: { label: "Explicit", tone: "ok" },
+  explicit: { label: "Stated", tone: "ok" },
   inferred: { label: "Inferred", tone: "info" },
   defaulted: { label: "Defaulted", tone: "warn" },
 };
@@ -134,14 +134,13 @@ function SpecSummaryView({ run }: { run: DesignRun }) {
     return (
       <WorkspaceSection
         id="design-spec"
-        eyebrow="DesignSpec"
-        title="The brief, normalized."
+        eyebrow="Design spec"
+        title="What WEAVE understood."
         titleId="spec-title"
       >
         <div className="ws-panel">
           <EmptyState tone="mist" title="No design spec in this result">
-            The interpreter didn&apos;t return a normalized spec, so there is no structure or intent to
-            summarize.
+            WEAVE didn&apos;t return a spec, so there is no structure or intent to summarize.
           </EmptyState>
         </div>
       </WorkspaceSection>
@@ -174,9 +173,9 @@ function SpecSummaryView({ run }: { run: DesignRun }) {
   const specId = typeof run.version_id === "string" ? run.version_id : null;
 
   const densityText = (system: Record<string, unknown> | null): string => {
-    if (!system) return "—";
+    if (!system) return "–";
     const density = isRecord(system.density) ? system.density : null;
-    if (!density) return "—";
+    if (!density) return "–";
     const unit =
       typeof density.unit === "string"
         ? density.unit.replace(/_/g, " ")
@@ -204,7 +203,7 @@ function SpecSummaryView({ run }: { run: DesignRun }) {
             <span>Repeat: {scalarText(system.repeat_sequence)}</span>
           ) : null}
           {Array.isArray(system.colour_repeat) && system.colour_repeat.length > 0 ? (
-            <span>Colour repeat: {system.colour_repeat.length}</span>
+            <span>Color repeat: {system.colour_repeat.length}</span>
           ) : null}
         </div>
       </div>
@@ -217,20 +216,10 @@ function SpecSummaryView({ run }: { run: DesignRun }) {
   return (
     <WorkspaceSection
       id="design-spec"
-      eyebrow="DesignSpec"
-      title="The brief, normalized."
+      eyebrow="Design spec"
+      title="What WEAVE understood."
       titleId="spec-title"
-      lede="What WEAVE understood from your words: structure, yarns, finished size and the choices it made along the way."
-      meta={
-        <>
-          <Tag mono>schema {scalarText(spec.schema_version ?? "1.0")}</Tag>
-          {specId ? (
-            <Tag mono title={specId}>
-              {specId}
-            </Tag>
-          ) : null}
-        </>
-      }
+      lede="Structure, yarns, finished size and the choices made along the way."
     >
       <div className="ws-panel spec-panel">
         <div className="spec-hero">
@@ -238,7 +227,7 @@ function SpecSummaryView({ run }: { run: DesignRun }) {
             <p className="spec-kicker">Structure</p>
             <div className="structure-headline">
               <span className="structure-headline__family">
-                {structure ? titleCase(structure) : "Unspecified"}
+                {structure ? titleCase(structure) : "Not specified"}
               </span>
               {variant && variant !== structure ? (
                 <Tag mono tone="info" className="structure-headline__variant">
@@ -257,7 +246,7 @@ function SpecSummaryView({ run }: { run: DesignRun }) {
               <dd>
                 {dimensions
                   ? `${scalarText(dimensions.warp ?? dimensions.columns)} × ${scalarText(dimensions.weft ?? dimensions.rows)}`
-                  : "Generated from repeat"}
+                  : "Generated from the repeat"}
               </dd>
             </div>
           </dl>
@@ -303,18 +292,18 @@ function SpecSummaryView({ run }: { run: DesignRun }) {
             ) : null}
           </SpecColumn>
 
-          <SpecColumn icon={<Palette size={16} />} title="Yarn systems">
+          <SpecColumn icon={<Palette size={16} />} title="Yarns">
             {warp || weft ? (
               <div className="yarn-systems">
                 {yarnSummary("Warp", warp)}
                 {yarnSummary("Weft", weft)}
               </div>
             ) : (
-              <p className="spec-muted">No yarn systems reported.</p>
+              <p className="spec-muted">No yarns reported.</p>
             )}
             {run.preview && Array.isArray(run.preview.colourways) && run.preview.colourways.length > 0 ? (
               <div className="spec-sub">
-                <h4 className="spec-subtitle">Preview colourways</h4>
+                <h4 className="spec-subtitle">Preview colorways</h4>
                 <div className="tag-row">
                   {run.preview.colourways.map((item, index) => (
                     <Tag key={index}>
@@ -326,7 +315,7 @@ function SpecSummaryView({ run }: { run: DesignRun }) {
             ) : null}
           </SpecColumn>
 
-          <SpecColumn icon={<Ruler size={16} />} title="Application & making">
+          <SpecColumn icon={<Ruler size={16} />} title="Use & making">
             {application || physical || construction ? (
               <div className="spec-stack">
                 {application ? (
@@ -350,12 +339,12 @@ function SpecSummaryView({ run }: { run: DesignRun }) {
               </div>
             ) : (
               <p className="spec-muted">
-                No application, physical dimensions or construction were requested for this design.
+                No application, physical dimensions or construction were requested.
               </p>
             )}
             {colourways.length > 0 ? (
               <div className="spec-sub">
-                <h4 className="spec-subtitle">Colourways ({colourways.length})</h4>
+                <h4 className="spec-subtitle">Colorways ({colourways.length})</h4>
                 <ul className="colourway-list">
                   {colourways.map((item, index) => {
                     if (!isRecord(item)) return null;
@@ -364,7 +353,7 @@ function SpecSummaryView({ run }: { run: DesignRun }) {
                     return (
                       <li key={index} className="colourway">
                         <span className="colourway__id">
-                          {scalarText(item.id ?? `Colourway ${index + 1}`)}
+                          {scalarText(item.id ?? `Colorway ${index + 1}`)}
                         </span>
                         <div className="colourway__row">
                           <span className="colourway__axis">Warp</span>
@@ -385,7 +374,7 @@ function SpecSummaryView({ run }: { run: DesignRun }) {
           <SpecColumn icon={<Shapes size={16} />} title="Motifs & panels">
             {motifs.length === 0 && panels.length === 0 ? (
               <p className="spec-muted">
-                No motifs or panels — the base structure matrix is used as it is.
+                No motifs or panels. The base structure matrix is used as it is.
               </p>
             ) : (
               <div className="spec-stack">
@@ -469,7 +458,7 @@ function SpecSummaryView({ run }: { run: DesignRun }) {
                       <li key={index}>
                         {isRecord(item)
                           ? `${scalarText(item.field ?? item.statement ?? item.message)}${
-                              item.rationale ? ` — ${scalarText(item.rationale)}` : ""
+                              item.rationale ? ` (${scalarText(item.rationale)})` : ""
                             }`
                           : scalarText(item)}
                       </li>
@@ -480,7 +469,7 @@ function SpecSummaryView({ run }: { run: DesignRun }) {
               {clarifications.length > 0 ? (
                 <section className="spec-note">
                   <h3 className="spec-note__title">
-                    Open clarifications <span className="spec-note__count">{clarifications.length}</span>
+                    Open questions <span className="spec-note__count">{clarifications.length}</span>
                   </h3>
                   <ul className="plain-list">
                     {clarifications.map((item, index) => (
@@ -504,7 +493,7 @@ function SpecSummaryView({ run }: { run: DesignRun }) {
                     {unsupported.map((item, index) => (
                       <li key={index}>
                         {isRecord(item)
-                          ? `${scalarText(item.item ?? item.name)} — ${scalarText(item.reason)}`
+                          ? `${scalarText(item.item ?? item.name)}: ${scalarText(item.reason)}`
                           : scalarText(item)}
                       </li>
                     ))}
@@ -520,16 +509,16 @@ function SpecSummaryView({ run }: { run: DesignRun }) {
             </div>
           ) : (
             <p className="spec-muted">
-              No assumptions, open clarifications or unsupported items were recorded.
+              No assumptions, open questions or unsupported items were recorded.
             </p>
           )}
 
           <Collapsible
-            summary="Field provenance"
+            summary="Where each field came from"
             meta={`${provenanceEntries.length} ${provenanceEntries.length === 1 ? "field" : "fields"}`}
           >
             {provenanceEntries.length === 0 ? (
-              <p className="spec-muted">No per-field provenance was reported.</p>
+              <p className="spec-muted">No field sources were reported.</p>
             ) : (
               <ul className="provenance-list">
                 {provenanceEntries.map(([field, raw]) => {
@@ -551,6 +540,31 @@ function SpecSummaryView({ run }: { run: DesignRun }) {
                 })}
               </ul>
             )}
+          </Collapsible>
+
+          <Collapsible summary="Technical details" meta="Spec record">
+            <dl className="kv-grid">
+              <div className="kv-grid__row">
+                <dt>Schema version</dt>
+                <dd>{scalarText(spec.schema_version ?? "1.0")}</dd>
+              </div>
+              {specId ? (
+                <div className="kv-grid__row">
+                  <dt>Version id</dt>
+                  <dd>
+                    <code className="inline-code">{specId}</code>
+                  </dd>
+                </div>
+              ) : null}
+              {typeof run.ir_hash === "string" && run.ir_hash ? (
+                <div className="kv-grid__row">
+                  <dt>Record hash</dt>
+                  <dd>
+                    <code className="inline-code">{run.ir_hash}</code>
+                  </dd>
+                </div>
+              ) : null}
+            </dl>
           </Collapsible>
         </div>
       </div>

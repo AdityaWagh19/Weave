@@ -4,7 +4,6 @@ import {
   Grid2x2,
   Minus,
   Plus,
-  RotateCcw,
   Table2,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, memo } from "react";
@@ -36,10 +35,11 @@ export interface MatrixPanelProps {
   simStatus?: string | null;
 }
 
-const GUTTER_L = 46;
-const GUTTER_T = 34;
-const GUTTER_R = 10;
-const GUTTER_B = 10;
+const GUTTER_L = 54;
+const GUTTER_T = 40;
+const GUTTER_R = 12;
+const GUTTER_B = 12;
+const PLOT_PAD = 12;
 const TABLE_LIMIT = 36;
 
 const SEVERITY_COLOURS: Record<SeverityKey, string> = {
@@ -108,7 +108,13 @@ function fitTransform(
   height: number,
 ): Transform {
   const { w, h } = plotSize(width, height);
-  const cell = clamp(Math.min(w / Math.max(1, vw), h / Math.max(1, vh), 64), 0.35, 64);
+  const usableW = Math.max(24, w - PLOT_PAD * 2);
+  const usableH = Math.max(24, h - PLOT_PAD * 2);
+  const cell = clamp(
+    Math.min(usableW / Math.max(1, vw), usableH / Math.max(1, vh), 72),
+    0.35,
+    72,
+  );
   return {
     cell,
     ox: (w - vw * cell) / 2,
@@ -255,7 +261,14 @@ function MatrixPanelView({
 
   const baseCell = useMemo(() => {
     const { w, h } = plotSize(size.w, size.h);
-    return Math.max(0.35, Math.min(w / Math.max(1, vw), h / Math.max(1, vh), 64));
+    return Math.max(
+      0.35,
+      Math.min(
+        Math.max(24, w - PLOT_PAD * 2) / Math.max(1, vw),
+        Math.max(24, h - PLOT_PAD * 2) / Math.max(1, vh),
+        72,
+      ),
+    );
   }, [size.w, size.h, vw, vh]);
 
   const syncZoomLabel = useCallback(() => {
@@ -351,12 +364,13 @@ function MatrixPanelView({
     const { w: areaW, h: areaH } = plotSize(size.w, size.h);
     const originX = GUTTER_L;
     const originY = GUTTER_T;
-    // Stage background
+    // Stage background and plot field share the white studio surface so narrow
+    // grids do not sit inside a large beige slab.
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, size.w, size.h);
-    ctx.fillStyle = "#f6f7f8";
+    ctx.fillStyle = "#ffffff";
     ctx.fillRect(originX, originY, areaW, areaH);
-    ctx.strokeStyle = "#d8e2ec";
+    ctx.strokeStyle = "#dfe7ef";
     ctx.lineWidth = 1;
     ctx.strokeRect(originX + 0.5, originY + 0.5, areaW - 1, areaH - 1);
 
@@ -601,28 +615,28 @@ function MatrixPanelView({
     ctx.restore();
 
     /* ---------- gutters ---------- */
-    ctx.fillStyle = "#fafdff";
+    ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, size.w, GUTTER_T);
     ctx.fillRect(0, 0, GUTTER_L, size.h);
-    ctx.fillStyle = "#4d5561";
-    ctx.font = '500 9px "Geist", "Inter", system-ui, sans-serif';
+    ctx.fillStyle = "#3b4350";
+    ctx.font = '600 10.5px "Geist", "Inter", system-ui, sans-serif';
     ctx.textBaseline = "middle";
     ctx.textAlign = "left";
-    ctx.fillText("picks ↓", 5, 10);
-    ctx.fillText("ends →", 5, 24);
+    ctx.fillText("Picks ↓", 8, 13);
+    ctx.fillText("Ends →", 8, 28);
 
     /* column numbers */
     const colStep = cell >= 20 ? 1 : cell >= 11 ? 2 : cell >= 6 ? 5 : cell >= 3 ? 10 : 20;
-    ctx.font = '500 10px "Geist", "Inter", system-ui, sans-serif';
+    ctx.font = '600 11px "Geist", "Inter", system-ui, sans-serif';
     ctx.textAlign = "center";
-    ctx.fillStyle = "#4d5561";
+    ctx.fillStyle = "#3b4350";
     if (cell >= 6) {
       for (let x = c0; x < c1; x += 1) {
         if (x % colStep !== 0 && x !== vw - 1) continue;
         const px = matrixX + (x + 0.5) * cell;
         if (px < originX + 4 || px > originX + areaW - 2) continue;
         if (x === vw - 1 && x % colStep !== 0 && colStep > 1 && (x - c0) % colStep < 3) continue;
-        ctx.fillText(String(x + 1), px, GUTTER_T / 2 + 4);
+        ctx.fillText(String(x + 1), px, GUTTER_T - 9);
       }
     }
     /* row numbers */
@@ -862,7 +876,7 @@ function MatrixPanelView({
     <div className="matrix-table-wrap">
       {truncated ? (
         <p className="matrix-table-note" role="note">
-          Accessible table shows the first {TABLE_LIMIT} × {TABLE_LIMIT} cells of this{" "}
+          The table shows the first {TABLE_LIMIT} × {TABLE_LIMIT} cells of this{" "}
           {vh} × {vw} view. Switch to the repeat unit for a smaller grid, or use the selection readout
           for exact coordinates.
         </p>
@@ -907,7 +921,7 @@ function MatrixPanelView({
                         onClick={() => onSelect({ x, y })}
                         aria-label={`End ${x + 1}, pick ${y + 1}: ${binary ? "warp over (1)" : "weft over (0)"}${
                           isSelected ? ", selected" : ""
-                        }${hasHighlight ? ", has validation finding" : ""}`}
+                        }${hasHighlight ? ", has finding" : ""}`}
                         aria-pressed={isSelected}
                         data-highlight={hasHighlight ? "true" : undefined}
                       >
@@ -928,7 +942,7 @@ function MatrixPanelView({
   const hoverBinary = hoverCoord ? cellAt(hoverCoord.x, hoverCoord.y).binary : null;
   const ariaLabel = `Interlacement matrix, ${data.rows} picks by ${data.columns} ends. Rows are picks (weft), columns are ends (warp). 1 means warp over weft, 0 means weft over warp. ${
     selection ? `Selected end ${selection.x + 1}, pick ${selection.y + 1}.` : "No cell selected."
-  } ${highlights.length > 0 ? `${highlights.length} validation highlight(s).` : "No validation highlights."} Use arrow keys to move the selection, plus and minus to zoom, zero to fit, and T for the table view.`;
+  } ${highlights.length > 0 ? `${highlights.length} finding highlight(s).` : "No finding highlights."} Use arrow keys to move the selection, plus and minus to zoom, zero to fit, and T for the table view.`;
 
   return (
     <div className="matrix-panel" data-testid="matrix-panel">
@@ -951,14 +965,14 @@ function MatrixPanelView({
             title={
               data.repeat.unitWarp === data.columns && data.repeat.unitWeft === data.rows
                 ? "The repeat unit equals the full pattern"
-                : "Show only one repeat unit"
+                : "Show one repeat unit"
             }
           >
             Repeat unit <span className="segmented__meta">{data.repeat.unitWeft}×{data.repeat.unitWarp}</span>
           </button>
         </div>
         <div className="matrix-toolbar__group" role="group" aria-label="Zoom and pan">
-          <Hint label="Zoom out (−)">
+          <Hint label="Zoom out">
             <button type="button" className="icon-btn" aria-label="Zoom out" onClick={() => zoomBy(1 / 1.25)}>
               <Minus size={16} aria-hidden="true" />
             </button>
@@ -966,33 +980,18 @@ function MatrixPanelView({
           <span className="zoom-readout" aria-live="polite" title="Zoom relative to fit">
             {zoomLabel}%
           </span>
-          <Hint label="Zoom in (+)">
+          <Hint label="Zoom in">
             <button type="button" className="icon-btn" aria-label="Zoom in" onClick={() => zoomBy(1.25)}>
               <Plus size={16} aria-hidden="true" />
             </button>
           </Hint>
-          <Hint label="Fit to view (0)">
+          <Hint label="Fit to view">
             <button type="button" className="btn btn--quiet btn--sm" aria-label="Fit matrix to view" onClick={fit}>
               <Crosshair size={14} aria-hidden="true" /> Fit
             </button>
           </Hint>
-          <Hint label="Refit and clear zoom">
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label="Reset view"
-              onClick={() => {
-                setView("expanded");
-                transformRef.current = fitTransform(data.columns, data.rows, size.w, size.h);
-                syncZoomLabel();
-                requestDraw();
-              }}
-            >
-              <RotateCcw size={15} aria-hidden="true" />
-            </button>
-          </Hint>
           <span className="matrix-toolbar__divider" aria-hidden="true" />
-          <Hint label="Accessible table alternative (T)">
+          <Hint label="Table view">
             <button
               type="button"
               className={clsx("btn btn--quiet btn--sm", (tableOpen || !canvasAvailable) && "is-active")}
@@ -1030,8 +1029,8 @@ function MatrixPanelView({
             <Grid2x2 size={20} aria-hidden="true" />
             <div>
               <p>
-                <strong>Canvas 2D is unavailable here.</strong> The accessible table below is the full
-                equivalent for inspecting and selecting cells.
+                <strong>Canvas 2D is unavailable here.</strong> The table below does the same job for
+                inspecting and selecting cells.
               </p>
               <p className="meta-text">
                 Matrix {data.rows} picks × {data.columns} ends · {stats.warpOver} warp-over ·{" "}
@@ -1050,91 +1049,38 @@ function MatrixPanelView({
       </div>
 
       <div className="matrix-readout" aria-live="polite">
-        <div className="matrix-readout__coords">
-          {selection ? (
-            <>
-              <span className="matrix-readout__selected">
-                <span className="matrix-readout__dot" aria-hidden="true" />
-                Selected: end {selection.x + 1} · pick {selection.y + 1}
-              </span>
-              <span className="meta-text">
-                {view === "expanded"
-                  ? "full pattern coordinate"
-                  : `shown at repeat-unit position ${(selection.x % vw) + 1}, ${(selection.y % vh) + 1} (repeats every ${vw} ends / ${vh} picks)`}
-              </span>
-            </>
-          ) : (
-            <span className="meta-text">Click a cell or use the arrow keys to inspect it.</span>
-          )}
-        </div>
-        <div className="matrix-readout__hover">
-          {hoverCoord && hoverBinary != null ? (
-            <span className="meta-text">
-              Hover: end {hoverCoord.x + 1}, pick {hoverCoord.y + 1} ·{" "}
-              {hoverBinary ? "warp over (1)" : "weft over (0)"}
-            </span>
-          ) : (
-            <span className="meta-text">Drag to pan · Ctrl/⌘ + scroll to zoom</span>
-          )}
-        </div>
-      </div>
-
-      <div className="matrix-legend" aria-label="Legend">
-        <span className="matrix-legend__item">
-          <span className="matrix-legend__axis" aria-hidden="true">↓</span> Rows = picks (weft)
-        </span>
-        <span className="matrix-legend__item">
-          <span className="matrix-legend__axis" aria-hidden="true">→</span> Columns = ends (warp)
-        </span>
-        <span className="matrix-legend__item">
-          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-            <rect width="14" height="14" rx="2" fill="#181d27" />
-            <line x1="7" y1="3.5" x2="7" y2="10.5" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
-          </svg>
-          1 = warp over
-        </span>
-        <span className="matrix-legend__item">
-          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-            <rect width="14" height="14" rx="2" fill="#cce7ff" />
-            <line x1="3.5" y1="7" x2="10.5" y2="7" stroke="#0b3f7a" strokeWidth="2" strokeLinecap="round" />
-          </svg>
-          0 = weft over
-        </span>
-        <span className="matrix-legend__item">
-          <span className="legend-dash" aria-hidden="true" /> Repeat boundary ({data.repeat.unitWarp}×
-          {data.repeat.unitWeft})
-        </span>
-        {data.previewCells ? (
-          <span className="matrix-legend__item">
-            <span className="legend-swatch" aria-hidden="true" /> Yarn colour from preview
+        {selection ? (
+          <span className="matrix-readout__selected">
+            End {selection.x + 1} · Pick {selection.y + 1} ·{" "}
+            {(data.cells[selection.y]?.[selection.x] ?? 0) ? "warp over" : "weft over"}
           </span>
-        ) : null}
-        <span className="matrix-legend__item">
-          <span className="legend-finding" aria-hidden="true">!</span> Validation coordinate
-        </span>
-        {simActive || committedRowCount != null ? (
-          <span className="matrix-legend__item">
-            <span className="legend-rail" aria-hidden="true" /> Committed {committedRowCount ?? 0} /{" "}
-            {data.rows} picks
-            {currentPick != null ? ` · next pick ${Math.min(data.rows, currentPick + 1)}` : ""}
+        ) : hoverCoord && hoverBinary != null ? (
+          <span className="meta-text">
+            End {hoverCoord.x + 1} · Pick {hoverCoord.y + 1} ·{" "}
+            {hoverBinary ? "warp over" : "weft over"}
           </span>
-        ) : null}
-      </div>
-
-      <div id="matrix-table-region">
-        {showTable && table ? (
-          table
         ) : (
-          <p className="matrix-table-hint">
-            <Table2 size={13} aria-hidden="true" /> Need a text version? Toggle{" "}
-            <button type="button" className="link-btn" onClick={() => setTableOpen(true)}>
-              Table view
-            </button>{" "}
-            for a grid you can read with a screen reader. Summary: {data.rows} picks × {data.columns} ends,{" "}
-            {stats.warpOver} warp-over cells, {stats.weftOver} weft-over cells.
-          </p>
+          <span className="meta-text">
+            Click a cell to inspect it. Drag to pan · Ctrl/⌘ + scroll to zoom.
+          </span>
         )}
+        <details className="matrix-help-details">
+          <summary>How to read this grid</summary>
+          <p>
+            Rows are picks (weft), columns are ends (warp). 1 means warp over weft, 0 means weft
+            over warp. Drag to pan, hold Control or Command while scrolling to zoom, arrow keys move
+            the selection, plus and minus zoom, 0 fits, and T toggles the table.
+          </p>
+          <p>
+            {data.rows} picks × {data.columns} ends · repeat {data.repeat.unitWeft} ×{" "}
+            {data.repeat.unitWarp} · {stats.warpOver} warp-over cells · {stats.weftOver} weft-over
+            cells
+            {data.previewCells ? " · colors follow the cloth preview" : ""}
+          </p>
+        </details>
       </div>
+
+      <div id="matrix-table-region">{showTable && table ? table : null}</div>
 
       <p className="sr-only" data-testid="matrix-summary">
         Matrix: {data.rows} picks by {data.columns} ends. {stats.warpOver} warp-over cells and{" "}

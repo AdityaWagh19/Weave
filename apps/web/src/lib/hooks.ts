@@ -138,7 +138,7 @@ export function useMediaQuery(query: string): boolean {
 }
 
 export function shortHash(hash: string | null | undefined, length = 10): string {
-  if (!hash) return "—";
+  if (!hash) return "–";
   const value = hash.replace(/^sha256:/i, "");
   return value.length > length ? `${value.slice(0, length)}…` : value;
 }
@@ -151,7 +151,7 @@ export function titleCase(value: string): string {
 }
 
 export function formatTimestamp(value: string | undefined | null): string {
-  if (!value) return "—";
+  if (!value) return "–";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   return date.toLocaleString(undefined, {

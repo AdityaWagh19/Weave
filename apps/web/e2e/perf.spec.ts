@@ -12,9 +12,10 @@ test("NFR-PERF-06: 256x256 matrix loads and 2D interactions stay responsive", as
 
   const submitStarted = Date.now();
   await page.getByRole("button", { name: /Weave this design/i }).click();
-  await expect(page.getByRole("heading", { name: /Matrix, cell by cell/i })).toBeVisible({
+  await expect(page.getByRole("tab", { name: "Cloth" })).toBeVisible({
     timeout: 30_000,
   });
+  await page.getByRole("button", { name: "2D pattern" }).click();
   await expect(page.getByTestId("matrix-canvas")).toBeVisible();
   const endToEndMs = Date.now() - submitStarted;
 

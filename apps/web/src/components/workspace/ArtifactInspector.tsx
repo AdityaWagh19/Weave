@@ -19,32 +19,48 @@ import {
 export interface ArtifactEntry {
   hash: string;
   artifactType: string;
+  /** Distinct, human-readable row label (validation rows name their stage). */
+  displayLabel: string;
   mediaType: string | null;
   sizeBytes: number | null;
   uri: string | null;
   source: "backend" | "derived";
 }
 
+const VALIDATION_STAGE_LABELS = ["Pattern validation", "Draft validation", "Simulation validation"];
+
 export function buildArtifactInventory(run: DesignRun): ArtifactEntry[] {
   if (Array.isArray(run.artifacts) && run.artifacts.length > 0) {
+    let validationIndex = 0;
     return run.artifacts
       .filter((item) => item && typeof item.hash === "string")
-      .map((item) => ({
-        hash: item.hash,
-        artifactType: item.artifact_type ?? "artifact",
-        mediaType: item.media_type ?? null,
-        sizeBytes: typeof item.size_bytes === "number" ? item.size_bytes : null,
-        uri: item.uri ?? null,
-        source: "backend" as const,
-      }));
+      .map((item) => {
+        const artifactType = item.artifact_type ?? "artifact";
+        let displayLabel = artifactType;
+        if (artifactType === "validation_report") {
+          displayLabel =
+            VALIDATION_STAGE_LABELS[validationIndex] ?? `Validation report ${validationIndex + 1}`;
+          validationIndex += 1;
+        }
+        return {
+          hash: item.hash,
+          artifactType,
+          displayLabel,
+          mediaType: item.media_type ?? null,
+          sizeBytes: typeof item.size_bytes === "number" ? item.size_bytes : null,
+          uri: item.uri ?? null,
+          source: "backend" as const,
+        };
+      });
   }
   const derived: ArtifactEntry[] = [];
-  const push = (hash: unknown, artifactType: string, mediaType?: string) => {
+  const push = (hash: unknown, artifactType: string, mediaType?: string, displayLabel?: string) => {
     if (typeof hash !== "string" || hash.length === 0) return;
     if (derived.some((entry) => entry.hash === hash && entry.artifactType === artifactType)) return;
     derived.push({
       hash,
       artifactType,
+      displayLabel: displayLabel ?? artifactType,
       mediaType: mediaType ?? null,
       sizeBytes: null,
       uri: null,
@@ -53,7 +69,8 @@ export function buildArtifactInventory(run: DesignRun): ArtifactEntry[] {
   };
   if (typeof run.ir_hash === "string") push(run.ir_hash, "weave_ir", "application/json");
   if (run.pattern?.artifact_hash) push(run.pattern.artifact_hash, "pattern", "application/json");
-  if (run.validation?.report_hash) push(run.validation.report_hash, "validation_report", "application/json");
+  if (run.validation?.report_hash)
+    push(run.validation.report_hash, "validation_report", "application/json", "Pattern validation");
   if (run.draft?.draft_hash) push(run.draft.draft_hash, "draft", "application/json");
   if (run.simulation?.simulation_hash) push(run.simulation.simulation_hash, "simulation", "application/json");
   if (run.simulation?.final_matrix_hash) push(run.simulation.final_matrix_hash, "final_matrix", "application/json");
@@ -78,7 +95,7 @@ function patternView(run: DesignRun): string | null {
     lines.push("matrix (rows = picks, columns = ends; 0/1 row strings):", ...rowStrings.slice(0, limit));
     if (rowStrings.length > limit)
       lines.push(
-        `… ${rowStrings.length - limit} more rows omitted for display (the full matrix has ${rowStrings.length} rows).`,
+        `… ${rowStrings.length - limit} more rows omitted from this view (the full matrix has ${rowStrings.length} rows).`,
       );
   }
   return lines.join("\n");
@@ -106,12 +123,12 @@ function ManualFallback({
       return {
         ok: trimmed.length > 0,
         message: trimmed
-          ? `${trimmed.split("\n").length} lines · ${trimmed.length} characters — inspected as plain text only.`
+          ? `${trimmed.split("\n").length} lines · ${trimmed.length} characters. Inspected as plain text only.`
           : "Paste DSL source to inspect it. The browser doesn't parse it as a weave program.",
       };
     }
     if (!trimmed) {
-      return { ok: false, message: "Paste a DesignSpec JSON document to check its JSON syntax." };
+      return { ok: false, message: "Paste a DesignSpec JSON document to check its syntax." };
     }
     try {
       const parsed = JSON.parse(trimmed);
@@ -126,9 +143,17 @@ function ManualFallback({
           .join(", ")}${keys.length > 8 ? "…" : ""}`,
       };
     } catch (error) {
+      const raw = error instanceof Error ? error.message : "";
+      const lineColumn = raw.match(/line\s+(\d+)\s+column\s+(\d+)/i);
+      const position = raw.match(/position\s+(\d+)/i);
+      const detail = lineColumn
+        ? ` Line ${lineColumn[1]}, column ${lineColumn[2]}.`
+        : position
+          ? ` Near character ${position[1]}.`
+          : "";
       return {
         ok: false,
-        message: `JSON syntax error: ${error instanceof Error ? error.message : "could not parse"}`,
+        message: `That JSON could not be read. Check the punctuation and try again.${detail}`,
       };
     }
   }, [kind, trimmed]);
@@ -157,11 +182,11 @@ function ManualFallback({
             <PenLine size={16} aria-hidden="true" /> Manual DSL / DesignSpec fallback
           </h4>
           <p className="manual-fallback__lead">
-            For development and fallback. Text pasted here is inspected in your browser and never
+            For development and fallback. Text pasted here is inspected in your browser. It is never
             compiled, validated or sent.
           </p>
         </div>
-        <div className="segmented" role="group" aria-label="Manual input kind">
+        <div className="segmented" role="group" aria-label="Manual input type">
           <button
             type="button"
             className={clsx("segmented__btn", kind === "dsl" && "is-active")}
@@ -191,7 +216,7 @@ function ManualFallback({
             setText(kind === "dsl" ? DEFAULT_DSL_SAMPLE : JSON.stringify(run.design_spec ?? {}, null, 2))
           }
         >
-          {kind === "dsl" ? "Insert DSL example" : "Insert shape example"}
+          {kind === "dsl" ? "Insert DSL example" : "Insert JSON example"}
         </button>
         <button
           type="button"
@@ -209,14 +234,15 @@ function ManualFallback({
           {parseState.ok ? "Inspectable" : "Awaiting input"}
         </StatusChip>
       </div>
-      <label htmlFor="manual-fallback-input" className="sr-only">
-        {kind === "dsl" ? "DSL source for inspection" : "DesignSpec JSON for inspection"}
+      <label htmlFor="manual-fallback-input" className="manual-fallback__label">
+        {kind === "dsl" ? "DSL source to inspect" : "DesignSpec JSON to inspect"}
       </label>
       <textarea
         id="manual-fallback-input"
         className="manual-fallback__textarea"
         rows={10}
         spellCheck={false}
+        aria-describedby="manual-fallback-notice"
         value={text}
         onChange={(event) => setText(event.target.value)}
         placeholder={
@@ -233,12 +259,11 @@ function ManualFallback({
         <span aria-hidden="true">{parseState.ok ? "✓ " : "– "}</span>
         {parseState.message}
       </p>
-      <div className="manual-fallback__notice" role="note">
+      <div id="manual-fallback-notice" className="manual-fallback__notice" role="note">
         <FileJson size={16} aria-hidden="true" />
         <p>
-          <strong>Inspection only — nothing is compiled, validated or sent.</strong> This client has no
-          manual compile endpoint, so the browser never runs the pipeline on pasted text. Use the brief
-          composer for real results.
+          <strong>Inspection only. Nothing is compiled, validated or sent.</strong> Pasted text is
+          checked in your browser only. Start from a brief in the studio to weave a real design.
         </p>
       </div>
     </div>
@@ -276,7 +301,7 @@ function ArtifactInspectorView({
       eyebrow="Artifacts"
       title="Hashes, source & exports."
       titleId="artifacts-title"
-      lede="The documents behind this result. Copy a hash, open the source, or inspect a draft manually."
+      lede="The documents behind this result. Copy a hash, open the source, or inspect text manually."
       meta={
         <Tag mono>
           {inventory.length} {inventory.length === 1 ? "artifact" : "artifacts"}
@@ -293,21 +318,21 @@ function ArtifactInspectorView({
         >
           {inventory.length === 0 ? (
             <EmptyState tone="mist" title="No artifacts in this result">
-              No artifact hashes were reported, and none could be derived from the result fields.
+              No artifact hashes were reported, and none could be derived from this result.
             </EmptyState>
           ) : (
             <>
               {derivedOnly ? (
                 <p className="artifact-note" role="note">
-                  The server didn&apos;t return an artifact list, so these entries were derived from the
-                  result&apos;s hashes and report ids.
+                  This result has no artifact list, so these entries are built from its hashes and
+                  report IDs.
                 </p>
               ) : null}
               <ul className="artifact-list">
                 {inventory.map((entry, index) => (
                   <li key={`${entry.artifactType}-${entry.hash}-${index}`} className="artifact-row">
                     <div className="artifact-row__top">
-                      <span className="artifact-row__type">{entry.artifactType}</span>
+                      <span className="artifact-row__type">{entry.displayLabel}</span>
                       <span className="artifact-row__tags">
                         {entry.mediaType ? (
                           <Tag mono>{entry.mediaType.split(";")[0]}</Tag>
@@ -323,7 +348,7 @@ function ArtifactInspectorView({
                       <button
                         type="button"
                         className="icon-btn icon-btn--sm"
-                        aria-label={`Copy full ${entry.artifactType} hash`}
+                        aria-label={`Copy full ${entry.displayLabel} hash`}
                         onClick={async () => {
                           const ok = await copyTextToClipboard(entry.hash);
                           if (ok) {
@@ -333,9 +358,9 @@ function ArtifactInspectorView({
                                 setCopiedHash((current) => (current === entry.hash ? null : current)),
                               1500,
                             );
-                            onToast(`${entry.artifactType} hash copied.`);
+                            onToast(`${entry.displayLabel} hash copied.`);
                           } else {
-                            onToast("Clipboard is unavailable — select the hash and copy it manually.");
+                            onToast("Clipboard is unavailable. Select the hash and copy it manually.");
                           }
                         }}
                       >
@@ -432,7 +457,7 @@ function ArtifactInspectorView({
               <CodePanel
                 text={specText}
                 label="DesignSpec JSON"
-                emptyLabel="No DesignSpec in this result — the interpreter returned clarifications or declined the request."
+                emptyLabel="No DesignSpec in this result. WEAVE asked for more details or declined the request."
                 onToast={onToast}
               />
             </Tabs.Content>
@@ -440,7 +465,7 @@ function ArtifactInspectorView({
               <CodePanel
                 text={run.dsl_source ?? null}
                 label="DSL source"
-                emptyLabel="No DSL source in this result — the DSL emitter only runs after a validated DesignSpec."
+                emptyLabel="No DSL source in this result. The DSL emitter only runs after a validated design spec."
                 onToast={onToast}
               />
             </Tabs.Content>
@@ -451,7 +476,7 @@ function ArtifactInspectorView({
                 emptyLabel={
                   run.ir_hash
                     ? `The IR body wasn't included in this response; only its hash is present (${shortHash(run.ir_hash, 20)}).`
-                    : "No canonical IR in this result."
+                    : "No IR in this result."
                 }
                 onToast={onToast}
               />
@@ -460,7 +485,7 @@ function ArtifactInspectorView({
               <CodePanel
                 text={patternText}
                 label="Pattern metadata"
-                emptyLabel="No pattern artifact in this result."
+                emptyLabel="No pattern in this result."
                 onToast={onToast}
               />
             </Tabs.Content>
@@ -468,7 +493,7 @@ function ArtifactInspectorView({
               <CodePanel
                 text={draftText}
                 label="Draft JSON"
-                emptyLabel="No draft artifact in this result."
+                emptyLabel="No draft in this result."
                 onToast={onToast}
               />
             </Tabs.Content>
@@ -476,7 +501,7 @@ function ArtifactInspectorView({
               <CodePanel
                 text={rawText}
                 label="Raw result JSON"
-                emptyLabel="No result payload."
+                emptyLabel="No result data."
                 onToast={onToast}
               />
             </Tabs.Content>

@@ -14,7 +14,7 @@ const WAVES = [
 const BANDS = [
   {
     word: "Brief.",
-    caption: "01 — Say what you want to make, in plain words.",
+    caption: "01 · Say what you want to make, in plain words.",
     tone: "white",
     align: "left",
     mascot: "peach",
@@ -23,7 +23,7 @@ const BANDS = [
   },
   {
     word: "Structure.",
-    caption: "02 — See the spec, the checks and where each value came from.",
+    caption: "02 · See the design, the checks, and where each value came from.",
     tone: "sky",
     align: "right",
     mascot: "lavender",
@@ -32,7 +32,7 @@ const BANDS = [
   },
   {
     word: "Cloth.",
-    caption: "03 — Follow every pick before anything touches a loom.",
+    caption: "03 · Follow every pick before anything touches a loom.",
     tone: "white",
     align: "left",
     mascot: "solar",

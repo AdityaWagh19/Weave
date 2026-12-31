@@ -1,25 +1,28 @@
 import clsx from "clsx";
-import { ArrowUpRight, CornerDownLeft } from "lucide-react";
+import { CornerDownLeft } from "lucide-react";
 import { useId } from "react";
 
-import { DEMO_ENTRIES, STUDIO_EXAMPLES, type DemoKey } from "../../lib/demoMeta";
+import { STUDIO_EXAMPLES } from "../../lib/demoMeta";
+import { useMediaQuery } from "../../lib/hooks";
 import { ErrorCard } from "../ui";
 import type { ErrorInfo } from "../../api";
 
 export interface PromptComposerProps {
-  mode: "live" | "demo";
+  mode?: "live" | "demo";
   prompt: string;
   onPromptChange: (value: string) => void;
-  onSubmit: () => void;
+  /** Submit the brief. An explicit text is used by instant example tiles. */
+  onSubmit: (promptOverride?: string) => void;
   submitting?: boolean;
   progressLabel?: string | null;
   error?: ErrorInfo | null;
   onRetry?: () => void;
-  currentDemoKey?: string | null;
-  liveHref?: string;
-  /** Demo mode: true when a run is already displayed (its header owns the h1). */
-  hasRun?: boolean;
+  /** Tighter composer used inside the brief drawer. */
+  compact?: boolean;
 }
+
+const PLACEHOLDER =
+  "Design a scarf in 2/2 twill 8x8, colors navy and cream, 24 ends per cm, 22 picks per cm, 16 cm wide and 150 cm long, with a fringed finish.";
 
 function BriefForm({
   prompt,
@@ -29,19 +32,76 @@ function BriefForm({
   progressLabel,
   error,
   onRetry,
+  compact,
 }: Pick<
   PromptComposerProps,
-  "prompt" | "onPromptChange" | "onSubmit" | "submitting" | "progressLabel" | "error" | "onRetry"
+  "prompt" | "onPromptChange" | "onSubmit" | "submitting" | "progressLabel" | "error" | "onRetry" | "compact"
 >) {
   const inputId = useId();
   const hintId = useId();
+  const narrow = useMediaQuery("(max-width: 640px)");
   const trimmedLength = prompt.trim().length;
   const canSubmit = trimmedLength >= 3 && !submitting;
   const weaveExamples = STUDIO_EXAMPLES.filter((example) => example.kind === "weave");
   const edgeExamples = STUDIO_EXAMPLES.filter((example) => example.kind === "edge");
 
+  const runExample = (examplePrompt: string) => {
+    if (submitting) return;
+    onPromptChange(examplePrompt);
+    onSubmit(examplePrompt);
+  };
+
+  const examples = (
+    <div className="composer__examples">
+      <div className="example-group">
+        <span className="example-group__label">Try a weave</span>
+        <div className="example-list">
+          {weaveExamples.map((example) => (
+            <button
+              key={example.id}
+              type="button"
+              className="example-btn"
+              onClick={() => runExample(example.prompt)}
+              disabled={submitting}
+              aria-label={`${example.label}: ${example.hint}`}
+            >
+              <span className="example-btn__label">{example.label}</span>
+              <span className="example-btn__hint">{example.hint}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="example-group">
+        <span className="example-group__label">See how it handles edge cases</span>
+        <div className="example-list">
+          {edgeExamples.map((example) => (
+            <button
+              key={example.id}
+              type="button"
+              className="example-btn example-btn--edge"
+              onClick={() => runExample(example.prompt)}
+              disabled={submitting}
+              aria-label={`${example.label}: ${example.hint}`}
+            >
+              <span className="example-btn__label">{example.label}</span>
+              <span className="example-btn__hint">{example.hint}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+
+  const collapsedExamples = compact || narrow;
+
   return (
-    <div className={clsx("composer-panel ws-panel", submitting && "is-busy")}>
+    <div
+      className={clsx(
+        "composer-panel ws-panel",
+        compact && "composer-panel--compact",
+        submitting && "is-busy",
+      )}
+    >
       <form
         className="composer__form"
         aria-label="Weave a design from a brief"
@@ -54,9 +114,6 @@ function BriefForm({
           <label htmlFor={inputId} className="field-label">
             Your brief
           </label>
-          <span className="composer__count" aria-live="off">
-            {trimmedLength} {trimmedLength === 1 ? "character" : "characters"}
-          </span>
         </div>
 
         <textarea
@@ -64,59 +121,32 @@ function BriefForm({
           className="composer__textarea"
           value={prompt}
           onChange={(event) => onPromptChange(event.target.value)}
-          rows={5}
-          placeholder="Design a scarf in 2/2 twill 8x8, colours navy and cream, 24 ends per cm, 22 picks per cm, 16 cm wide and 150 cm long, with a fringed finish."
+          rows={compact ? 3 : 5}
+          placeholder={PLACEHOLDER}
           aria-describedby={hintId}
           disabled={submitting}
           spellCheck
         />
         <p id={hintId} className="composer__hint">
-          A useful brief names the object, structure and repeat, colours, density and finished size.
+          Name the object, weave, repeat, colors, density and size. Missing details come back as a
+          question.
         </p>
 
-        <div className="composer__examples">
-          <div className="example-group">
-            <span className="example-group__label">Try a weave</span>
-            <div className="example-list">
-              {weaveExamples.map((example) => (
-                <button
-                  key={example.id}
-                  type="button"
-                  className="example-btn"
-                  onClick={() => onPromptChange(example.prompt)}
-                  disabled={submitting}
-                >
-                  <span className="example-btn__label">{example.label}</span>
-                  <span className="example-btn__hint">{example.hint}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="example-group">
-            <span className="example-group__label">See how it handles edge cases</span>
-            <div className="example-list">
-              {edgeExamples.map((example) => (
-                <button
-                  key={example.id}
-                  type="button"
-                  className="example-btn example-btn--edge"
-                  onClick={() => onPromptChange(example.prompt)}
-                  disabled={submitting}
-                >
-                  <span className="example-btn__label">{example.label}</span>
-                  <span className="example-btn__hint">{example.hint}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
         {error ? (
-          <ErrorCard error={error} title="The design request didn't complete" onRetry={onRetry} />
+          <ErrorCard
+            error={error}
+            title="That request did not finish"
+            onRetry={onRetry}
+            showMeta={false}
+          />
         ) : null}
 
         <div className="composer__actions">
-          <button type="submit" className="btn btn--primary btn--lg" disabled={!canSubmit}>
+          <button
+            type="submit"
+            className={clsx("btn btn--primary", compact ? "btn--sm composer__submit" : "btn--lg")}
+            disabled={!canSubmit}
+          >
             {submitting ? (
               <>
                 <span className="spinner" aria-hidden="true" />
@@ -125,76 +155,34 @@ function BriefForm({
             ) : (
               <>
                 Weave this design
-                <CornerDownLeft size={16} aria-hidden="true" />
+                <CornerDownLeft size={compact ? 14 : 16} aria-hidden="true" />
               </>
             )}
           </button>
           <button
             type="button"
-            className="btn btn--secondary btn--lg"
+            className={clsx(compact ? "btn btn--quiet btn--sm" : "btn btn--secondary btn--lg")}
             onClick={() => onPromptChange("")}
             disabled={submitting || prompt.length === 0}
           >
             Clear
           </button>
-          <p className="composer__status" role="status" aria-live="polite">
-            {submitting
-              ? "Interpreting, checking, drafting and simulating on the server."
-              : "Runs on the server — nothing is validated in your browser."}
-          </p>
         </div>
+
+        {collapsedExamples ? (
+          <details className="composer__examples-details">
+            <summary>Try an example</summary>
+            {examples}
+          </details>
+        ) : (
+          examples
+        )}
       </form>
     </div>
   );
 }
 
-function SampleBar({
-  currentDemoKey,
-  liveHref,
-  hasRun,
-}: {
-  currentDemoKey?: string | null;
-  liveHref: string;
-  hasRun: boolean;
-}) {
-  return (
-    <section className="sample-bar" aria-label="Sample fixture">
-      <div className="sample-bar__top">
-        <div className="sample-bar__intro">
-          <p className="eyebrow">Sample fixture</p>
-          {!hasRun ? <h1 className="sample-bar__title">Design workspace</h1> : null}
-          <p className="sample-bar__note">
-            Frozen output from the local WEAVE core — not live backend state. Exports are built in your
-            browser from this bundle.
-          </p>
-        </div>
-        <a href={liveHref} className="btn btn--primary btn--sm">
-          Weave your own <ArrowUpRight size={15} aria-hidden="true" />
-        </a>
-      </div>
-      <nav className="sample-tabs" aria-label="Sample designs">
-        {DEMO_ENTRIES.map((entry) => {
-          const active = currentDemoKey === entry.key;
-          const label = entry.name.replace(/\s+example$/i, "");
-          return (
-            <a
-              key={entry.key}
-              href={`#/demo/${entry.key}`}
-              className={clsx("sample-tab", active && "is-active")}
-              aria-current={active ? "page" : undefined}
-              title={entry.kicker}
-            >
-              {label}
-            </a>
-          );
-        })}
-      </nav>
-    </section>
-  );
-}
-
 export function PromptComposer({
-  mode,
   prompt,
   onPromptChange,
   onSubmit,
@@ -202,13 +190,8 @@ export function PromptComposer({
   progressLabel,
   error,
   onRetry,
-  currentDemoKey,
-  liveHref = "#/studio",
-  hasRun = false,
+  compact = false,
 }: PromptComposerProps) {
-  if (mode === "demo") {
-    return <SampleBar currentDemoKey={currentDemoKey} liveHref={liveHref} hasRun={hasRun} />;
-  }
   return (
     <BriefForm
       prompt={prompt}
@@ -218,8 +201,7 @@ export function PromptComposer({
       progressLabel={progressLabel}
       error={error}
       onRetry={onRetry}
+      compact={compact}
     />
   );
 }
-
-export type { DemoKey };

@@ -23,7 +23,7 @@ import { loadDemoData } from "../../lib/demo";
 import { demoEntryByKey } from "../../lib/demoMeta";
 import type { DesignRun } from "../../types";
 import { twillMatrix } from "../landing/structures";
-import { ErrorCard, LoadingPanel, StatusChip } from "../ui";
+import { ErrorCard, LoadingPanel } from "../ui";
 
 type Dict = Record<string, unknown>;
 
@@ -40,49 +40,49 @@ const STEPS = [
     label: "Brief",
     eyebrow: "The brief",
     title: "Start with a plain sentence.",
-    lede: "This is the exact brief from the frozen sample run. It names an object, a structure, a repeat, colours, densities, a size and a finish — enough for WEAVE to check every detail.",
+    lede: "This brief names an object, a structure, a repeat, colors, densities, a size, and a finish, enough for WEAVE to check every detail.",
   },
   {
     key: "interpretation",
     label: "Interpretation",
     eyebrow: "Interpretation",
-    title: "The sentence becomes a structured spec.",
-    lede: "The deterministic baseline interpreter reads the brief into a DesignSpec. Every value is shown with where it came from — nothing is invented and nothing is hidden.",
+    title: "Your sentence becomes a design spec.",
+    lede: "A rule-based reader turns the brief into a design spec. Every value shows where it came from. Nothing is invented and nothing is hidden.",
   },
   {
     key: "clarify",
     label: "Clarify",
     eyebrow: "Clarify",
     title: "When a brief is missing something, WEAVE asks.",
-    lede: "A vague brief stops at a concrete question instead of guessing. Try the ambiguous sample and see how a follow-up answer becomes a valid spec.",
+    lede: "A vague brief gets a concrete question instead of a guess. Try the vague sample and see how a follow-up answer becomes a valid design.",
   },
   {
     key: "source",
-    label: "DSL & schema",
+    label: "Source",
     eyebrow: "Structured source",
-    title: "A canonical source file and an inspectable schema.",
-    lede: "The spec is emitted as .weave DSL, then compiled into a hash-linked representation. Here is the real source from the frozen run, line for line.",
+    title: "A plain source file you can read and check.",
+    lede: "The design is written as a .weave source file, then compiled into a linked record. Here is the source from this sample, line for line.",
   },
   {
     key: "validation",
-    label: "Validation",
-    eyebrow: "Validation",
+    label: "Checks",
+    eyebrow: "Checks",
     title: "Rules run before the loom does.",
-    lede: "Pattern validation checks the generated matrix against explicit rules. Passing is specific — and so is failing: every finding carries a rule ID, a message and exact coordinates.",
+    lede: "The checks compare the 2D pattern against explicit rules. Passing is specific, and so is failing: every finding carries a plain message and exact coordinates.",
   },
   {
     key: "result",
     label: "Result",
     eyebrow: "Result",
-    title: "A validated, simulated, exportable design.",
-    lede: "Everything lines up: the validated pattern, the 4-shaft draft, a completed simulation that matches the pattern, and a preview you can export.",
+    title: "A checked design, simulated and ready to export.",
+    lede: "Everything lines up: the checked 2D pattern, the 4-shaft draft, a finished simulation that matches the pattern, and a cloth preview you can export.",
   },
 ] as const;
 
 type StepKey = (typeof STEPS)[number]["key"];
 
 /* -------------------------------------------------------------------------- */
-/* Small value readers — the fixtures are real JSON, read defensively          */
+/* Small value readers: the sample data is real JSON, read defensively        */
 /* -------------------------------------------------------------------------- */
 
 function asDict(value: unknown): Dict {
@@ -97,7 +97,7 @@ function asString(value: unknown): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
 }
 
-function text(value: unknown, fallback = "—"): string {
+function text(value: unknown, fallback = "n/a"): string {
   if (typeof value === "string" && value.length > 0) return value;
   if (typeof value === "number" || typeof value === "boolean") return String(value);
   if (Array.isArray(value)) return value.map((item) => text(item, "")).filter(Boolean).join("; ");
@@ -105,17 +105,17 @@ function text(value: unknown, fallback = "—"): string {
 }
 
 function titleWord(value: string | null): string {
-  if (!value) return "—";
+  if (!value) return "Not stated";
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
 function listJoin(value: unknown): string {
   const items = asArray(value).map((item) => text(item, "")).filter(Boolean);
-  return items.length > 0 ? items.join(", ") : "—";
+  return items.length > 0 ? items.join(", ") : "n/a";
 }
 
 /* -------------------------------------------------------------------------- */
-/* Step 1 — the brief                                                          */
+/* Step 1: the brief                                                          */
 /* -------------------------------------------------------------------------- */
 
 function BriefStep({ run }: { run: DesignRun }) {
@@ -127,9 +127,6 @@ function BriefStep({ run }: { run: DesignRun }) {
           <label htmlFor="e2e-brief-prompt" className="field-label">
             The brief, as written
           </label>
-          <StatusChip tone="ok" symbol="✓" size="sm">
-            OK
-          </StatusChip>
         </div>
         <textarea
           id="e2e-brief-prompt"
@@ -141,8 +138,7 @@ function BriefStep({ run }: { run: DesignRun }) {
           aria-describedby="e2e-brief-hint"
         />
         <div className="e2e-brief__foot">
-          <span id="e2e-brief-hint">Frozen run · dsg_demo_scarf · “Navy &amp; cream twill scarf”</span>
-          <span>{prompt.length} characters</span>
+          <span id="e2e-brief-hint">Navy &amp; cream twill scarf</span>
         </div>
       </div>
       <div className="e2e-brief__side">
@@ -163,7 +159,7 @@ function BriefStep({ run }: { run: DesignRun }) {
           <li>
             <Check size={15} aria-hidden="true" />
             <span>
-              Yarns: <strong>navy &amp; cream</strong> — 24 ends/cm warp, 22 picks/cm weft
+              Yarns: <strong>navy &amp; cream</strong>, 24 ends/cm warp, 22 picks/cm weft
             </span>
           </li>
           <li>
@@ -174,8 +170,7 @@ function BriefStep({ run }: { run: DesignRun }) {
           </li>
         </ul>
         <p className="e2e-honest-note">
-          On the live path the deterministic baseline interpreter reads the brief. No LLM, API key
-          or network call is involved.
+          In the studio, a fixed rule-based reader handles the brief on your machine.
         </p>
       </div>
     </div>
@@ -183,7 +178,7 @@ function BriefStep({ run }: { run: DesignRun }) {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Step 2 — interpretation                                                     */
+/* Step 2: interpretation                                                     */
 /* -------------------------------------------------------------------------- */
 
 function ProvTag({ source }: { source?: string | null }) {
@@ -250,7 +245,7 @@ function InterpretationStep({ run }: { run: DesignRun }) {
         <SpecField icon={<Shirt size={16} />} label="Product & context" source={provSource("application")}>
           <p className="spec-field__value">{titleWord(asString(application.product))}</p>
           <p className="spec-field__line">
-            Application · product: <code>{asString(application.product) ?? "—"}</code>
+            Application · product: <code>{asString(application.product) ?? "n/a"}</code>
           </p>
           <p className="spec-field__muted">
             {asString(application.use) || asString(application.style)
@@ -295,7 +290,7 @@ function InterpretationStep({ run }: { run: DesignRun }) {
           <p className="spec-field__muted">
             {asString(warp.material) || asString(weft.material)
               ? `Material: ${asString(warp.material) ?? asString(weft.material)}`
-              : "Fibre material was not stated."}
+              : "Fiber material was not stated."}
           </p>
         </SpecField>
 
@@ -313,7 +308,7 @@ function InterpretationStep({ run }: { run: DesignRun }) {
           <p className="spec-field__muted">
             Motifs and panels:{" "}
             {motifs.length === 0 && panels.length === 0
-              ? "none in this spec — the brief did not ask for one."
+              ? "none in this design. The brief did not ask for any."
               : `${motifs.length} motif(s), ${panels.length} panel(s).`}
           </p>
         </SpecField>
@@ -323,7 +318,7 @@ function InterpretationStep({ run }: { run: DesignRun }) {
         <div className="e2e-prov__summary">
           <p className="e2e-kicker">Where these values came from</p>
           <p>
-            Provenance is recorded for <strong>{Object.keys(prov).length}</strong> fields:{" "}
+            Sources are recorded for <strong>{Object.keys(prov).length}</strong> fields:{" "}
             <strong>{explicitCount}</strong> explicit · <strong>{inferredCount}</strong> inferred ·{" "}
             <strong>{defaultedCount}</strong> defaulted.
           </p>
@@ -339,18 +334,17 @@ function InterpretationStep({ run }: { run: DesignRun }) {
             <dt>
               <span className="prov prov--inferred">inferred</span>
             </dt>
-            <dd>Derived from frozen R1 rules, e.g. 2/2 means two ends over, two under.</dd>
+            <dd>Worked out from the rules. For example, 2/2 means two ends over, two under.</dd>
           </div>
           <div>
             <dt>
               <span className="prov prov--defaulted">defaulted</span>
             </dt>
-            <dd>An R1 default, labelled rather than hidden.</dd>
+            <dd>Filled in from a default value and marked as such.</dd>
           </div>
         </dl>
         <p className="e2e-honest-note">
-          Source: <code>design_spec</code> and <code>provenance</code> in the frozen run. Fields that are
-          absent from the spec are not shown as if they existed.
+          Fields that are not part of the design are left out, not filled in.
         </p>
       </div>
     </div>
@@ -358,7 +352,7 @@ function InterpretationStep({ run }: { run: DesignRun }) {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Step 3 — clarify                                                            */
+/* Step 3: clarify                                                            */
 /* -------------------------------------------------------------------------- */
 
 function ClarifyStep({ bundle }: { bundle: DemoBundle }) {
@@ -371,7 +365,6 @@ function ClarifyStep({ bundle }: { bundle: DemoBundle }) {
   const first = questions[0] ?? {};
   const question = asString(first.question) ?? "Which structure would you like to weave?";
   const reason = asString(first.reason) ?? "No supported structure was identified.";
-  const field = asString(first.field) ?? "structure";
   const candidates = asArray(first.candidates).map((item) => text(item));
 
   const unsupportedItems = asArray(unsupported.unsupported).map(asDict);
@@ -397,12 +390,12 @@ function ClarifyStep({ bundle }: { bundle: DemoBundle }) {
           </li>
           <li>
             <CheckCircle2 size={15} aria-hidden="true" />
-            <span>Colours, densities, size and finish read as stated</span>
+            <span>Colors, densities, size, and finish read as stated</span>
           </li>
         </ul>
         <p className="e2e-checks__note">
-          Nothing was missing or conflicting in this brief. Four parameter values were not written
-          out, so they were filled by rule and labelled: <strong>direction</strong> and{" "}
+          Nothing was missing or conflicting in this brief. Four values were not written out, so
+          they were filled in by rule and marked: <strong>direction</strong> and{" "}
           <strong>step</strong> (defaulted), <strong>warp over</strong> and <strong>weft over</strong>{" "}
           (inferred from the 2/2 variant).
         </p>
@@ -418,11 +411,9 @@ function ClarifyStep({ bundle }: { bundle: DemoBundle }) {
           data-testid="e2e-ambiguous-toggle"
         >
           {showAmbiguous ? <Minus size={14} aria-hidden="true" /> : <Plus size={14} aria-hidden="true" />}
-          {showAmbiguous ? "Hide the ambiguous brief" : "Try the ambiguous brief"}
+          {showAmbiguous ? "Hide the vague brief" : "Try the vague brief"}
         </button>
-        <span className="e2e-clarify__hint">
-          “{clarify.prompt}” · frozen run <code>dsg_demo_clarify</code>
-        </span>
+        <span className="e2e-clarify__hint">“{clarify.prompt}”</span>
       </div>
 
       {showAmbiguous ? (
@@ -430,13 +421,10 @@ function ClarifyStep({ bundle }: { bundle: DemoBundle }) {
           <article className="clarify-card">
             <header className="clarify-card__head">
               <span className="clarify-card__step">1 · The vague brief</span>
-              <StatusChip tone="warn" symbol="!" size="sm">
-                Clarify
-              </StatusChip>
             </header>
             <blockquote className="clarify-quote">“{clarify.prompt}”</blockquote>
             <p className="clarify-card__meta">
-              Status <code>clarify</code> — no matrix, draft or simulation is produced.
+              No pattern, draft, or simulation is made until the question is answered.
             </p>
           </article>
 
@@ -445,7 +433,6 @@ function ClarifyStep({ bundle }: { bundle: DemoBundle }) {
           <article className="clarify-card clarify-card--question">
             <header className="clarify-card__head">
               <span className="clarify-card__step">2 · WEAVE asks</span>
-              <span className="clarify-card__field">field: {field}</span>
             </header>
             <p className="clarify-question">{question}</p>
             <p className="clarify-reason">{reason}</p>
@@ -463,14 +450,12 @@ function ClarifyStep({ bundle }: { bundle: DemoBundle }) {
           <article className="clarify-card clarify-card--resolved">
             <header className="clarify-card__head">
               <span className="clarify-card__step">3 · A follow-up answer</span>
-              <StatusChip tone="ok" symbol="✓" size="sm">
-                OK
-              </StatusChip>
             </header>
             <blockquote className="clarify-quote clarify-quote--sm">“{scarf.prompt}”</blockquote>
             <p className="clarify-resolved">
-              Resolves to <strong>2/2 twill · 8 × 8 · navy &amp; cream · 16 × 150 cm · fringed finish</strong>{" "}
-              — a valid spec.
+              Resolves to{" "}
+              <strong>2/2 twill · 8 × 8 · navy &amp; cream · 16 × 150 cm · fringed finish</strong>, a
+              valid design.
             </p>
           </article>
         </div>
@@ -478,26 +463,23 @@ function ClarifyStep({ bundle }: { bundle: DemoBundle }) {
 
       {showAmbiguous ? (
         <p className="e2e-honest-note">
-          The clarify fixture records only the question. The follow-up answer shown here is this
-          walkthrough&apos;s scarf brief — a separate real frozen run (<code>dsg_demo_scarf</code>) that
-          supplies the missing structure and resolves to a valid spec.
+          This sample stops at the question. The follow-up answer shown here is the scarf brief
+          from this walkthrough, a separate sample run that supplies the missing structure and
+          resolves to a valid design.
         </p>
       ) : null}
 
       <details className="e2e-details">
-        <summary>What if a structure is outside the registry?</summary>
+        <summary>What if a structure is not supported?</summary>
         <div className="e2e-details__body">
           <p className="e2e-detail-quote">“{unsupported.prompt}”</p>
           <p className="e2e-detail-row">
-            <StatusChip tone="warn" symbol="!" size="sm">
-              Unsupported
-            </StatusChip>
             <span>
-              <strong>{text(unsupportedFirst.item, "waffle")}</strong> — {text(unsupportedFirst.reason, "outside the frozen R1 registry")}.
-              No substitute structure is guessed.
+              <strong>{titleWord(text(unsupportedFirst.item, "waffle"))}</strong>: not in the
+              supported list yet. No other structure is guessed in its place.
             </span>
           </p>
-          <p className="e2e-detail-label">Supported families in R1</p>
+          <p className="e2e-detail-label">Supported structure families</p>
           <div className="clarify-candidates">
             {supportedFamilies.map((family) => (
               <span key={family} className="clarify-candidate">
@@ -512,7 +494,7 @@ function ClarifyStep({ bundle }: { bundle: DemoBundle }) {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Step 4 — DSL source + schema table                                          */
+/* Step 4: source file + schema table                                         */
 /* -------------------------------------------------------------------------- */
 
 function legacyCopy(value: string): boolean {
@@ -602,7 +584,7 @@ function SourceStep({ run }: { run: DesignRun }) {
       ),
     },
     {
-      label: "Yarn systems",
+      label: "Yarns",
       value: (
         <>
           Warp: {listJoin(warp.colours)} · {text(warpDensity.amount)} {text(warpDensity.unit).replace(/_/g, " ")}
@@ -637,15 +619,7 @@ function SourceStep({ run }: { run: DesignRun }) {
     },
     {
       label: "Status",
-      value: (
-        <>
-          <code>{text(spec.status)}</code> · schema <code>{text(spec.schema_version)}</code>
-        </>
-      ),
-    },
-    {
-      label: "DesignSpec ID",
-      value: <code className="e2e-table__id">{text(spec.design_spec_id)}</code>,
+      value: <>{text(spec.status)}</>,
     },
   ];
 
@@ -705,11 +679,10 @@ function SourceStep({ run }: { run: DesignRun }) {
 
       <div className="e2e-schema">
         <div className="e2e-schema__head">
-          <h4>DesignSpec · key fields</h4>
-          <span className="meta-chip">schema {text(spec.schema_version)}</span>
+          <h4>Design spec · key fields</h4>
         </div>
         <table className="e2e-table">
-          <caption className="sr-only">Key fields of the DesignSpec from frozen run dsg_demo_scarf</caption>
+          <caption className="sr-only">Key fields of the design spec</caption>
           <tbody>
             {rows.map((row) => (
               <tr key={row.label}>
@@ -722,16 +695,14 @@ function SourceStep({ run }: { run: DesignRun }) {
       </div>
 
       <p className="e2e-honest-note e2e-source__note">
-        The source above is reproduced verbatim from <code>dsl_source</code>. The DSL is parsed and
-        compiled into a canonical, hash-linked intermediate representation (
-        <code>ir_hash</code> <code>{text(run.ir_hash).slice(0, 26)}…</code>).
+        WEAVE parses the .weave file and compiles it into a linked design record.
       </p>
     </div>
   );
 }
 
 /* -------------------------------------------------------------------------- */
-/* Step 5 — validation                                                         */
+/* Step 5: checks                                                             */
 /* -------------------------------------------------------------------------- */
 
 function ValidationStep({ main, invalid }: { main: DesignRun; invalid: DesignRun }) {
@@ -758,11 +729,8 @@ function ValidationStep({ main, invalid }: { main: DesignRun; invalid: DesignRun
           </span>
           <div>
             <p className="e2e-valid__status">Valid</p>
-            <p className="e2e-valid__sub">Pattern validation passed with no findings</p>
+            <p className="e2e-valid__sub">All pattern checks passed with no findings</p>
           </div>
-          <StatusChip tone="ok" symbol="✓" size="sm">
-            {text(validation.status)}
-          </StatusChip>
         </div>
         <dl className="e2e-stats">
           <div>
@@ -795,9 +763,7 @@ function ValidationStep({ main, invalid }: { main: DesignRun; invalid: DesignRun
           </ul>
         </div>
         <p className="e2e-honest-note">
-          Scope: pattern · validator {text(asDict(main.validation).validator_version, "0.1.0")} · rule set{" "}
-          {text(asDict(main.validation).rule_set_version, "1.0")}. Rules run in the core, not in your
-          browser.
+          These checks cover the 2D pattern before anything is sent to the loom.
         </p>
       </div>
 
@@ -813,24 +779,19 @@ function ValidationStep({ main, invalid }: { main: DesignRun; invalid: DesignRun
           {showFail ? <Minus size={14} aria-hidden="true" /> : <Plus size={14} aria-hidden="true" />}
           {showFail ? "Hide the failing check" : "See a failing check"}
         </button>
-        <span className="e2e-clarify__hint">
-          Frozen run <code>dsg_demo_invalid_symmetry</code>
-        </span>
+        <span className="e2e-clarify__hint">“{invalid.prompt}”</span>
       </div>
 
       {showFail ? (
         <div id="e2e-fail-panel" className="e2e-fail" data-testid="e2e-fail-panel">
           <div className="e2e-fail__head">
             <div>
-              <p className="e2e-fail__kicker">Frozen run · dsg_demo_invalid_symmetry</p>
+              <p className="e2e-fail__kicker">Failing check</p>
               <blockquote className="e2e-fail__prompt">“{invalid.prompt}”</blockquote>
             </div>
             <div className="e2e-fail__head-tags">
-              <StatusChip tone="error" symbol="✕" size="sm">
-                {text(invalidValidation.status, "invalid")}
-              </StatusChip>
               <span className="e2e-fail__tagline">
-                {text(invalidSummary.total, String(findings.length))} findings · {text(invalidSummary.errors, String(findings.length))} errors
+                {text(invalidSummary.total, String(findings.length))} findings, {text(invalidSummary.errors, String(findings.length))} errors
               </span>
             </div>
           </div>
@@ -838,13 +799,13 @@ function ValidationStep({ main, invalid }: { main: DesignRun; invalid: DesignRun
           <div className="e2e-fail__grid">
             <div className="e2e-fail__matrix">
               <div className="e2e-fail__matrix-head">
-                <span>Pattern matrix · 8 × 8</span>
-                <span className="e2e-fail__mismatch-count">{coordinateCount} mismatching cells</span>
+                <span>2D pattern · 8 × 8</span>
+                <span className="e2e-fail__mismatch-count">{coordinateCount} mismatched cells</span>
               </div>
               <div
                 className="e2e-mini-matrix"
                 role="img"
-                aria-label={`8 by 8 twill pattern matrix with ${coordinateCount} mismatching symmetry cells outlined`}
+                aria-label={`8 by 8 twill pattern with ${coordinateCount} mismatched symmetry cells outlined`}
               >
                 {matrix.map((row, y) =>
                   row.map((cell, x) => (
@@ -862,7 +823,7 @@ function ValidationStep({ main, invalid }: { main: DesignRun; invalid: DesignRun
               <div className="e2e-mini-matrix__legend">
                 <span><i className="mm-key mm-key--warp" /> warp over</span>
                 <span><i className="mm-key mm-key--weft" /> weft over</span>
-                <span><i className="mm-key mm-key--bad" /> mismatching cell</span>
+                <span><i className="mm-key mm-key--bad" /> mismatched cell</span>
               </div>
             </div>
 
@@ -870,8 +831,8 @@ function ValidationStep({ main, invalid }: { main: DesignRun; invalid: DesignRun
               {findings.map((finding, index) => {
                 const ruleId = text(finding.rule_id, `FINDING-${index + 1}`);
                 const coords = asArray(finding.coordinates).map(asDict);
-                const expected = text(finding.expected, "—");
-                const actual = text(finding.actual, "—");
+                const expected = text(finding.expected, "n/a");
+                const actual = text(finding.actual, "n/a");
                 const suggested = asString(finding.suggested_action);
                 return (
                   <article key={`${ruleId}-${index}`} className="finding-card">
@@ -916,14 +877,14 @@ function ValidationStep({ main, invalid }: { main: DesignRun; invalid: DesignRun
           <div className="e2e-fail__foot">
             <p>
               <strong>What this means:</strong> the brief asked for vertical symmetry on a 2/2 twill.
-              Mirrored columns disagree in {coordinateCount} cells — for example pick 0, end 0 mirrors to
-              pick 0, end 7. Validation reports both the conflict with the requested constraint (
+              Mirrored columns disagree in {coordinateCount} cells. For example, pick 0, end 0 should
+              match pick 0, end 7. The checks report the conflict with your constraint (
               <code>VAL-CON-001</code>) and the symmetry rule itself (<code>VAL-SYM-002</code>).
             </p>
             <p className="e2e-fail__stop">
-              Because validation failed, nothing downstream was produced: no draft, no simulation, no
-              preview. Rules run deterministically in the core — nothing is silently ignored or
-              auto-repaired.
+              Because the checks failed, nothing later in the pipeline was produced: no draft, no
+              simulation, and no cloth preview. Rules run the same way every time, and nothing is
+              silently ignored or auto-repaired.
             </p>
           </div>
         </div>
@@ -933,7 +894,7 @@ function ValidationStep({ main, invalid }: { main: DesignRun; invalid: DesignRun
 }
 
 /* -------------------------------------------------------------------------- */
-/* Step 6 — result                                                             */
+/* Step 6: result                                                             */
 /* -------------------------------------------------------------------------- */
 
 function ResultStep({ run }: { run: DesignRun }) {
@@ -965,27 +926,25 @@ function ResultStep({ run }: { run: DesignRun }) {
         {previewSrc ? (
           <img
             src={previewSrc}
-            alt="Frozen preview of the navy and cream 2/2 twill scarf pattern, eight by eight interlacement"
+            alt="Cloth preview of the navy and cream 2/2 twill scarf pattern, eight by eight pattern"
             width={236}
             height={236}
           />
         ) : (
           <div className="e2e-result__preview-empty">Preview unavailable</div>
         )}
-        <figcaption>Frozen preview SVG · 8 × 8 interlacement · 192 × 192 px</figcaption>
+        <figcaption>Cloth preview · 8 × 8 pattern</figcaption>
       </figure>
 
       <div className="e2e-result__summary">
         <div className="e2e-result__status-row">
-          <StatusChip tone="ok" symbol="✓" size="sm">
-            Valid
-          </StatusChip>
-          <StatusChip tone="ok" symbol="✓" size="sm">
-            Simulation {text(simulation.status, "completed")}
-          </StatusChip>
+          <span className="e2e-result__match">
+            <CheckCircle2 size={14} aria-hidden="true" /> Checks passed. Simulation{" "}
+            {text(simulation.status, "completed")}
+          </span>
           {simulation.matches === true ? (
             <span className="e2e-result__match">
-              <CheckCircle2 size={14} aria-hidden="true" /> Final matrix matches the expected pattern
+              <CheckCircle2 size={14} aria-hidden="true" /> Final pattern matches the expected design
             </span>
           ) : null}
         </div>
@@ -1028,20 +987,20 @@ function ResultStep({ run }: { run: DesignRun }) {
           <div>
             <dt>Simulation</dt>
             <dd>
-              {events.length} recorded events · matches pattern ({String(simulation.matches ?? "—")})
+              {events.length} events · matches the pattern ({String(simulation.matches ?? "n/a")})
             </dd>
           </div>
           <div>
-            <dt>Artifacts</dt>
+            <dt>Files</dt>
             <dd>
-              {artifacts.length} bundled: {artifacts.map((artifact) => text(artifact.artifact_type)).join(", ")}
+              {artifacts.length} included: {artifacts.map((artifact) => text(artifact.artifact_type)).join(", ")}
             </dd>
           </div>
         </dl>
 
         <div className="e2e-result__actions">
           <a href="#/demo/scarf" className="btn btn--primary">
-            Open this sample in the workspace
+            Open this sample
             <ArrowUpRight size={15} aria-hidden="true" />
           </a>
           <a href="#/studio" className="btn btn--secondary">
@@ -1049,8 +1008,7 @@ function ResultStep({ run }: { run: DesignRun }) {
           </a>
         </div>
         <p className="e2e-honest-note">
-          In the workspace, the 3D loom is a simplified visualization of these reported picks — not a
-          physical-accuracy claim.
+          The 3D loom in the workspace is a simplified view of the simulated picks.
         </p>
       </div>
     </div>
@@ -1113,25 +1071,15 @@ export function EndToEndDemo({ variant = "full", className }: EndToEndDemoProps)
       data-testid="e2e-demo"
       data-variant={variant}
     >
-      <div className="e2e-banner" role="note">
-        <span className="e2e-banner__dot" aria-hidden="true" />
-        <p>
-          <strong>Verified deterministic sample run</strong> · frozen fixture, not live backend state.
-          <span className="e2e-banner__source">
-            {" "}
-            Source: bundled <code>dsg_demo_scarf</code> from the local deterministic core.
-          </span>
-        </p>
-      </div>
-
       {error ? (
         <ErrorCard
-          title="Could not load the frozen sample run"
-          error="The bundled run fixture failed to load."
+          title="Could not load the sample"
+          error="The sample could not be loaded."
           onRetry={() => setAttempt((value) => value + 1)}
+          showMeta={false}
         />
       ) : !bundle ? (
-        <LoadingPanel label="Loading the frozen sample run…" lines={4} />
+        <LoadingPanel label="Loading the sample run…" lines={4} />
       ) : (
         <Tabs.Root
           value={step}
@@ -1139,7 +1087,7 @@ export function EndToEndDemo({ variant = "full", className }: EndToEndDemoProps)
           className="e2e-tabs"
         >
           <div className="e2e-tabs__bar">
-            <Tabs.List className="e2e-tabs__list" aria-label="Guided demo steps">
+            <Tabs.List className="e2e-tabs__list" aria-label="Walkthrough steps">
               {STEPS.map((item, index) => (
                 <Tabs.Trigger
                   key={item.key}
@@ -1214,7 +1162,7 @@ export function EndToEndDemo({ variant = "full", className }: EndToEndDemoProps)
               </button>
             ) : (
               <a href="#/demo/scarf" className="btn btn--primary btn--sm">
-                Open the sample workspace
+                Open this sample
                 <ArrowUpRight size={14} aria-hidden="true" />
               </a>
             )}

@@ -1,16 +1,27 @@
+import * as Tabs from "@radix-ui/react-tabs";
 import { AnimatePresence, motion } from "motion/react";
 import {
+  ArrowRight,
   ArrowUpRight,
   CheckCircle2,
-  Feather,
+  ChevronDown,
+  CircleStop,
+  FastForward,
   Grid3X3,
   Image as ImageIcon,
+  MoreHorizontal,
+  Pause,
+  Play,
   PlayCircle,
+  RotateCcw,
+  SkipForward,
 } from "lucide-react";
 import {
   memo,
   useCallback,
   useEffect,
+  useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -18,15 +29,8 @@ import {
   type ReactNode,
 } from "react";
 
-import {
-  ApiError,
-  api,
-  isApiError,
-  makeIdempotencyKey,
-  toErrorInfo,
-  type ErrorInfo,
-} from "../../api";
-import type { Design, DesignRun } from "../../types";
+import { api, makeIdempotencyKey, toErrorInfo, type ErrorInfo } from "../../api";
+import type { Design, DesignRun, SimulationCommand } from "../../types";
 import { buildMatrixData, normalizeDraft, normalizeFinalMatrix } from "../../lib/matrix";
 import {
   ALL_FILTERS,
@@ -35,37 +39,45 @@ import {
   type FindingFilters,
   type NormalizedFinding,
 } from "../../lib/findings";
-import { derivePipeline, runStatusBadge } from "../../lib/pipeline";
 import { loadDemoRunByDesignId, loadDemoRunByKey } from "../../lib/demo";
-import { demoEntryByDesignId, demoEntryByKey, type DemoEntry } from "../../lib/demoMeta";
-import { shortHash, usePrefersReducedMotion } from "../../lib/hooks";
-import { scrollToId } from "../../lib/dom";
+import {
+  DEMO_ENTRIES,
+  demoEntryByDesignId,
+  demoEntryByKey,
+  type DemoEntry,
+} from "../../lib/demoMeta";
+import { designDisplayName } from "../../lib/designDisplayName";
+import { classifyRunOutcome, initialResultTab, type ResultTab } from "../../lib/runOutcome";
+import { usePrefersReducedMotion } from "../../lib/hooks";
 import {
   dedupeSortEvents,
   stateAtTraceIndex,
+  transportCapabilities,
   type SimulationUiState,
 } from "../../lib/simulation";
 import { initialFromRun, useSimulation } from "../../state/useSimulation";
-import { buildLoomModel } from "../loom/loomModel";
+import { buildLoomModel, type LoomVisualModel } from "../loom/loomModel";
 import { LoomView } from "../loom/LoomView";
-import { ErrorCard, EmptyState, LoadingPanel, Skeleton, StatusChip } from "../ui";
+import { EmptyState, ErrorCard, LoadingPanel, Skeleton } from "../ui";
 import { ExportBar } from "./ExportBar";
 import { ArtifactInspector } from "./ArtifactInspector";
+import { BriefDrawer } from "./BriefDrawer";
 import { CellInspector } from "./CellInspector";
 import { DraftPanels } from "./DraftPanels";
 import { MatrixPanel, type MatrixHighlight } from "./MatrixPanel";
-import { PipelineStrip } from "./PipelineStrip";
+import { OutcomePanel } from "./OutcomePanel";
 import { PromptComposer } from "./PromptComposer";
-import { RunAlerts } from "./RunAlerts";
+import { RunAlerts, RunErrorDetails, RunLimitsDetails } from "./RunAlerts";
 import { SpecSummary } from "./SpecSummary";
 import { ValidationInspector } from "./ValidationInspector";
+import { DemoTraceScrubber, SimulationLog } from "./SimulationPanel";
+import { Collapsible } from "./WorkspacePrimitives";
 import {
-  DemoTraceScrubber,
-  SimulationControls,
-  SimulationLog,
-} from "./SimulationPanel";
-import { Collapsible, Panel, Tag, WorkspaceSection } from "./WorkspacePrimitives";
-import { initialPromptFromLocation, traceStatusLabel } from "./workspaceUtils";
+  initialPromptFromLocation,
+  initialStartFromLocation,
+  stripStartFromLocation,
+  traceStatusLabel,
+} from "./workspaceUtils";
 
 export interface StudioPageProps {
   mode: "live" | "demo";
@@ -74,177 +86,128 @@ export interface StudioPageProps {
   navigate: (to: string, options?: { replace?: boolean }) => void;
 }
 
-const SECTION_IDS = ["design-spec", "matrix", "draft", "validation", "loom", "artifacts"] as const;
+type ClothView = "loom" | "matrix" | "preview";
+type ChatTone = "ok" | "warn" | "error" | "info";
 
-const NAV_ITEMS: Array<{ id: (typeof SECTION_IDS)[number]; label: string }> = [
-  { id: "design-spec", label: "Summary" },
-  { id: "matrix", label: "Matrix" },
-  { id: "draft", label: "Draft" },
-  { id: "validation", label: "Validation" },
-  { id: "loom", label: "Loom" },
-  { id: "artifacts", label: "Artifacts" },
-];
-
-const START_STEPS: Array<{ title: string; body: string }> = [
-  {
-    title: "Interpret",
-    body: "Your brief is read on the server and turned into a structured design spec: structure, repeat, yarns and size. Missing details are flagged, never guessed.",
-  },
-  {
-    title: "Specify",
-    body: "The spec compiles into a precise weave program and an interlacement matrix — one row per pick, one column per end.",
-  },
-  {
-    title: "Check",
-    body: "A rule checker tests floats, symmetry, density and more, reporting exact end and pick coordinates for anything it finds.",
-  },
-  {
-    title: "Draft & run",
-    body: "Threading, tie-up and treadling are generated, then a dobby loom simulation commits each pick in a clay 3D view.",
-  },
-];
-
-function nameFromPrompt(prompt: string): string {
-  const clean = prompt.trim().replace(/\s+/g, " ");
-  if (clean.length === 0) return "Untitled design";
-  return clean.length > 52 ? `${clean.slice(0, 52).trimEnd()}…` : clean;
+interface ChatMessage {
+  id: string;
+  role: "user" | "weave";
+  body: string;
+  title?: string;
+  tone?: ChatTone;
+  meta?: string;
+  action?: { label: string; tab: ResultTab; anchor?: string };
 }
 
-function syncUrlSilently(hash: string): void {
-  try {
-    const url = `${window.location.pathname}${window.location.search}#${hash}`;
-    window.history.replaceState(null, "", url);
-  } catch {
-    /* ignore */
+const TAB_LABELS: Record<ResultTab, string> = {
+  cloth: "Cloth",
+  draft: "Draft",
+  checks: "Checks",
+  details: "Details",
+};
+
+const CLOTH_VIEW_LABELS: Record<ClothView, string> = {
+  loom: "3D loom",
+  matrix: "2D pattern",
+  preview: "Preview",
+};
+
+function friendlySubmitError(info: ErrorInfo): ErrorInfo {
+  if (info.code === "NETWORK_ERROR") {
+    return { ...info, message: "Could not reach the local WEAVE service. Start it and try again." };
   }
-}
-
-function measureStickyHeader(): number {
-  if (typeof document === "undefined") return 0;
-  const header = document.querySelector<HTMLElement>(".site-header");
-  if (!header) return 0;
-  try {
-    const position = window.getComputedStyle(header).position;
-    if (position === "sticky" || position === "fixed") {
-      return Math.round(header.getBoundingClientRect().height);
-    }
-  } catch {
-    /* ignore */
+  if (info.code === "TIMEOUT") {
+    return { ...info, message: "The local WEAVE service did not respond in time. Try again." };
   }
-  return 0;
+  return info;
 }
 
-/** Keeps the workspace section nav tucked just below a sticky site header. */
-function useStickyHeaderOffset(): number {
-  const [offset, setOffset] = useState(0);
-  useEffect(() => {
-    const update = () => {
-      const next = measureStickyHeader();
-      setOffset((previous) => (previous === next ? previous : next));
-    };
-    update();
-    window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
-  }, []);
-  return offset;
+function friendlyLoadError(info: ErrorInfo): ErrorInfo {
+  if (info.code === "NETWORK_ERROR" || info.code === "TIMEOUT") {
+    return { ...info, message: "Could not reach the local WEAVE service. Start it and try again." };
+  }
+  return { ...info, message: "Could not load this design. Try again in a moment." };
 }
 
-/** Tracks which section the reader is currently looking at. */
-function useActiveSection(enabled: boolean): string {
-  const [active, setActive] = useState<string>(SECTION_IDS[0]);
-  useEffect(() => {
-    if (!enabled) {
-      setActive(SECTION_IDS[0]);
-      return;
-    }
-    let raf: number | null = null;
-    const compute = () => {
-      raf = null;
-      const offset = measureStickyHeader() + 140;
-      let current: string = SECTION_IDS[0];
-      for (const id of SECTION_IDS) {
-        const element = document.getElementById(id);
-        if (!element) continue;
-        if (element.getBoundingClientRect().top <= offset) current = id;
-      }
-      const doc = document.documentElement;
-      if (window.innerHeight + window.scrollY >= doc.scrollHeight - 4) {
-        current = SECTION_IDS[SECTION_IDS.length - 1];
-      }
-      setActive((previous) => (previous === current ? previous : current));
-    };
-    const onScroll = () => {
-      if (raf == null) raf = requestAnimationFrame(compute);
-    };
-    compute();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-      if (raf != null) cancelAnimationFrame(raf);
-    };
-  }, [enabled]);
-  return active;
-}
+function summarizeRun(run: DesignRun, saved: boolean): Omit<ChatMessage, "id" | "role"> {
+  const info = classifyRunOutcome(run);
+  const matrix = buildMatrixData(run);
+  const draft = normalizeDraft(run, matrix);
+  const findings = info.findingCount;
+  const meta = saved ? "Sample" : undefined;
 
-function WorkspaceNav({ activeId }: { activeId: string }) {
-  return (
-    <nav className="ws-nav" aria-label="Workspace sections">
-      <div className="ws-nav__inner">
-        {NAV_ITEMS.map((item) => {
-          const active = activeId === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              className={active ? "ws-nav__link is-active" : "ws-nav__link"}
-              aria-current={active ? "location" : undefined}
-              onClick={() => scrollToId(item.id)}
-            >
-              {item.label}
-            </button>
-          );
-        })}
-      </div>
-    </nav>
+  if (info.outcome === "needs-detail") {
+    return {
+      tone: "warn",
+      title: "I need one more detail",
+      body: "Nothing was guessed and no pattern was made. Add the missing detail to your brief and weave it again.",
+      meta,
+    };
+  }
+  if (info.outcome === "unsupported") {
+    return {
+      tone: "warn",
+      title: "That is outside what I can weave yet",
+      body: "Nothing was replaced. This release supports plain, twill, basket, satin, diamond and herringbone.",
+      meta,
+    };
+  }
+  if (info.outcome === "invalid") {
+    return {
+      tone: "error",
+      title: "A check stopped this design",
+      body: matrix
+        ? `${findings || "Some"} finding${findings === 1 ? "" : "s"} on the ${matrix.rows} × ${matrix.columns} grid. No draft or simulation was made.`
+        : "The run stopped before a pattern was made. Open Checks for the details.",
+      meta,
+      action: { label: "See what failed", tab: "checks" },
+    };
+  }
+  if (info.outcome === "error") {
+    return {
+      tone: "error",
+      title: "This design didn't finish",
+      body: "No pattern was made. Try again, or start a new brief.",
+      meta,
+    };
+  }
+  if (!matrix) {
+    return {
+      tone: "warn",
+      title: "No pattern was made",
+      body: "The run finished without a 2D pattern. Open Details to see what was recorded.",
+      meta,
+      action: { label: "Open details", tab: "details" },
+    };
+  }
+
+  const parts: string[] = [`${matrix.rows} picks across ${matrix.columns} ends.`];
+  if (draft.present) parts.push(`${draft.shaftCount} shafts and ${draft.treadleCount} treadles.`);
+  parts.push(
+    findings > 0 ? `${findings} finding${findings === 1 ? "" : "s"} to review.` : "No blocking findings.",
   );
+  if (run.simulation) parts.push("Draft and simulation are ready.");
+  return {
+    tone: findings > 0 ? "warn" : "ok",
+    title: "Pattern ready",
+    body: parts.join(" "),
+    meta,
+    action: { label: "Open cloth", tab: "cloth" },
+  };
 }
 
-function StartGuide() {
-  return (
-    <aside className="start-guide" aria-labelledby="start-guide-title">
-      <p className="eyebrow">What happens next</p>
-      <h2 id="start-guide-title" className="start-guide__title">
-        From a sentence to checked cloth.
-      </h2>
-      <ol className="start-steps">
-        {START_STEPS.map((step, index) => (
-          <li key={step.title} className="start-step">
-            <span className="start-step__num" aria-hidden="true">
-              {String(index + 1).padStart(2, "0")}
-            </span>
-            <div className="start-step__body">
-              <h3 className="start-step__title">{step.title}</h3>
-              <p>{step.body}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
-      <div className="start-guide__links">
-        <a href="#/demo" className="btn btn--secondary btn--sm">
-          See how it works <ArrowUpRight size={14} aria-hidden="true" />
-        </a>
-        <a href="#/samples" className="text-link">
-          Browse the sample library
-        </a>
-      </div>
-      <p className="start-guide__note">
-        The deterministic interpreter runs server-side; nothing is validated in your browser.
-      </p>
-    </aside>
-  );
+function threadFromRun(run: DesignRun, saved: boolean): ChatMessage[] {
+  const list: ChatMessage[] = [];
+  if (run.prompt?.trim()) {
+    list.push({ id: "brief-0", role: "user", body: run.prompt.trim() });
+  }
+  list.push({ id: "reply-0", role: "weave", ...summarizeRun(run, saved) });
+  return list;
 }
+
+/* -------------------------------------------------------------------------- */
+/* Start screen                                                               */
+/* -------------------------------------------------------------------------- */
 
 function StudioStart({
   composer,
@@ -256,133 +219,368 @@ function StudioStart({
   return (
     <div className="studio-start">
       <header className="studio-start__intro">
-        <p className="eyebrow">Design workspace</p>
         <h1 id="composer-title" className="studio-start__title">
           What shall we weave?
         </h1>
-        <p className="studio-start__lede">
-          Describe a woven object in plain words. WEAVE turns the brief into a checked design —
-          interpreted, drafted and simulated on the server — so you can inspect every crossing before
-          you make it.
-        </p>
+        <p className="studio-start__lede">Describe what you want to weave in plain words.</p>
       </header>
-      <div className="studio-start__grid">
-        <div className="studio-start__form">
-          {existingDesignName ? (
-            <p className="studio-start__existing" role="note">
-              <Tag tone="info">Saved design</Tag>
-              <span>
-                “{existingDesignName}” has no woven result yet. Submit a brief below to run it.
-              </span>
-            </p>
-          ) : null}
-          {composer}
-        </div>
-        <StartGuide />
+      <div className="studio-start__form">
+        {existingDesignName ? (
+          <p className="studio-start__existing" role="note">
+            “{existingDesignName}” has no run yet. Send a brief below to weave it.
+          </p>
+        ) : null}
+        {composer}
       </div>
+      <nav className="studio-start__links" aria-label="Studio shortcuts">
+        <a href="#/samples" className="text-link">
+          Browse samples
+        </a>
+        <a href="#/designs" className="text-link">
+          Saved designs
+        </a>
+      </nav>
     </div>
   );
 }
 
-const CreativePreviewCard = memo(function CreativePreviewCard({ run }: { run: DesignRun }) {
-  const preview = run.preview;
+/* -------------------------------------------------------------------------- */
+/* Preview + live controls                                                    */
+/* -------------------------------------------------------------------------- */
+
+function ClothPreview({ run }: { run: DesignRun }) {
   const svg = run.preview_svg;
-  const previewSrc = useMemo(() => {
-    if (!svg) return null;
-    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-  }, [svg]);
+  const preview = run.preview;
+  const src = useMemo(
+    () => (svg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}` : null),
+    [svg],
+  );
+  if (!src) {
+    return (
+      <EmptyState tone="mist" icon={<ImageIcon size={20} />} title="No cloth preview yet">
+        A preview is made after checks, drafting and simulation all finish.
+      </EmptyState>
+    );
+  }
   const width = preview?.width ?? 0;
   const height = preview?.height ?? 0;
-  const hasPreview = Boolean(previewSrc) || Boolean(preview && width > 0 && height > 0);
-  const panels = preview && Array.isArray(preview.panels) ? preview.panels : [];
-  const limitations = preview && Array.isArray(preview.limitations) ? preview.limitations : [];
+  return (
+    <figure className="cloth-preview">
+      <img
+        src={src}
+        alt={`Cloth preview${width && height ? `, ${height} by ${width} cells` : ""}${preview?.active_colourway ? `, colorway ${preview.active_colourway}` : ""}`}
+        className="cloth-preview__image"
+        draggable={false}
+      />
+      <figcaption className="cloth-preview__caption">
+        {width && height ? `${height} × ${width} cells` : "Cloth preview"}
+        {preview?.active_colourway ? ` · ${preview.active_colourway}` : ""}
+      </figcaption>
+    </figure>
+  );
+}
+
+function LiveSimControls({
+  ui,
+  model,
+  simulationId,
+  onCommand,
+  onReconnect,
+  onClearCommandError,
+}: {
+  ui: SimulationUiState;
+  model: LoomVisualModel;
+  simulationId: string | null;
+  onCommand: (command: SimulationCommand, count?: number) => void | Promise<boolean>;
+  onReconnect: () => void;
+  onClearCommandError: () => void;
+}) {
+  const countId = useId();
+  const moreRootRef = useRef<HTMLDivElement>(null);
+  const moreButtonRef = useRef<HTMLButtonElement>(null);
+  const moreMenuRef = useRef<HTMLDivElement>(null);
+  const [count, setCount] = useState(4);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [morePlacement, setMorePlacement] = useState<"bottom" | "top">("bottom");
+  const busy = ui.busyCommand;
+  const baseDisabled = !simulationId || busy != null;
+  const effectiveStatus =
+    ui.runStatus ?? model.runStatus ?? (model.phase === "idle" ? "created" : model.phase);
+  const caps = transportCapabilities(effectiveStatus, ui.state);
+  const primary = caps.primary;
+  const primaryLabel =
+    primary === "replay" ? "Replay" : primary === "resume" ? "Resume" : primary === "pause" ? "Pause" : "Run";
+  const primaryBusy =
+    primary === "replay" ? busy === "reset" || busy === "run" : busy === primary;
+  const primaryAriaLabel =
+    primary === "replay"
+      ? "Replay simulation"
+      : primary === "resume"
+        ? "Resume simulation"
+        : primary === "pause"
+          ? "Pause simulation"
+          : "Run simulation";
+  const primaryDisabled =
+    baseDisabled ||
+    (primary === "replay"
+      ? !caps.canReset
+      : primary === "run"
+        ? !caps.canRun
+        : primary === "pause"
+          ? !caps.canPause
+          : !caps.canResume);
+
+  useEffect(() => {
+    if (!moreOpen) return undefined;
+    const onPointerDown = (event: PointerEvent) => {
+      if (moreRootRef.current && !moreRootRef.current.contains(event.target as Node)) {
+        setMoreOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMoreOpen(false);
+        moreButtonRef.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [moreOpen]);
+
+  useLayoutEffect(() => {
+    if (!moreOpen) return undefined;
+    const place = () => {
+      const button = moreButtonRef.current;
+      const menu = moreMenuRef.current;
+      if (!button || !menu) return;
+      const rect = button.getBoundingClientRect();
+      const menuHeight = menu.getBoundingClientRect().height || 104;
+      const spaceBelow = window.innerHeight - rect.bottom;
+      const spaceAbove = rect.top;
+      setMorePlacement(spaceBelow < menuHeight + 12 && spaceAbove > spaceBelow ? "top" : "bottom");
+    };
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [moreOpen]);
+
+  const fire = (command: SimulationCommand, withCount?: number) => {
+    if (baseDisabled) return;
+    setMoreOpen(false);
+    void onCommand(command, withCount);
+  };
+
+  const handlePrimary = async () => {
+    if (primaryDisabled) return;
+    if (primary === "replay") {
+      const ok = await onCommand("reset");
+      if (ok !== false) await onCommand("run");
+    } else {
+      void onCommand(primary);
+    }
+  };
+
+  const connectionNotice =
+    ui.connection === "reconnecting"
+      ? `Reconnecting (try ${ui.reconnectAttempt})`
+      : ui.connection === "connecting"
+        ? "Connecting"
+        : ui.connection === "closed" || ui.connection === "error"
+          ? "Connection lost"
+          : null;
+
+  if (!simulationId) {
+    return <p className="cloth-bar__note">No simulation session for this design.</p>;
+  }
 
   return (
-    <Panel
-      as="section"
-      id="preview"
-      className="preview-card"
-      title="Cloth preview"
-      titleId="preview-title"
-    >
-      {!hasPreview ? (
-        <EmptyState tone="mist" icon={<ImageIcon size={20} />} title="No cloth preview">
-          A cloth preview is only produced after validation, drafting and simulation all succeed.
-        </EmptyState>
-      ) : (
-        <>
-          <figure className="preview-frame">
-            {previewSrc ? (
-              <img
-                src={previewSrc}
-                alt={`Deterministic cloth preview${width && height ? `, ${height} by ${width} interlacement cells` : ""}${preview?.active_colourway ? `, colourway ${preview.active_colourway}` : ""}`}
-                className="preview-image"
-                draggable={false}
-              />
-            ) : (
-              <div className="preview-fallback-grid" aria-label="Preview cells unavailable as SVG">
-                <p className="meta-text">
-                  SVG rendering isn&apos;t included in this result; the preview cells are visible in the
-                  matrix.
-                </p>
+    <div className="sim-mini" data-testid="simulation-controls">
+      <div className="sim-mini__buttons" role="group" aria-label="Simulation commands">
+        <button
+          type="button"
+          className="sim-mini__btn sim-mini__btn--primary"
+          disabled={primaryDisabled}
+          onClick={() => void handlePrimary()}
+          aria-label={primaryAriaLabel}
+        >
+          {primaryBusy ? (
+            <span className="spinner" aria-hidden="true" />
+          ) : primary === "replay" ? (
+            <RotateCcw size={13} aria-hidden="true" />
+          ) : primary === "resume" ? (
+            <PlayCircle size={13} aria-hidden="true" />
+          ) : primary === "pause" ? (
+            <Pause size={13} aria-hidden="true" />
+          ) : (
+            <Play size={13} aria-hidden="true" />
+          )}
+          {primaryLabel}
+        </button>
+        <button
+          type="button"
+          className="sim-mini__btn"
+          disabled={baseDisabled || !caps.canStep}
+          onClick={() => fire("step")}
+          aria-label="Step one pick"
+        >
+          {busy === "step" ? <span className="spinner" aria-hidden="true" /> : <SkipForward size={13} aria-hidden="true" />}
+          Step
+        </button>
+        <button
+          type="button"
+          className="sim-mini__btn"
+          disabled={baseDisabled || !caps.canReset}
+          onClick={() => fire("reset")}
+          aria-label="Reset simulation"
+        >
+          {busy === "reset" ? <span className="spinner" aria-hidden="true" /> : <RotateCcw size={13} aria-hidden="true" />}
+          Reset
+        </button>
+        <div className="transport-more" ref={moreRootRef}>
+          <button
+            ref={moreButtonRef}
+            type="button"
+            className="sim-mini__btn transport-more__summary"
+            aria-expanded={moreOpen}
+            aria-haspopup="true"
+            disabled={baseDisabled}
+            onClick={() => setMoreOpen((value) => !value)}
+          >
+            <MoreHorizontal size={14} aria-hidden="true" />
+            More
+            <ChevronDown size={12} aria-hidden="true" className="transport-more__chevron" />
+          </button>
+          {moreOpen ? (
+            <div
+              ref={moreMenuRef}
+              className="transport-more__menu"
+              data-placement={morePlacement}
+              role="group"
+              aria-label="More simulation controls"
+            >
+              <div className="sim-mini__ff">
+                <label htmlFor={countId} className="sr-only">
+                  Picks to fast-forward
+                </label>
+                <input
+                  id={countId}
+                  type="number"
+                  className="sim-mini__count"
+                  min={1}
+                  max={100}
+                  step={1}
+                  value={count}
+                  onChange={(event) => {
+                    const next = Number(event.target.value);
+                    setCount(Number.isFinite(next) ? Math.min(100, Math.max(1, Math.trunc(next))) : 1);
+                  }}
+                  disabled={baseDisabled || !caps.canForward}
+                />
+                <button
+                  type="button"
+                  className="sim-mini__btn"
+                  disabled={baseDisabled || !caps.canForward}
+                  onClick={() => fire("fast_forward", count)}
+                  aria-label={`Fast-forward up to ${count} picks`}
+                >
+                  {busy === "fast_forward" ? (
+                    <span className="spinner" aria-hidden="true" />
+                  ) : (
+                    <FastForward size={13} aria-hidden="true" />
+                  )}
+                  Forward
+                </button>
               </div>
-            )}
-          </figure>
-          <dl className="preview-facts">
-            {preview?.preview_id ? (
-              <div>
-                <dt>Preview id</dt>
-                <dd>
-                  <code className="code-pill" title={preview.preview_id}>
-                    {preview.preview_id}
-                  </code>
-                </dd>
+              <button
+                type="button"
+                className="sim-mini__btn"
+                disabled={baseDisabled || !caps.canStop}
+                onClick={() => fire("stop")}
+                aria-label="Stop simulation"
+              >
+                {busy === "stop" ? <span className="spinner" aria-hidden="true" /> : <CircleStop size={13} aria-hidden="true" />}
+                Stop
+              </button>
+            </div>
+          ) : null}
+        </div>
+      </div>
+      {ui.commandError ? (
+        <p className="sim-mini__notice sim-mini__notice--error" role="alert">
+          <span>{ui.commandError.message}</span>
+          <button type="button" className="link-btn" onClick={onClearCommandError}>
+            Dismiss
+          </button>
+        </p>
+      ) : null}
+      {connectionNotice ? (
+        <p className="sim-mini__notice" role="status">
+          <span>{connectionNotice}</span>
+          {ui.connection !== "connecting" ? (
+            <button type="button" className="link-btn" onClick={onReconnect}>
+              Reconnect
+            </button>
+          ) : null}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Brief thread + toast                                                       */
+/* -------------------------------------------------------------------------- */
+
+const ChatThread = memo(function ChatThread({
+  messages,
+  onAction,
+  scrollRef,
+}: {
+  messages: ChatMessage[];
+  onAction: (action: NonNullable<ChatMessage["action"]>) => void;
+  scrollRef: React.RefObject<HTMLDivElement | null>;
+}) {
+  return (
+    <div className="studio-thread" ref={scrollRef}>
+      <ol className="chat-list" aria-label="Brief thread">
+        {messages.map((message) =>
+          message.role === "user" ? (
+            <li key={message.id} className="chat-msg chat-msg--user">
+              <span className="chat-msg__author">You</span>
+              <p>{message.body}</p>
+            </li>
+          ) : (
+            <li key={message.id} className={`chat-msg chat-msg--weave is-${message.tone ?? "info"}`}>
+              <div className="chat-msg__head">
+                <img className="chat-msg__mark" src="/brand/weave-mark.png" alt="" width={18} height={18} />
+                <span className="chat-msg__name">WEAVE</span>
+                {message.meta ? <span className="chat-msg__meta">{message.meta}</span> : null}
               </div>
-            ) : null}
-            <div>
-              <dt>Preview size</dt>
-              <dd>{width && height ? `${height} picks × ${width} ends` : "not reported"}</dd>
-            </div>
-            <div>
-              <dt>Active colourway</dt>
-              <dd>{preview?.active_colourway ?? "base yarn colours"}</dd>
-            </div>
-            <div>
-              <dt>Panels</dt>
-              <dd>
-                {panels.length === 0
-                  ? "none"
-                  : panels
-                      .map((panel) =>
-                        typeof panel === "object" && panel && "id" in panel
-                          ? String((panel as { id?: unknown }).id)
-                          : "panel",
-                      )
-                      .join(", ")}
-              </dd>
-            </div>
-            <div>
-              <dt>Limitations</dt>
-              <dd>{limitations.length === 0 ? "none reported" : `${limitations.length} reported`}</dd>
-            </div>
-            {preview?.content_hash ? (
-              <div>
-                <dt>Preview hash</dt>
-                <dd>
-                  <code className="code-pill" title={preview.content_hash}>
-                    {shortHash(preview.content_hash, 14)}
-                  </code>
-                </dd>
-              </div>
-            ) : null}
-          </dl>
-          <p className="preview-caption">
-            A deterministic preview rendered by the server from the design and its preview cells. It is
-            a separate view from the clay loom simulation below.
-          </p>
-        </>
-      )}
-    </Panel>
+              {message.title ? <p className="chat-msg__title">{message.title}</p> : null}
+              <p className="chat-msg__body">{message.body}</p>
+              {message.action ? (
+                <button
+                  type="button"
+                  className="chat-msg__action"
+                  onClick={() => onAction(message.action!)}
+                >
+                  {message.action.label}
+                  <ArrowRight size={13} aria-hidden="true" />
+                </button>
+              ) : null}
+            </li>
+          ),
+        )}
+      </ol>
+    </div>
   );
 });
 
@@ -398,7 +596,7 @@ function Toast({ toast }: { toast: { id: number; message: string } | null }) {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
-            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
           >
             <CheckCircle2 size={16} aria-hidden="true" />
             <span>{toast.message}</span>
@@ -409,8 +607,23 @@ function Toast({ toast }: { toast: { id: number; message: string } | null }) {
   );
 }
 
-export function StudioPage({ mode, designId = null, demoKey = null, navigate: _navigate }: StudioPageProps) {
+/* -------------------------------------------------------------------------- */
+/* Studio page                                                                */
+/* -------------------------------------------------------------------------- */
+
+export function StudioPage({
+  mode,
+  designId = null,
+  demoKey = null,
+  navigate,
+}: StudioPageProps) {
   const reducedMotion = usePrefersReducedMotion();
+  const stageRef = useRef<HTMLDivElement>(null);
+  const threadRef = useRef<HTMLDivElement>(null);
+  const messageSeq = useRef(0);
+  const submittingRef = useRef(false);
+  const autoStartRef = useRef(false);
+  const lastAttemptRef = useRef<{ text: string; idempotencyKey: string } | null>(null);
 
   /* ---------------- state ---------------- */
   const [design, setDesign] = useState<Design | null>(null);
@@ -425,13 +638,23 @@ export function StudioPage({ mode, designId = null, demoKey = null, navigate: _n
   const [demoRun, setDemoRun] = useState<DesignRun | null>(null);
   const [demoLoading, setDemoLoading] = useState(mode === "demo");
   const [demoError, setDemoError] = useState<string | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
+  const [activeTab, setActiveTab] = useState<ResultTab>("cloth");
+  const [clothView, setClothView] = useState<ClothView>("loom");
   const [selection, setSelection] = useState<{ x: number; y: number } | null>(null);
   const [filters, setFilters] = useState<FindingFilters>({ ...ALL_FILTERS });
   const [activeFindingId, setActiveFindingId] = useState<string | null>(null);
   const [traceIndex, setTraceIndex] = useState(0);
+  const [tracePlaying, setTracePlaying] = useState(false);
   const [toast, setToast] = useState<{ id: number; message: string } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const nextMessageId = useCallback((prefix: string) => {
+    messageSeq.current += 1;
+    return `${prefix}-${messageSeq.current}`;
+  }, []);
 
   const showToast = useCallback((message: string) => {
     setToast({ id: Date.now() + Math.random(), message });
@@ -456,9 +679,9 @@ export function StudioPage({ mode, designId = null, demoKey = null, navigate: _n
     if (!designId) {
       setDesign(null);
       setRun(null);
-      setSubmitError(null);
       setLoadError(null);
       setLoadingDesign(false);
+      setMessages([]);
       return;
     }
     let cancelled = false;
@@ -468,15 +691,18 @@ export function StudioPage({ mode, designId = null, demoKey = null, navigate: _n
       .getDesign(designId)
       .then((doc) => {
         if (cancelled) return;
-        setDesign(doc.design ?? { id: designId, name: designId });
+        setDesign(doc.design ?? { id: designId, name: "Untitled design" });
         setRun(doc.run);
         setPrompt(doc.run?.prompt ?? "");
+        setSubmitError(null);
+        setMessages(doc.run ? threadFromRun(doc.run, false) : []);
       })
       .catch((error) => {
         if (cancelled) return;
         setLoadError(toErrorInfo(error));
         setDesign(null);
         setRun(null);
+        setMessages([]);
       })
       .finally(() => {
         if (!cancelled) setLoadingDesign(false);
@@ -486,18 +712,7 @@ export function StudioPage({ mode, designId = null, demoKey = null, navigate: _n
     };
   }, [mode, designId, reloadNonce]);
 
-  /* pick up a prompt shared via #/studio?prompt=… if the studio is already open */
-  useEffect(() => {
-    if (mode !== "live") return;
-    const applyPromptFromHash = () => {
-      const next = initialPromptFromLocation();
-      if (next) setPrompt(next);
-    };
-    window.addEventListener("hashchange", applyPromptFromHash);
-    return () => window.removeEventListener("hashchange", applyPromptFromHash);
-  }, [mode]);
-
-  /* ---------------- demo: load frozen fixture ---------------- */
+  /* ---------------- demo: load sample ---------------- */
   useEffect(() => {
     if (mode !== "demo") {
       setDemoRun(null);
@@ -508,6 +723,7 @@ export function StudioPage({ mode, designId = null, demoKey = null, navigate: _n
     let cancelled = false;
     setDemoLoading(true);
     setDemoError(null);
+    setTracePlaying(false);
     const loader = demoKey
       ? loadDemoRunByKey(demoKey)
       : designId
@@ -518,22 +734,24 @@ export function StudioPage({ mode, designId = null, demoKey = null, navigate: _n
         if (cancelled) return;
         if (!result) {
           setDemoError(
-            `Sample “${demoKey ?? designId ?? "scarf"}” wasn’t found. Pick another sample from the gallery.`,
+            `Sample “${demoKey ?? designId ?? "scarf"}” was not found. Pick another one from the samples page.`,
           );
           setDemoRun(null);
           setDesign(null);
+          setMessages([]);
           return;
         }
         setDemoRun(result.run);
         setDesign(result.design);
         setPrompt(result.run.prompt ?? "");
+        setMessages(threadFromRun(result.run, true));
         const events = Array.isArray(result.run.simulation?.events) ? result.run.simulation!.events! : [];
         setTraceIndex(events.length);
       })
       .catch((error) => {
         if (cancelled) return;
         setDemoError(
-          `Could not load the sample fixture: ${error instanceof Error ? error.message : "unknown error"}`,
+          `Could not load this sample: ${error instanceof Error ? error.message : "unknown error"}`,
         );
       })
       .finally(() => {
@@ -545,25 +763,154 @@ export function StudioPage({ mode, designId = null, demoKey = null, navigate: _n
   }, [mode, demoKey, designId]);
 
   const activeRun = mode === "demo" ? demoRun : run;
-  const activeDesign = design;
+
+  /* ---------------- live: submit ---------------- */
+  const submitLive = useCallback(
+    async (
+      promptOverride?: string,
+      options?: { idempotencyKey?: string; retry?: boolean },
+    ): Promise<boolean> => {
+      const text = (promptOverride ?? prompt).trim();
+      if (text.length < 3 || submittingRef.current) return false;
+      submittingRef.current = true;
+      setSubmitting(true);
+      setSubmitError(null);
+      setProgressLabel("Starting…");
+      const idempotencyKey = options?.idempotencyKey ?? makeIdempotencyKey();
+      lastAttemptRef.current = { text, idempotencyKey };
+      if (!options?.retry) {
+        setMessages((list) => [...list, { id: nextMessageId("u"), role: "user", body: text }]);
+      }
+
+      let target = design;
+      try {
+        if (!target) {
+          setProgressLabel("Creating the design…");
+          target = await api.createDesign(designDisplayName({ prompt: text }));
+          setDesign(target);
+        }
+        setProgressLabel("Weaving…");
+        const result = await api.submitDesignRequest(target.id, {
+          prompt: text,
+          idempotency_key: idempotencyKey,
+        });
+        setRun(result);
+        setDesign((previous) => previous ?? target);
+        setSubmitError(null);
+        setMessages((list) => [
+          ...list,
+          { id: nextMessageId("w"), role: "weave", ...summarizeRun(result, false) },
+        ]);
+        if (!designId) navigate(`/studio/${encodeURIComponent(target.id)}`, { replace: true });
+        return true;
+      } catch (error) {
+        const info = friendlySubmitError(toErrorInfo(error));
+        setSubmitError(info);
+        setMessages((list) => [
+          ...list,
+          {
+            id: nextMessageId("w"),
+            role: "weave",
+            tone: "error",
+            title: "That request did not finish",
+            body: info.message || "The request could not be completed. Try again.",
+            meta: "WEAVE",
+          },
+        ]);
+        return false;
+      } finally {
+        submittingRef.current = false;
+        setSubmitting(false);
+        setProgressLabel(null);
+      }
+    },
+    [prompt, design, designId, nextMessageId, navigate],
+  );
+
+  const retrySubmit = useCallback(() => {
+    const last = lastAttemptRef.current;
+    if (!last) return;
+    void submitLive(last.text, { idempotencyKey: last.idempotencyKey, retry: true });
+  }, [submitLive]);
+
+  const handleSubmit = useCallback(
+    (override?: string) => {
+      void submitLive(override);
+    },
+    [submitLive],
+  );
+
+  const handlePromptChange = useCallback((value: string) => {
+    setPrompt(value);
+    if (submitError) setSubmitError(null);
+  }, [submitError]);
+
+  /* ---------------- live: auto-start from `start=1` ---------------- */
+  const maybeAutoStart = useCallback(() => {
+    if (mode !== "live" || designId) return;
+    if (!initialStartFromLocation()) return;
+    if (autoStartRef.current) return;
+    autoStartRef.current = true;
+    const nextPrompt = initialPromptFromLocation().trim();
+    stripStartFromLocation();
+    if (nextPrompt.length < 3) {
+      autoStartRef.current = false;
+      return;
+    }
+    setPrompt(nextPrompt);
+    const idempotencyKey = makeIdempotencyKey();
+    void submitLive(nextPrompt, { idempotencyKey }).finally(() => {
+      autoStartRef.current = false;
+    });
+  }, [mode, designId, submitLive]);
+
+  useEffect(() => {
+    if (mode !== "live") return;
+    maybeAutoStart();
+    const applyLocation = () => {
+      if (designId) return;
+      if (initialStartFromLocation()) {
+        maybeAutoStart();
+        return;
+      }
+      const next = initialPromptFromLocation();
+      if (next) setPrompt(next);
+    };
+    window.addEventListener("hashchange", applyLocation);
+    return () => window.removeEventListener("hashchange", applyLocation);
+  }, [mode, designId, maybeAutoStart]);
 
   /* reset local view state whenever the shown result changes */
   useEffect(() => {
     setSelection(null);
     setFilters({ ...ALL_FILTERS });
     setActiveFindingId(null);
+    setTracePlaying(false);
+    if (!activeRun) {
+      setActiveTab("cloth");
+      setClothView("loom");
+      return;
+    }
+    const info = classifyRunOutcome(activeRun);
+    setActiveTab(initialResultTab(info));
+    setClothView(!activeRun.simulation && activeRun.pattern ? "matrix" : "loom");
   }, [activeRun]);
 
+  useEffect(() => {
+    const el = threadRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [messages.length, submitting, drawerOpen]);
+
   /* ---------------- derived artifacts ---------------- */
+  const outcomeInfo = useMemo(() => classifyRunOutcome(activeRun), [activeRun]);
   const matrixData = useMemo(() => (activeRun ? buildMatrixData(activeRun) : null), [activeRun]);
   const draft = useMemo(() => normalizeDraft(activeRun ?? {}, matrixData), [activeRun, matrixData]);
   const validation = useMemo(() => normalizeValidation(activeRun?.validation), [activeRun]);
-  const pipeline = useMemo(() => derivePipeline(activeRun), [activeRun]);
   const filteredFindings = useMemo(
     () => applyFindingFilters(validation.findings, filters),
     [validation, filters],
   );
-  const runBadge = runStatusBadge(activeRun);
+  const findingCount = Math.max(validation.findings.length, outcomeInfo.findingCount);
 
   useEffect(() => {
     if (activeFindingId && !filteredFindings.some((finding) => finding.id === activeFindingId)) {
@@ -634,7 +981,7 @@ export function StudioPage({ mode, designId = null, demoKey = null, navigate: _n
     [activeRun, ui.finalMatrix],
   );
 
-  /* demo: recorded trace position → reconstructed state + event prefix */
+  /* demo: trace position -> reconstructed state + event prefix */
   const safeTraceIndex =
     mode === "demo" ? Math.min(simEvents.length, Math.max(0, traceIndex)) : simEvents.length;
   const traceState = useMemo(
@@ -649,6 +996,18 @@ export function StudioPage({ mode, designId = null, demoKey = null, navigate: _n
     [mode, simEvents, safeTraceIndex],
   );
   const atTraceEnd = mode !== "demo" || safeTraceIndex >= simEvents.length;
+
+  useEffect(() => {
+    if (mode !== "demo" || !tracePlaying) return undefined;
+    if (safeTraceIndex >= simEvents.length) {
+      setTracePlaying(false);
+      return undefined;
+    }
+    const timer = window.setTimeout(() => {
+      setTraceIndex((index) => Math.min(simEvents.length, index + 1));
+    }, 620);
+    return () => window.clearTimeout(timer);
+  }, [mode, tracePlaying, safeTraceIndex, simEvents.length]);
 
   const loomState = mode === "demo" ? traceState : ui.state;
   const loomEvents = mode === "demo" ? traceEvents : ui.events;
@@ -669,12 +1028,8 @@ export function StudioPage({ mode, designId = null, demoKey = null, navigate: _n
       ? atTraceEnd && typeof activeRun?.simulation?.matches === "boolean"
         ? activeRun.simulation.matches
         : null
-      : ui.matches ??
-        (typeof activeRun?.simulation?.matches === "boolean" ? activeRun.simulation.matches : null);
-  const liveFinalMatrix =
-    mode === "demo"
-      ? simFinalMatrix
-      : ui.finalMatrix ?? normalizeFinalMatrix(activeRun?.simulation?.final_matrix);
+      : ui.matches;
+  const liveFinalMatrix = mode === "demo" ? simFinalMatrix : ui.finalMatrix;
 
   const loomModel = useMemo(
     () =>
@@ -715,50 +1070,91 @@ export function StudioPage({ mode, designId = null, demoKey = null, navigate: _n
     };
   }, [mode, ui, traceEvents, traceState, loomRunStatus, loomMatches]);
 
-  /* ---------------- handlers ---------------- */
-  const submitLive = useCallback(async () => {
-    const text = prompt.trim();
-    if (text.length < 3 || submitting) return;
-    setSubmitting(true);
-    setSubmitError(null);
-    let target = design;
-    try {
-      if (!target) {
-        setProgressLabel("Starting a new design…");
-        target = await api.createDesign(nameFromPrompt(text));
-        setDesign(target);
+  /* ---------------- navigation inside the workbench ---------------- */
+  const scrollStageTo = useCallback(
+    (targetId: string) => {
+      const behavior: ScrollBehavior = reducedMotion ? "auto" : "smooth";
+      const target = document.getElementById(targetId);
+      if (target) {
+        target.scrollIntoView({ behavior, block: "start" });
+        return;
       }
-      setProgressLabel("Weaving on the server…");
-      const result = await api.submitDesignRequest(target.id, {
-        prompt: text,
-        idempotency_key: makeIdempotencyKey(),
-      });
-      setRun(result);
-      setDesign((previous) => previous ?? target);
-      if (!designId) syncUrlSilently(`/studio/${encodeURIComponent(target.id)}`);
-    } catch (error) {
-      setSubmitError(toErrorInfo(error));
-    } finally {
-      setSubmitting(false);
-      setProgressLabel(null);
-    }
-  }, [prompt, submitting, design, designId]);
+      stageRef.current?.scrollTo({ top: 0, behavior });
+    },
+    [reducedMotion],
+  );
+
+  const scrollStageTop = useCallback(() => {
+    stageRef.current?.scrollTo({ top: 0, behavior: "auto" });
+  }, []);
+
+  const handleTabChange = useCallback(
+    (value: string) => {
+      setActiveTab(value as ResultTab);
+      scrollStageTop();
+    },
+    [scrollStageTop],
+  );
+
+  const handleChatAction = useCallback(
+    (action: NonNullable<ChatMessage["action"]>) => {
+      setActiveTab(action.tab);
+      setDrawerOpen(false);
+      if (action.tab === "cloth") {
+        setClothView("loom");
+        window.requestAnimationFrame(() => {
+          window.requestAnimationFrame(() => scrollStageTo("loom"));
+        });
+      } else {
+        window.requestAnimationFrame(scrollStageTop);
+      }
+    },
+    [scrollStageTo, scrollStageTop],
+  );
 
   const handleSelect = useCallback((coord: { x: number; y: number }) => setSelection(coord), []);
 
-  const handleActivateFinding = useCallback((finding: NormalizedFinding) => {
-    setActiveFindingId(finding.id);
-    const first = finding.coordinates[0] ?? finding.span?.start ?? null;
-    if (first) setSelection({ x: first.x, y: first.y });
-  }, []);
+  const handleActivateFinding = useCallback(
+    (finding: NormalizedFinding) => {
+      setActiveFindingId(finding.id);
+      const first = finding.coordinates[0] ?? finding.span?.start ?? null;
+      if (first) setSelection({ x: first.x, y: first.y });
+      setActiveTab("cloth");
+      setClothView("matrix");
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => scrollStageTo("loom"));
+      });
+    },
+    [scrollStageTo],
+  );
 
   const handleClearActiveFinding = useCallback(() => setActiveFindingId(null), []);
-  const handleLocateMatrix = useCallback(() => scrollToId("matrix"), []);
+  const handleLocateMatrix = useCallback(() => {
+    setActiveTab("cloth");
+    setClothView("matrix");
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => scrollStageTo("loom"));
+    });
+  }, [scrollStageTo]);
 
   const activeFinding =
     activeFindingId != null
       ? validation.findings.find((finding) => finding.id === activeFindingId) ?? null
       : null;
+
+  const retryRun = useCallback(() => {
+    if (mode !== "live") return;
+    if (designId) setReloadNonce((value) => value + 1);
+    else retrySubmit();
+  }, [mode, designId, retrySubmit]);
+
+  const handleDrawerSubmit = useCallback(
+    async (override?: string) => {
+      const ok = await submitLive(override);
+      if (ok) setDrawerOpen(false);
+    },
+    [submitLive],
+  );
 
   /* ---------------- render ---------------- */
   const isDemo = mode === "demo";
@@ -767,52 +1163,89 @@ export function StudioPage({ mode, designId = null, demoKey = null, navigate: _n
   const errorInfo: ErrorInfo | null = loadError;
   const demoModeKey = demoEntry?.key ?? null;
 
-  const stickyHeaderOffset = useStickyHeaderOffset();
-  const activeSection = useActiveSection(Boolean(activeRun));
-  const workspaceStyle = { "--ws-sticky-top": `${stickyHeaderOffset}px` } as CSSProperties;
-  const workspaceClass = "workspace";
+  const displayName = activeRun
+    ? isDemo
+      ? demoEntry?.name ??
+        designDisplayName({ name: design?.name, fallback: "Sample" })
+      : typeof activeRun.display_name === "string" && activeRun.display_name.trim()
+        ? activeRun.display_name.trim()
+        : designDisplayName({
+            prompt: activeRun.prompt ?? design?.name,
+            designSpec: activeRun.design_spec,
+            status: activeRun.status,
+            fallback: "Untitled design",
+          })
+    : design
+      ? design.display_name ?? designDisplayName({ name: design.name })
+      : "New design";
 
   const liveComposer = (
     <PromptComposer
-      mode="live"
       prompt={prompt}
-      onPromptChange={setPrompt}
-      onSubmit={submitLive}
+      onPromptChange={handlePromptChange}
+      onSubmit={(override) => void handleDrawerSubmit(override)}
       submitting={submitting}
       progressLabel={progressLabel}
       error={submitError}
-      onRetry={submitLive}
+      onRetry={retrySubmit}
+      compact
     />
   );
 
+  const liveStartComposer = (
+    <PromptComposer
+      prompt={prompt}
+      onPromptChange={handlePromptChange}
+      onSubmit={handleSubmit}
+      submitting={submitting}
+      progressLabel={progressLabel}
+      error={submitError}
+      onRetry={retrySubmit}
+    />
+  );
+
+  const workspaceStyle = { "--ws-sticky-top": "0px" } as CSSProperties;
+  const showTabs =
+    Boolean(activeRun) &&
+    !outcomeInfo.isOutcomePanel &&
+    !(outcomeInfo.outcome === "error" && !matrixData);
+  const showExport = Boolean(activeRun) && outcomeInfo.outcome === "complete";
+  const tabs: ResultTab[] = ["cloth", "draft", ...(outcomeInfo.showChecksTab ? (["checks"] as ResultTab[]) : []), "details"];
+  const resolvedTab: ResultTab = tabs.includes(activeTab) ? activeTab : "cloth";
+  const checkStatus =
+    activeRun && !outcomeInfo.isOutcomePanel && outcomeInfo.outcome !== "error" ? (
+      outcomeInfo.hasFindings ? (
+        <button
+          type="button"
+          className="check-status check-status--findings"
+          onClick={() => handleTabChange("checks")}
+        >
+          {findingCount} {findingCount === 1 ? "finding" : "findings"}
+        </button>
+      ) : (
+        <span className="check-status check-status--ok">
+          <CheckCircle2 size={14} aria-hidden="true" />
+          All checks passed
+        </span>
+      )
+    ) : null;
+  const ownBriefHref =
+    activeRun?.prompt?.trim()
+      ? `#/studio?prompt=${encodeURIComponent(activeRun.prompt.trim())}`
+      : "#/studio";
+
   return (
     <div
-      className={workspaceClass}
+      className={activeRun ? "workspace workspace--studio" : "workspace"}
       data-testid="studio-page"
       data-mode={mode}
       style={workspaceStyle}
     >
       <div className="workspace__inner">
-        {isDemo ? (
-          <PromptComposer
-            mode="demo"
-            prompt={activeRun?.prompt ?? ""}
-            onPromptChange={() => undefined}
-            onSubmit={() => undefined}
-            currentDemoKey={demoModeKey}
-            liveHref="#/studio"
-            hasRun={Boolean(activeRun)}
-          />
-        ) : null}
-
         {loading ? (
           <div className="workspace-loading" aria-busy="true">
             <LoadingPanel
-              label={
-                isDemo
-                  ? "Loading the frozen sample…"
-                  : "Loading the design and its latest result…"
-              }
+              label={isDemo ? "Opening the sample…" : "Loading the design and its latest result…"}
               lines={5}
             />
           </div>
@@ -820,30 +1253,31 @@ export function StudioPage({ mode, designId = null, demoKey = null, navigate: _n
           isDemo ? (
             <div className="ws-panel workspace-state-panel">
               <ErrorCard
-                title="This sample couldn't be loaded"
+                title="This sample could not be loaded"
                 error={{
                   code: "SAMPLE_NOT_FOUND",
-                  message: demoError ?? "Unknown sample.",
+                  message: "This sample could not be loaded. Go back to samples and try again.",
                   stage: null,
                   status: null,
                   correlationId: null,
                   findings: [],
                 }}
+                showMeta={false}
               />
               <div className="inline-actions">
                 <a href="#/samples" className="btn btn--primary btn--sm">
-                  Back to the sample library
+                  Back to samples
                 </a>
                 <a href="#/studio" className="btn btn--ghost btn--sm">
-                  Open the live studio
+                  Open the studio
                 </a>
               </div>
             </div>
           ) : (
             <div className="ws-panel workspace-state-panel">
               <ErrorCard
-                title={`Could not load design ${designId ?? ""}`}
-                error={
+                title="Could not load this design"
+                error={friendlyLoadError(
                   errorInfo ?? {
                     code: "LOAD_FAILED",
                     message: "Unknown error",
@@ -851,19 +1285,18 @@ export function StudioPage({ mode, designId = null, demoKey = null, navigate: _n
                     status: null,
                     correlationId: null,
                     findings: [],
-                  }
-                }
+                  },
+                )}
                 onRetry={() => setReloadNonce((value) => value + 1)}
+                showMeta={false}
               />
               <div className="inline-actions">
                 <a href="#/samples" className="btn btn--ghost btn--sm">
-                  Explore the sample library
+                  Browse samples
                 </a>
-                {isApiError(loadError) && (loadError as ApiError).status === 404 ? (
-                  <a href="#/studio" className="btn btn--ghost btn--sm">
-                    Start a new design
-                  </a>
-                ) : null}
+                <a href="#/studio" className="btn btn--ghost btn--sm">
+                  Start a new design
+                </a>
               </div>
             </div>
           )
@@ -871,313 +1304,348 @@ export function StudioPage({ mode, designId = null, demoKey = null, navigate: _n
           isDemo ? (
             <div className="ws-panel workspace-state-panel">
               <EmptyState tone="mist" icon={<PlayCircle size={22} />} title="No sample result to show">
-                Pick another sample from the strip above, or open the live studio to weave your own.
+                Pick another sample from the list, or open the studio to weave your own.
               </EmptyState>
             </div>
           ) : (
             <StudioStart
-              existingDesignName={submitting ? null : design?.name ?? null}
-              composer={liveComposer}
+              existingDesignName={submitting ? null : design ? displayName : null}
+              composer={liveStartComposer}
             />
           )
         ) : (
-          <>
-            <header className="run-header">
-              <div className="run-header__main">
-                <p className="eyebrow">
-                  {isDemo ? "Sample result" : "Design result"}
-                  <span className="run-header__sep" aria-hidden="true">
-                    ·
-                  </span>
-                  <span className="run-header__id" title={activeDesign?.updated_at}>
-                    {activeDesign?.id ?? activeRun.design_id ?? "—"}
-                  </span>
-                </p>
-                <div className="run-header__title-row">
-                  <h1 className="run-title">
-                    {activeDesign?.name ?? nameFromPrompt(activeRun.prompt ?? "Design")}
-                  </h1>
-                  <StatusChip
-                    tone={runBadge.tone as "ok" | "warn" | "error" | "info" | "neutral"}
-                    symbol={runBadge.symbol}
-                    size="md"
-                  >
-                    {runBadge.label}
-                  </StatusChip>
-                  {activeRun.version_id ? (
-                    <Tag mono title={activeRun.version_id}>
-                      {activeRun.version_id}
-                    </Tag>
-                  ) : null}
-                </div>
-                {activeRun.prompt ? (
-                  <blockquote className="run-prompt">
-                    <Feather size={15} aria-hidden="true" />
-                    <p>“{activeRun.prompt}”</p>
-                  </blockquote>
-                ) : null}
-              </div>
-              <ExportBar
-                designId={activeDesign?.id ?? activeRun.design_id ?? null}
-                mode={mode}
-                run={activeRun}
-                matrix={matrixData}
-                onToast={showToast}
-              />
+          <div className={`studio-shell${isDemo ? " studio-shell--demo" : ""}`}>
+            <header className="studio-topbar">
+              {isDemo ? (
+                <>
+                  <div className="studio-topbar__left">
+                    <a href="#/samples" className="studio-topbar__crumb">
+                      Samples
+                    </a>
+                    <span className="studio-topbar__sep" aria-hidden="true">
+                      /
+                    </span>
+                    <label htmlFor="studio-sample-picker" className="sr-only">
+                      Sample
+                    </label>
+                    <select
+                      id="studio-sample-picker"
+                      className="select select--sm studio-topbar__picker"
+                      value={demoModeKey ?? DEMO_ENTRIES[0].key}
+                      onChange={(event) => {
+                        window.location.hash = `#/demo/${event.target.value}`;
+                      }}
+                    >
+                      {DEMO_ENTRIES.map((entry) => (
+                        <option key={entry.key} value={entry.key}>
+                          {entry.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <a href="#/studio" className="btn btn--primary btn--sm">
+                    Weave your own
+                  </a>
+                </>
+              ) : (
+                <>
+                  <div className="studio-topbar__left">
+                    <span className="studio-topbar__crumb">Studio</span>
+                    <span className="studio-topbar__sep" aria-hidden="true">
+                      /
+                    </span>
+                    <span className="studio-topbar__name">{displayName}</span>
+                  </div>
+                  <nav className="studio-topbar__links" aria-label="Studio shortcuts">
+                    <a href="#/designs" className="text-link">
+                      Saved designs
+                    </a>
+                    <a href="#/studio" className="btn btn--secondary btn--sm">
+                      New brief
+                    </a>
+                  </nav>
+                </>
+              )}
             </header>
 
-            {!isDemo ? (
-              <Collapsible
-                className="refine-brief"
-                summary={
-                  <>
-                    <span className="refine-brief__label">Brief</span>
-                    <span className="refine-brief__text">
-                      Refine this brief or weave another version
-                    </span>
-                  </>
-                }
-              >
-                {liveComposer}
-              </Collapsible>
-            ) : null}
-
-            <RunAlerts run={activeRun} isDemo={isDemo} />
-            <PipelineStrip stages={pipeline} />
-            <WorkspaceNav activeId={activeSection} />
-
-            <SpecSummary run={activeRun} />
-
-            {/* MATRIX & PREVIEW ------------------------------------------------ */}
-            <WorkspaceSection
-              id="matrix"
-              index="01"
-              eyebrow="Interlacement"
-              title="Matrix, cell by cell."
-              titleId="matrix-title"
-              lede="Rows are picks (weft) and columns are ends (warp). Select any cell to read its interlacement, yarn colours and draft mapping."
-              meta={
-                matrixData ? (
-                  <>
-                    <Tag mono>
-                      {matrixData.rows} picks × {matrixData.columns} ends
-                    </Tag>
-                    <Tag mono>
-                      repeat unit {matrixData.repeat.unitWeft}×{matrixData.repeat.unitWarp}
-                    </Tag>
-                    {matrixData.patternId ? (
-                      <Tag mono title={matrixData.patternId}>
-                        {matrixData.patternId}
-                      </Tag>
-                    ) : null}
-                  </>
-                ) : null
-              }
+            <section
+              className="studio-stage"
+              ref={stageRef}
+              aria-label="Cloth workbench"
+              data-tab={resolvedTab}
+              data-view={clothView}
             >
-              <div className="matrix-layout">
-                <Panel
-                  as="section"
-                  className="matrix-card"
-                  title="2D matrix"
-                  titleId="matrix-panel-title"
-                  subtitle="1 = warp over weft · 0 = weft over warp. Colours follow the preview only when its cells line up with the pattern."
-                  aside={
-                    matrixData?.patternHash ? (
-                      <Tag mono title={matrixData.patternHash}>
-                        hash {shortHash(matrixData.patternHash, 10)}
-                      </Tag>
-                    ) : undefined
-                  }
-                >
-                  {matrixData ? (
-                    <>
-                      <MatrixPanel
-                        data={matrixData}
-                        selection={selection}
-                        onSelect={handleSelect}
-                        highlights={highlights}
-                        committedRowCount={simulationId ? loomModel.committedCount : null}
-                        currentPick={simulationId ? loomModel.currentPick : null}
-                        simActive={Boolean(simulationId)}
-                      />
-                      <CellInspector
-                        data={matrixData}
-                        draft={draft}
-                        selection={selection}
-                        state={simulationId ? loomState : null}
-                      />
-                    </>
-                  ) : (
-                    <EmptyState tone="mist" icon={<Grid3x3Icon />} title="No interlacement matrix">
-                      Nothing reached the pattern stage for this result. Requests that stop for
-                      clarification or fall outside the supported range never produce a matrix.
-                    </EmptyState>
-                  )}
-                </Panel>
-                <div className="matrix-side">
-                  <CreativePreviewCard run={activeRun} />
+              <header className="studio-run-header">
+                <div className="studio-run-heading">
+                  <h1 className="studio-run-title">{displayName}</h1>
+                  {checkStatus}
                 </div>
-              </div>
-            </WorkspaceSection>
-
-            <DraftPanels
-              draft={draft}
-              rows={matrixData?.rows ?? 0}
-              columns={matrixData?.columns ?? 0}
-              selection={selection}
-              onSelect={handleSelect}
-              state={simulationId ? loomState : null}
-            />
-
-            <ValidationInspector
-              validation={validation}
-              filters={filters}
-              onFiltersChange={setFilters}
-              filteredFindings={filteredFindings}
-              activeFindingId={activeFindingId}
-              onActivate={handleActivateFinding}
-              onClearActive={handleClearActiveFinding}
-              onLocateActive={activeFinding ? handleLocateMatrix : undefined}
-            />
-
-            {/* LOOM & SIMULATION ---------------------------------------------- */}
-            <WorkspaceSection
-              id="loom"
-              index="04"
-              eyebrow="Dobby loom"
-              title="Watch the picks commit."
-              titleId="loom-title"
-              lede="A simplified clay loom that follows the server's simulation state and events. Orbit, zoom and reset the camera freely — moving the camera never advances the simulation."
-              meta={
-                <>
-                  <StatusChip
-                    tone={
-                      loomModel.fabricStatus === "complete"
-                        ? "ok"
-                        : loomModel.fabricStatus === "failed"
-                          ? "error"
-                          : "neutral"
-                    }
-                    symbol={loomModel.fabricSymbol}
-                    size="sm"
-                  >
-                    {loomModel.fabricStatus === "complete"
-                      ? "Fabric verified"
-                      : loomModel.fabricStatus === "failed"
-                        ? "Fabric failed"
-                        : loomModel.fabricStatus === "partial"
-                          ? "Partial fabric"
-                          : "Warp only"}
-                  </StatusChip>
-                  {simulationId ? (
-                    <Tag mono title={simulationId}>
-                      {simulationId}
-                    </Tag>
+                <div className="studio-run-actions">
+                  {!outcomeInfo.isOutcomePanel ? (
+                    <button
+                      type="button"
+                      className="btn btn--secondary btn--sm"
+                      onClick={() => setDrawerOpen(true)}
+                      data-testid="brief-toggle"
+                    >
+                      {isDemo ? "Brief" : "Edit brief"}
+                    </button>
                   ) : null}
-                </>
-              }
-            >
-              <div className="loom-layout">
-                <Panel as="div" className="loom-card">
-                  {simulationId ? (
-                    <LoomView
-                      model={loomModel}
+                  {showExport ? (
+                    <ExportBar
+                      designId={design?.id ?? activeRun.design_id ?? null}
+                      mode={mode}
+                      run={activeRun}
                       matrix={matrixData}
+                      onToast={showToast}
+                    />
+                  ) : null}
+                </div>
+              </header>
+
+              {!outcomeInfo.isOutcomePanel ? <RunAlerts run={activeRun} onRetry={retryRun} /> : null}
+
+              {outcomeInfo.isOutcomePanel ? (
+                <OutcomePanel run={activeRun} mode={mode} onRevise={() => setDrawerOpen(true)} />
+              ) : showTabs ? (
+                <Tabs.Root
+                  value={resolvedTab}
+                  onValueChange={handleTabChange}
+                  className="tabs studio-tabs"
+                >
+                  <Tabs.List className="tabs__list studio-tablist" aria-label="Result views">
+                    {tabs.map((tab) => (
+                      <Tabs.Trigger key={tab} value={tab} className="tabs__trigger studio-tab">
+                        {TAB_LABELS[tab]}
+                        {tab === "checks" && findingCount > 0 ? (
+                          <span
+                            className={`studio-tab__count${outcomeInfo.outcome === "invalid" ? " is-error" : ""}`}
+                            aria-label={`${findingCount} finding${findingCount === 1 ? "" : "s"}`}
+                          >
+                            {findingCount}
+                          </span>
+                        ) : null}
+                      </Tabs.Trigger>
+                    ))}
+                  </Tabs.List>
+
+                  {/* Cloth */}
+                  <Tabs.Content value="cloth" className="tabs__content studio-tabpanel">
+                    <div className="studio-cloth">
+                      <header className="studio-cloth__head">
+                        <div className="view-switch" role="group" aria-label="Cloth view">
+                          {(Object.keys(CLOTH_VIEW_LABELS) as ClothView[]).map((view) => (
+                            <button
+                              key={view}
+                              type="button"
+                              className={`view-switch__btn${clothView === view ? " is-active" : ""}`}
+                              aria-pressed={clothView === view}
+                              onClick={() => setClothView(view)}
+                            >
+                              {CLOTH_VIEW_LABELS[view]}
+                            </button>
+                          ))}
+                        </div>
+                      </header>
+
+                      <section
+                        id="loom"
+                        className="ws-panel cloth-stage"
+                        aria-label={CLOTH_VIEW_LABELS[clothView]}
+                        data-view={clothView}
+                      >
+                        {clothView === "loom" ? (
+                          simulationId ? (
+                            <LoomView
+                              model={loomModel}
+                              matrix={matrixData}
+                              rows={matrixData?.rows ?? 0}
+                              columns={matrixData?.columns ?? 0}
+                              reducedMotion={reducedMotion}
+                              runStatus={loomRunStatus}
+                            />
+                          ) : (
+                            <EmptyState tone="mist" icon={<PlayCircle size={22} />} title="No loom run yet">
+                              {activeRun.simulation
+                                ? "This result does not include a simulation session."
+                                : "A loom run starts once the checks and draft pass."}
+                            </EmptyState>
+                          )
+                        ) : clothView === "matrix" ? (
+                          matrixData ? (
+                            <MatrixPanel
+                              data={matrixData}
+                              selection={selection}
+                              onSelect={handleSelect}
+                              highlights={highlights}
+                              committedRowCount={simulationId ? loomModel.committedCount : null}
+                              currentPick={simulationId ? loomModel.currentPick : null}
+                              simActive={Boolean(simulationId)}
+                            />
+                          ) : (
+                            <EmptyState tone="mist" icon={<Grid3X3 size={22} />} title="No 2D pattern">
+                              This run stopped before a pattern was made.
+                            </EmptyState>
+                          )
+                        ) : (
+                          <ClothPreview run={activeRun} />
+                        )}
+                      </section>
+
+                      {clothView === "loom" && simulationId ? (
+                        <div className="cloth-bar">
+                          {isDemo ? (
+                            simEvents.length > 0 ? (
+                              <DemoTraceScrubber
+                                events={simEvents}
+                                traceIndex={safeTraceIndex}
+                                onTraceChange={(next) => {
+                                  setTracePlaying(false);
+                                  setTraceIndex(next);
+                                }}
+                                stateAtTrace={traceStatusLabel(traceState)}
+                                traceLabel={`Pick ${
+                                  loomModel.totalPicks > 0 ? loomModel.pickDisplay : "–"
+                                } of ${loomModel.totalPicks || "–"} · ${loomModel.phaseLabel}`}
+                                playback={{
+                                  playing: tracePlaying,
+                                  onToggle: () => {
+                                    if (safeTraceIndex >= simEvents.length) {
+                                      setTraceIndex(0);
+                                      setTracePlaying(true);
+                                    } else {
+                                      setTracePlaying((value) => !value);
+                                    }
+                                  },
+                                }}
+                              />
+                            ) : (
+                              <p className="cloth-bar__note">No simulation steps for this sample.</p>
+                            )
+                          ) : (
+                            <LiveSimControls
+                              ui={simUiForPanel}
+                              model={loomModel}
+                              simulationId={simulationId}
+                              onCommand={sendCommand}
+                              onReconnect={reconnect}
+                              onClearCommandError={clearCommandError}
+                            />
+                          )}
+                        </div>
+                      ) : null}
+
+                      {clothView === "matrix" && matrixData && selection ? (
+                        <CellInspector
+                          data={matrixData}
+                          draft={draft}
+                          selection={selection}
+                          state={simulationId ? loomState : null}
+                        />
+                      ) : null}
+                    </div>
+                  </Tabs.Content>
+
+                  {/* Draft */}
+                  <Tabs.Content value="draft" className="tabs__content studio-tabpanel">
+                    <DraftPanels
+                      draft={draft}
                       rows={matrixData?.rows ?? 0}
                       columns={matrixData?.columns ?? 0}
-                      reducedMotion={reducedMotion}
-                      runStatus={loomRunStatus}
-                      connectionLabel={
-                        isDemo
-                          ? "Sample trace"
-                          : ui.connection === "open"
-                            ? "Stream live"
-                            : ui.connection === "reconnecting"
-                              ? "Reconnecting…"
-                              : ui.connection === "connecting"
-                                ? "Connecting…"
-                                : "Stream offline"
-                      }
-                      connectionTone={
-                        isDemo
-                          ? "info"
-                          : ui.connection === "open"
-                            ? "ok"
-                            : ui.connection === "reconnecting"
-                              ? "warn"
-                              : ui.connection === "connecting"
-                                ? "info"
-                                : "neutral"
-                      }
+                      selection={selection}
+                      onSelect={handleSelect}
+                      state={simulationId ? loomState : null}
                     />
-                  ) : (
-                    <EmptyState tone="mist" icon={<PlayCircle size={22} />} title="No simulation to show">
-                      {activeRun.simulation
-                        ? "The simulation record in this result has no session id."
-                        : "This result has no simulation session. One is created once validation and drafting succeed."}
-                    </EmptyState>
-                  )}
-                </Panel>
+                  </Tabs.Content>
 
-                <Panel
-                  as="section"
-                  className="sim-card"
-                  eyebrow="Simulation"
-                  title="Controls & trace"
-                  titleId="sim-panel-title"
-                  aside={
-                    !isDemo ? (
-                      <span
-                        className={ui.connection === "open" ? "live-dot is-on" : "live-dot"}
-                        aria-hidden="true"
+                  {/* Checks: only present when there are findings */}
+                  {outcomeInfo.showChecksTab ? (
+                    <Tabs.Content value="checks" className="tabs__content studio-tabpanel">
+                      <ValidationInspector
+                        validation={validation}
+                        filters={filters}
+                        onFiltersChange={setFilters}
+                        filteredFindings={filteredFindings}
+                        activeFindingId={activeFindingId}
+                        onActivate={handleActivateFinding}
+                        onClearActive={handleClearActiveFinding}
+                        onLocateActive={activeFinding ? handleLocateMatrix : undefined}
                       />
-                    ) : undefined
-                  }
-                >
-                  <SimulationControls
-                    ui={simUiForPanel}
-                    model={loomModel}
-                    mode={mode}
-                    simulationId={simulationId}
-                    onCommand={sendCommand}
-                    onReconnect={reconnect}
-                    onClearCommandError={clearCommandError}
-                  />
-                  {isDemo && simEvents.length > 0 ? (
-                    <DemoTraceScrubber
-                      events={simEvents}
-                      traceIndex={safeTraceIndex}
-                      onTraceChange={setTraceIndex}
-                      stateAtTrace={traceStatusLabel(traceState)}
-                      traceLabel={`${loomModel.phaseLabel} · pick ${
-                        loomModel.totalPicks > 0 ? loomModel.pickDisplay : "–"
-                      } / ${loomModel.totalPicks || "–"} · committed ${loomModel.committedCount}`}
-                    />
+                    </Tabs.Content>
                   ) : null}
-                  <SimulationLog
-                    events={mode === "demo" ? traceEvents : ui.events}
-                    lastSeen={mode === "demo" ? simUiForPanel.lastSeen : ui.lastSeen}
-                  />
-                  {!isDemo && ui.connection === "open" && ui.heartbeatAt ? (
-                    <p className="meta-text sim-heartbeat">
-                      Last heartbeat {new Date(ui.heartbeatAt).toLocaleTimeString()}.
-                    </p>
-                  ) : null}
-                </Panel>
-              </div>
-            </WorkspaceSection>
 
-            <ArtifactInspector run={activeRun} mode={mode} onToast={showToast} />
-          </>
+                  {/* Details: checks summary, spec, files and logs on demand */}
+                  <Tabs.Content value="details" className="tabs__content studio-tabpanel">
+                    <div className="details-stack">
+                      {!outcomeInfo.hasFindings && validation.present ? (
+                        <section className="ws-panel checks-summary" data-testid="checks-summary">
+                          <CheckCircle2 size={18} aria-hidden="true" />
+                          <div>
+                            <p className="checks-clean__title">
+                              {validation.statusKind === "valid"
+                                ? "Every check passed."
+                                : validation.statusKind === "inconclusive"
+                                  ? "Checks were inconclusive."
+                                  : "No findings were reported."}
+                            </p>
+                            <p className="meta-text">
+                              {validation.statusKind === "valid"
+                                ? "The pattern passed its checks with no findings."
+                                : validation.statusKind === "inconclusive"
+                                  ? "The checks did not confirm validity."
+                                  : `Check status: ${validation.statusLabel}.`}
+                            </p>
+                          </div>
+                        </section>
+                      ) : null}
+                      <SpecSummary run={activeRun} />
+                      <ArtifactInspector run={activeRun} mode={mode} onToast={showToast} />
+                      <RunLimitsDetails run={activeRun} />
+                      {outcomeInfo.outcome === "error" ? <RunErrorDetails run={activeRun} /> : null}
+                      <section className="studio-panel">
+                        <Collapsible
+                          className="studio-event-log"
+                          summary="Event log"
+                          meta={`${(isDemo ? traceEvents : ui.events).length} events`}
+                        >
+                          <SimulationLog
+                            events={isDemo ? traceEvents : ui.events}
+                            lastSeen={isDemo ? simUiForPanel.lastSeen : ui.lastSeen}
+                          />
+                        </Collapsible>
+                      </section>
+                    </div>
+                  </Tabs.Content>
+                </Tabs.Root>
+              ) : null}
+            </section>
+
+            <BriefDrawer
+              open={drawerOpen}
+              onOpenChange={setDrawerOpen}
+              eyebrow={isDemo ? "Sample" : "Studio"}
+              title={isDemo ? "Sample brief" : "Edit brief"}
+            >
+              <ChatThread messages={messages} onAction={handleChatAction} scrollRef={threadRef} />
+              {isDemo ? (
+                <div className="brief-drawer__foot">
+                  <a href={ownBriefHref} className="btn btn--primary btn--sm">
+                    Try your own brief
+                  </a>
+                  <a href="#/samples" className="btn btn--ghost btn--sm">
+                    All samples
+                  </a>
+                </div>
+              ) : (
+                <div className="brief-drawer__composer">{liveComposer}</div>
+              )}
+            </BriefDrawer>
+          </div>
         )}
       </div>
       <Toast toast={toast} />
     </div>
   );
-}
-
-function Grid3x3Icon() {
-  return <Grid3X3 size={22} aria-hidden="true" />;
 }
 
 export { Skeleton };

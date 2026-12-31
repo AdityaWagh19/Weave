@@ -345,7 +345,7 @@ export function CodePanel({
             onToast(
               ok
                 ? `${label} copied to clipboard.`
-                : "Clipboard is unavailable — select the text and copy it manually.",
+                : "Clipboard is unavailable. Select the text and copy it manually.",
             );
           }}
         >

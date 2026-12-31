@@ -4,7 +4,7 @@ import {
   WovenPuff,
   WovenKnotBuddy,
   PatternSwatchCard,
-  ClayMascot,
+  ClayLoom,
   ClayPuff,
   StitchMark,
   ClayWeaveTile,
@@ -48,24 +48,24 @@ export function Hero() {
           <span className="hero__line">you can check.</span>
         </h1>
         <p className="hero__lede" data-hero="lede">
-          Write what you want to weave in ordinary words. WEAVE turns it into a structured creative
-          spec, checks every rule and drafts the picks for the loom — so you can see exactly why the
-          cloth is what it is.
+          Write what you want to weave in plain words. WEAVE turns it into a checked design, runs
+          the rules, and drafts the picks for the loom, so you can see exactly why the cloth comes
+          out the way it does.
         </p>
         <div className="hero__actions" data-hero="actions">
           <a href="#/studio" className="btn btn--primary btn--lg">
             Open the studio
             <ArrowUpRight size={16} aria-hidden="true" />
           </a>
-          <a href="#/demo" className="hero__text-link">
-            See a live end-to-end example
+          <a href="#/samples" className="hero__text-link">
+            Explore the samples
             <ArrowRight size={15} aria-hidden="true" />
           </a>
         </div>
       </div>
 
       <div className="hero__mascot" data-hero="mascot">
-        <ClayMascot width={214} mood="wave" />
+        <ClayLoom width={240} />
       </div>
     </section>
   );

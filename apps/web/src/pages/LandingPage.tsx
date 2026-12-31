@@ -67,12 +67,11 @@ export function LandingPage() {
           <header className="landing-demo__head" data-reveal>
             <p className="eyebrow">How it works</p>
             <h2 id="how-title" className="landing-demo__title">
-              From a sentence to cloth, one honest step at a time.
+              From a sentence to cloth, one step at a time.
             </h2>
             <p className="landing-demo__lede">
-              Walk through a real frozen run — the brief, the interpretation, a clarification
-              branch, the DSL, the rules and the result. Every value below comes from the bundled
-              deterministic fixture.
+              Follow the brief, the reading, a clarification question, the source file, the checks,
+              and the result.
             </p>
           </header>
           <EndToEndDemo variant="compact" />

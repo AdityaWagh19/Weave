@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 
-import { api, isApiError, toErrorInfo, type WeaveApi } from "../api";
+import { api, isApiError, toErrorInfo, type ErrorInfo, type WeaveApi } from "../api";
 import type {
   DesignRun,
   LoomState,
@@ -34,6 +34,27 @@ export interface UseSimulationResult {
   sendCommand: (command: SimulationCommand, count?: number) => Promise<boolean>;
   reconnect: () => void;
   clearCommandError: () => void;
+}
+
+function friendlyCommandError(error: unknown, _command: SimulationCommand): ErrorInfo {
+  const info = toErrorInfo(error);
+  if (info.code === "NETWORK_ERROR" || info.code === "TIMEOUT") {
+    return { ...info, message: "Could not reach the local WEAVE service. Try again." };
+  }
+  if (info.status === 409 || info.code === "STATE_CONFLICT") {
+    return {
+      ...info,
+      code: "STATE_CONFLICT",
+      message: "That action isn't available right now. The simulation has moved on.",
+    };
+  }
+  if (info.status === 422 || info.code === "SIMULATION_COMMAND_INVALID") {
+    return { ...info, message: "That action isn't available for this simulation." };
+  }
+  if (info.status === 404) {
+    return { ...info, message: "This simulation session is no longer available." };
+  }
+  return { ...info, message: "That action could not be completed. Try again." };
 }
 
 const WS_CONNECTING = 0;
@@ -93,6 +114,7 @@ export function useSimulation(options: UseSimulationOptions): UseSimulationResul
   const [reconnectNonce, setReconnectNonce] = useState(0);
   const stateRef = useRef<SimulationUiState>(ui);
   stateRef.current = ui;
+  const busyRef = useRef(false);
   const initialKeyRef = useRef<string>("");
 
   // Reset the store when the design/run changes.
@@ -116,7 +138,7 @@ export function useSimulation(options: UseSimulationOptions): UseSimulationResul
     if (typeof WebSocket === "undefined" && !socketFactory) {
       dispatch({
         type: "ws_error",
-        message: "WebSocket is not available in this environment; REST state refresh still works.",
+        message: "WebSocket isn't available here, so live updates are off. State refresh still works.",
       });
       dispatch({ type: "ws_closed", willReconnect: false, reason: "WebSocket unavailable" });
       return;
@@ -177,7 +199,7 @@ export function useSimulation(options: UseSimulationOptions): UseSimulationResul
         } catch (error) {
           dispatch({
             type: "ws_error",
-            message: error instanceof Error ? error.message : "Could not send the subscribe message.",
+            message: error instanceof Error ? error.message : "Couldn't subscribe to the simulation stream.",
           });
         }
       };
@@ -188,7 +210,7 @@ export function useSimulation(options: UseSimulationOptions): UseSimulationResul
         try {
           data = typeof event.data === "string" ? JSON.parse(event.data) : event.data;
         } catch {
-          dispatch({ type: "ws_error", message: "Received malformed JSON from the simulation stream." });
+          dispatch({ type: "ws_error", message: "Received malformed data from the simulation stream." });
           return;
         }
         dispatch({ type: "ws_message", message: data, now: Date.now() });
@@ -196,7 +218,7 @@ export function useSimulation(options: UseSimulationOptions): UseSimulationResul
 
       ws.onerror = () => {
         if (disposed || socket !== ws) return;
-        dispatch({ type: "ws_error", message: "Simulation stream connection error." });
+        dispatch({ type: "ws_error", message: "Connection error on the simulation stream." });
       };
 
       ws.onclose = (event: CloseEvent) => {
@@ -273,7 +295,7 @@ export function useSimulation(options: UseSimulationOptions): UseSimulationResul
           error: {
             code: "DEMO_MODE",
             message:
-              "Simulation commands are disabled while viewing sample data. Open the live workspace with the API running to control a simulation.",
+              "Simulation controls are off for samples. Write your own brief in the Studio to control a simulation.",
             stage: null,
             status: null,
             correlationId: null,
@@ -287,7 +309,7 @@ export function useSimulation(options: UseSimulationOptions): UseSimulationResul
           type: "command_failed",
           error: {
             code: "NO_SIMULATION",
-            message: "This design has no simulation session to command.",
+            message: "This design has no simulation to control.",
             stage: null,
             status: null,
             correlationId: null,
@@ -296,7 +318,8 @@ export function useSimulation(options: UseSimulationOptions): UseSimulationResul
         });
         return false;
       }
-      if (stateRef.current.busyCommand) return false;
+      if (busyRef.current) return false;
+      busyRef.current = true;
       dispatch({ type: "command_started", command });
       try {
         const response = await apiClient.sendSimulationCommand(
@@ -306,11 +329,13 @@ export function useSimulation(options: UseSimulationOptions): UseSimulationResul
         dispatch({ type: "command_succeeded", response, now: Date.now() });
         return true;
       } catch (error) {
-        dispatch({ type: "command_failed", error: toErrorInfo(error) });
+        dispatch({ type: "command_failed", error: friendlyCommandError(error, command) });
         if (isApiError(error) && error.status === 409) {
           // State conflict: refresh authoritative state on the next poll/event.
         }
         return false;
+      } finally {
+        busyRef.current = false;
       }
     },
     [apiClient, mode],

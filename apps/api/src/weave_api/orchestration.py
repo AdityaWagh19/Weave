@@ -49,6 +49,7 @@ from weave_api.idempotency import (
     validate_idempotency_key,
 )
 from weave_api.metrics import Metrics
+from weave_api.naming import derived_design_name, effective_design_name, is_auto_name
 from weave_api.persistence import (
     artifact_summary_from_object,
     register_compilation_artifact,
@@ -204,6 +205,19 @@ class Orchestrator:
             .limit(1)
         )
 
+    def _display_name_for_version(
+        self,
+        session: Session,
+        design: Design,
+        version: DesignVersion | None,
+    ) -> str:
+        if version is None:
+            return design.name
+        request = session.get(DesignRequest, version.request_id)
+        spec = self._load_artifact_json(session, version.design_spec_object_hash)
+        prompt = request.prompt if request is not None else ""
+        return effective_design_name(design.name, spec, prompt, version.status)
+
     def _design_summary(
         self,
         session: Session,
@@ -218,15 +232,18 @@ class Orchestrator:
             if latest is not None and include_latest_run
             else None
         )
+        display_name = self._display_name_for_version(session, design, latest)
         created = iso_utc(design.created_at)
         updated = iso_utc(design.updated_at)
         return {
             "design_id": design.id,
             "id": design.id,
             "name": design.name,
+            "display_name": display_name,
             "design": {
                 "id": design.id,
                 "name": design.name,
+                "display_name": display_name,
                 "created_at": created,
                 "updated_at": updated,
             },
@@ -429,6 +446,7 @@ class Orchestrator:
         return text
 
     def build_design_run(self, session: Session, version: DesignVersion) -> dict[str, Any]:
+        design = session.get(Design, version.design_id)
         request = session.get(DesignRequest, version.request_id)
         design_spec = self._load_artifact_json(session, version.design_spec_object_hash)
         dsl_source = self._load_artifact_text(session, version.dsl_object_hash)
@@ -495,6 +513,12 @@ class Orchestrator:
             "design_id": version.design_id,
             "version_id": version.id,
             "version_number": version.version_number,
+            "display_name": effective_design_name(
+                design.name if design is not None else "",
+                design_spec,
+                request.prompt if request is not None else "",
+                version.status,
+            ),
             "prompt": request.prompt if request is not None else "",
             "status": version.status,
             "ok": bool(version.ok),
@@ -647,6 +671,19 @@ class Orchestrator:
             hit = lookup_idempotency(session, scope, key, request_hash)
             if hit is not None:
                 return response_from_key(hit)
+
+        previous_latest = self._latest_version(session, design_id)
+        previous_derived: str | None = None
+        if previous_latest is not None:
+            previous_request = session.get(DesignRequest, previous_latest.request_id)
+            previous_spec = self._load_artifact_json(
+                session, previous_latest.design_spec_object_hash
+            )
+            previous_derived = derived_design_name(
+                previous_spec,
+                previous_request.prompt if previous_request is not None else "",
+                previous_latest.status,
+            )
 
         version_number = (
             session.scalar(
@@ -959,6 +996,8 @@ class Orchestrator:
         design_request.status = status
         design_request.clarifications_json = clarifications
         design_request.unsupported_json = unsupported
+        if is_auto_name(design.name, prompt, previous_derived):
+            design.name = derived_design_name(spec_doc, prompt, status)
         design.updated_at = now
         session.flush()
 

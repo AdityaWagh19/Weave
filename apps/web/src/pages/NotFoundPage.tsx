@@ -10,16 +10,15 @@ export function NotFoundPage() {
           <p className="eyebrow">404 · Loose thread</p>
           <h1 className="not-found__title">This thread leads nowhere.</h1>
           <p className="not-found__lede">
-            The page you asked for is not part of the WEAVE studio. Try the overview, the guided
-            demo, the sample library or the live studio.
+            That page is not part of WEAVE. Try the overview, the samples, or the studio.
           </p>
           <div className="not-found__actions">
             <a href="#/" className="btn btn--primary btn--lg">
               Back to overview
               <ArrowRight size={16} aria-hidden="true" />
             </a>
-            <a href="#/demo" className="btn btn--secondary btn--lg">
-              See the guided demo
+            <a href="#/samples" className="btn btn--secondary btn--lg">
+              Browse samples
             </a>
             <a href="#/studio" className="not-found__link">
               Open the studio <ArrowUpRight size={14} aria-hidden="true" />

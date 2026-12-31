@@ -10,16 +10,20 @@ export type DemoKey =
   | "unsupported-waffle"
   | "clarify";
 
+export type DemoKind = "complete" | "needs-detail" | "unsupported" | "invalid";
+
 export interface DemoEntry {
   key: DemoKey;
   designId: string;
   name: string;
+  /** Short factual line used on cards and in the sample switcher. */
+  meta: string;
+  /** One or two plain sentences describing what the sample shows. */
+  summary: string;
   prompt: string;
-  kicker: string;
-  badge: string;
-  tone: "ok" | "error" | "warn";
-  blurb: string;
-  wash: "mint" | "lavender" | "powder" | "solar" | "peach";
+  kind: DemoKind;
+  /** Optional clay prop for samples with no cloth preview. */
+  art?: "spool" | "loop" | "knot";
 }
 
 export const DEMO_ENTRIES: DemoEntry[] = [
@@ -27,94 +31,81 @@ export const DEMO_ENTRIES: DemoEntry[] = [
     key: "scarf",
     designId: "dsg_demo_scarf",
     name: "Navy & cream twill scarf",
+    meta: "Scarf · 2/2 twill",
+    summary: "A checked navy and cream scarf with a fringed finish.",
     prompt:
-      "Design a scarf in 2/2 twill 8x8, colours navy and cream, 24 ends per cm, 22 picks per cm, 16 cm wide and 150 cm long, with a fringed finish.",
-    kicker: "Scarf · 2/2 twill · 8×8",
-    badge: "OK",
-    tone: "ok",
-    blurb: "Full pipeline: DesignSpec, draft, 8-pick simulation, preview and exports.",
-    wash: "mint",
+      "Design a scarf in 2/2 twill 8x8, colors navy and cream, 24 ends per cm, 22 picks per cm, 16 cm wide and 150 cm long, with a fringed finish.",
+    kind: "complete",
   },
   {
     key: "cushion",
     designId: "dsg_demo_cushion",
     name: "Sage & oat cushion cover",
+    meta: "Cushion · twill + checker motif",
+    summary: "A twill ground with a checker panel called Front.",
     prompt:
-      "Design a cushion cover in 2/2 twill 8x8, colours sage and oat, 45 cm square, with a checker motif panel called Front.",
-    kicker: "Cushion · twill + checker motif",
-    badge: "OK",
-    tone: "ok",
-    blurb: "Creative lowering with a motif panel; inspect panel/motif metadata per cell.",
-    wash: "lavender",
+      "Design a cushion cover in 2/2 twill 8x8, colors sage and oat, 45 cm square, with a checker motif panel called Front.",
+    kind: "complete",
   },
   {
     key: "throw",
     designId: "dsg_demo_throw",
     name: "Rust throw",
+    meta: "Throw · 2/2 twill · 16 × 16",
+    summary: "A soft rust throw in a 16 by 16 twill repeat.",
     prompt:
-      "Design a throw in 2/2 twill 16x16, colours rust and cream, 24 ends per cm, 20 picks per cm, with a fringed finish.",
-    kicker: "Throw · 2/2 twill · 16×16",
-    badge: "OK",
-    tone: "ok",
-    blurb: "A 16×16 matrix with repeat-unit view and a 96-event simulation trace.",
-    wash: "peach",
+      "Design a throw in 2/2 twill 16x16, colors rust and cream, 24 ends per cm, 20 picks per cm, with a fringed finish.",
+    kind: "complete",
   },
   {
     key: "apron",
     designId: "dsg_demo_apron",
     name: "Stone & charcoal apron",
-    prompt: "Design an apron in 2/2 twill 8x8, colours stone and charcoal, with stripes.",
-    kicker: "Apron · twill + stripes",
-    badge: "OK",
-    tone: "ok",
-    blurb: "Physical product context alongside a striped creative motif.",
-    wash: "powder",
+    meta: "Apron · twill + stripes",
+    summary: "An apron brief that pairs product details with a striped motif.",
+    prompt: "Design an apron in 2/2 twill 8x8, colors stone and charcoal, with stripes.",
+    kind: "complete",
   },
   {
     key: "placemat",
     designId: "dsg_demo_placemat",
     name: "Indigo herringbone placemat",
+    meta: "Placemat · herringbone · 8 × 4",
+    summary: "An indigo and ecru herringbone placemat in a 4 by 8 repeat.",
     prompt:
-      "Design a placemat in 2/2 herringbone 8x4, colours indigo and ecru, 30 cm x 45 cm.",
-    kicker: "Placemat · herringbone · 8×4",
-    badge: "OK",
-    tone: "ok",
-    blurb: "Non-square matrix (4 picks × 8 ends) with a declared 8×4 repeat.",
-    wash: "solar",
+      "Design a placemat in 2/2 herringbone 8x4, colors indigo and ecru, 30 cm x 45 cm.",
+    kind: "complete",
   },
   {
     key: "invalid-symmetry",
     designId: "dsg_demo_invalid_symmetry",
-    name: "Invalid symmetry example",
+    name: "A twill that fails symmetry",
+    meta: "Twill · failing checks",
+    summary: "Symmetry checks fail at exact coordinates, so no draft or cloth is made.",
     prompt:
       "A cotton 2/2 twill, 8 by 8, with max float warp 2 crossings and symmetry vertical.",
-    kicker: "Twill · failing validation",
-    badge: "Failed",
-    tone: "error",
-    blurb: "Pattern validation fails with coordinate-level symmetry findings; no draft is made.",
-    wash: "peach",
+    kind: "invalid",
+    art: "loop",
   },
   {
     key: "unsupported-waffle",
     designId: "dsg_demo_unsupported_waffle",
-    name: "Unsupported waffle example",
+    name: "Waffle weave, not supported yet",
+    meta: "Waffle · outside the library",
+    summary: "Waffle is outside the supported structures, so WEAVE says so plainly.",
     prompt: "Weave a waffle weave bath towel in cream cotton.",
-    kicker: "Waffle · outside R1 registry",
-    badge: "Unsupported",
-    tone: "warn",
-    blurb: "The interpreter refuses to invent a structure and lists the supported families.",
-    wash: "lavender",
+    kind: "unsupported",
+    art: "spool",
   },
   {
     key: "clarify",
     designId: "dsg_demo_clarify",
-    name: "Needs clarification example",
+    name: "A vague brief asks for more",
+    meta: "Vague brief · clarification",
+    summary: "The brief is too vague, so WEAVE stops and asks which structure to weave.",
     prompt: "Make me something nice.",
-    kicker: "Ambiguous request",
-    badge: "Clarify",
-    tone: "warn",
-    blurb: "The pipeline stops and asks which structure to weave instead of guessing.",
-    wash: "powder",
+    kind: "needs-detail",
+    art: "knot",
   },
 ];
 
@@ -183,14 +174,14 @@ export const STUDIO_EXAMPLES: StudioExample[] = [
     id: "invalid-symmetry",
     label: "Invalid symmetry",
     prompt: DEMO_ENTRIES[5].prompt,
-    hint: "fails validation",
+    hint: "fails checks",
     kind: "edge",
   },
   {
     id: "unsupported-waffle",
     label: "Unsupported waffle",
     prompt: DEMO_ENTRIES[6].prompt,
-    hint: "outside registry",
+    hint: "not supported yet",
     kind: "edge",
   },
   {

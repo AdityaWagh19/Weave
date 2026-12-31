@@ -11,6 +11,7 @@ import clsx from "clsx";
  */
 
 export { ClayMascot } from "./clay/ClayMascot";
+export { ClayLoom } from "./clay/ClayLoom";
 export { WovenKnotBuddy, type KnotPalette } from "./clay/WovenKnotBuddy";
 export { WovenPuff } from "./clay/WovenPuff";
 export { ClayPuff } from "./clay/ClayPuff";
@@ -45,32 +46,16 @@ export function Wordmark({
     <a
       href="#/"
       className={clsx("wordmark", compact && "wordmark--compact", className)}
-      aria-label="WEAVE — home"
+      aria-label="WEAVE home"
     >
-      <span className="wordmark__mark" aria-hidden="true">
-        <svg viewBox="0 0 32 32" width="28" height="28" role="presentation">
-          <rect x="1" y="1" width="30" height="30" rx="8.5" fill="#181d27" />
-          <path
-            d="M7 11.4c3.4 0 3.4 9.2 6.9 9.2s3.4-9.2 6.9-9.2 3.4 9.2 6.9 9.2"
-            fill="none"
-            stroke="#fafdff"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-          />
-          <path
-            d="M10.4 20.6c2.2 0 2.2-9.2 4.5-9.2s2.2 9.2 4.5 9.2"
-            fill="none"
-            stroke="#479dff"
-            strokeOpacity="0.75"
-            strokeWidth="1.4"
-            strokeLinecap="round"
-          />
-          <circle cx="24.4" cy="8.2" r="3.1" fill="#479dff" />
-        </svg>
-      </span>
-      <span className="wordmark__text">
-        WEAVE<span className="wordmark__dot">.</span>
-      </span>
+      <img
+        className="wordmark__logo"
+        src="/brand/weave-lockup.png"
+        alt=""
+        width={1492}
+        height={610}
+        draggable={false}
+      />
     </a>
   );
 }

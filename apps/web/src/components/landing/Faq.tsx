@@ -14,35 +14,32 @@ const FAQ_ITEMS: FaqItem[] = [
     question: "Is WEAVE just a prompt parser?",
     answer: (
       <>
-        No. Interpretation is only the first step. WEAVE turns the brief into a structured
-        DesignSpec, emits a canonical .weave DSL file, compiles it into a hash-linked
-        representation, generates the interlacement matrix, validates it against explicit rules,
-        drafts the threading, tie-up and treadling, simulates every pick and prepares exports. Each
-        stage leaves its own inspectable artifact.
+        No. Reading the brief is only the first step. WEAVE turns it into a design spec, writes it
+        as a .weave source file, builds the 2D pattern, checks it against explicit rules, drafts
+        the threading, tie-up, and treadling, simulates every pick, and prepares the cloth preview
+        and exports. Each step leaves something you can inspect.
       </>
     ),
   },
   {
     id: "llm",
-    question: "Does it need an LLM or an API key?",
+    question: "Does it need AI or an internet connection?",
     answer: (
       <>
-        No. On the current local release candidate, the deterministic baseline interpreter is
-        authoritative — same brief, same rules, same result. No model, API key or external service
-        is called. A small-language-model path exists only as a diagnostic and is not selected for
-        the live pipeline.
+        No. WEAVE reads briefs with fixed rules on your own machine: same brief, same rules, same
+        result. Nothing is sent to an external service.
       </>
     ),
   },
   {
     id: "ambiguity",
-    question: "What happens when a brief is ambiguous or unsupported?",
+    question: "What if a brief is vague or asks for something unsupported?",
     answer: (
       <>
-        WEAVE stops instead of guessing. A vague brief like “Make me something nice.” returns a
-        concrete clarification question with candidate structures. A request outside the frozen
-        registry — waffle weave, for example — returns an unsupported result that lists the
-        families that are supported. Nothing is silently invented or substituted.
+        WEAVE stops instead of guessing. A vague brief like “Make me something nice.” gets a
+        concrete question back, with a list of structures to choose from. A request for something
+        outside the supported list, such as waffle weave, is declined with a list of what is
+        supported. Nothing is quietly made up or swapped in.
       </>
     ),
   },
@@ -51,9 +48,8 @@ const FAQ_ITEMS: FaqItem[] = [
     question: "What can I export?",
     answer: (
       <>
-        Every successful run can be taken away as <code>.weave</code> source, a JSON bundle with
-        the spec and artifacts, an SVG rendering and a PNG preview. Frozen samples export in the
-        browser from the bundled run; the live studio exports from the local API.
+        A finished run can be saved as <code>.weave</code> source, a JSON record with the design
+        and its files, an SVG cloth preview, or a PNG image.
       </>
     ),
   },
@@ -62,9 +58,9 @@ const FAQ_ITEMS: FaqItem[] = [
     question: "Does WEAVE control a physical loom?",
     answer: (
       <>
-        No. It produces a draft — threading, tie-up, treadling and lift plan — and runs a software
-        simulation of the picks. The 3D loom is a simplified visualization of the reported state,
-        not a physical-accuracy claim and not a hardware controller.
+        No. It produces a draft (threading, tie-up, treadling, and lift plan) and simulates the
+        picks in software. The 3D loom is a simplified view of that simulation, not a hardware
+        controller or a claim of physical accuracy.
       </>
     ),
   },
@@ -73,21 +69,19 @@ const FAQ_ITEMS: FaqItem[] = [
     question: "Where does my data go?",
     answer: (
       <>
-        Nowhere unless you send it. The live studio talks to the WEAVE API running on your own
-        machine and stores designs in local SQLite and artifact files. Samples are bundled frozen
-        files. There are no accounts and no third-party services are called.
+        Designs and files stay on your computer. There are no accounts, and no third-party
+        services are called.
       </>
     ),
   },
   {
     id: "deferred",
-    question: "What is still deferred?",
+    question: "What is not done yet?",
     answer: (
       <>
-        Honest limits for this release: A1 human acceptance has not been claimed, domain review
-        remains provisional, the small-language-model path is diagnostic only, the 3D loom is a
-        simplified visualization, and the Postgres/Docker runtime has not been exercised locally.
-        Interactive draft editing is out of scope for this release.
+        A few things are still open for this release. The design has not had formal human
+        acceptance testing or expert weaving review. The 3D loom is a simplified view. Editing the
+        draft interactively is not supported yet.
       </>
     ),
   },
@@ -100,10 +94,10 @@ export function Faq() {
         <header className="faq-section__head" data-reveal>
           <p className="eyebrow">Plain answers</p>
           <h2 id="faq-title" className="faq-section__title">
-            A few honest questions.
+            Questions, answered plainly.
           </h2>
           <p className="faq-section__lede">
-            What WEAVE does, what it deliberately does not do, and where the limits are right now.
+            What WEAVE does, what it does not do, and where the limits are today.
           </p>
         </header>
 

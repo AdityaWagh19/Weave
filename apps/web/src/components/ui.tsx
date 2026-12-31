@@ -141,11 +141,13 @@ export function ErrorCard({
   onRetry,
   title = "Something went wrong",
   compact = false,
+  showMeta = true,
 }: {
   error: ErrorInfo | string;
   onRetry?: () => void;
   title?: string;
   compact?: boolean;
+  showMeta?: boolean;
 }) {
   const info: ErrorInfo =
     typeof error === "string"
@@ -169,17 +171,19 @@ export function ErrorCard({
           {title}
         </p>
         <p className="error-card__message">{info.message}</p>
-        <div className="error-card__meta">
-          <code className="code-pill">{info.code}</code>
-          {info.status != null ? <span className="meta-text">HTTP {info.status}</span> : null}
-          {info.stage ? <span className="meta-text">stage: {info.stage}</span> : null}
-          {info.correlationId ? (
-            <span className="meta-text">correlation: {info.correlationId}</span>
-          ) : null}
-          {info.findings.length > 0 ? (
-            <span className="meta-text">{info.findings.length} finding(s) attached</span>
-          ) : null}
-        </div>
+        {showMeta ? (
+          <div className="error-card__meta">
+            <code className="code-pill">{info.code}</code>
+            {info.status != null ? <span className="meta-text">HTTP {info.status}</span> : null}
+            {info.stage ? <span className="meta-text">stage: {info.stage}</span> : null}
+            {info.correlationId ? (
+              <span className="meta-text">correlation: {info.correlationId}</span>
+            ) : null}
+            {info.findings.length > 0 ? (
+              <span className="meta-text">{info.findings.length} finding(s) attached</span>
+            ) : null}
+          </div>
+        ) : null}
         {onRetry ? (
           <button type="button" className="btn btn--ghost btn--sm" onClick={onRetry}>
             <RefreshCw size={14} aria-hidden="true" /> Retry

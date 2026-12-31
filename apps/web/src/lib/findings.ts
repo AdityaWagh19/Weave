@@ -8,6 +8,8 @@ export interface NormalizedFinding {
   id: string;
   index: number;
   ruleId: string;
+  /** All rule IDs folded into this finding (more than one when related rules are merged). */
+  ruleIds: string[];
   category: string | null;
   severityRaw: string;
   severity: SeverityKey;
@@ -101,6 +103,7 @@ export function normalizeFinding(raw: RawFinding, index: number): NormalizedFind
     id: `${ruleId}#${index}`,
     index,
     ruleId,
+    ruleIds: [ruleId],
     category: typeof raw.category === "string" ? raw.category : null,
     severityRaw: raw.severity ?? (inconclusive ? "inconclusive" : "info"),
     severity,
@@ -126,6 +129,71 @@ export function normalizeFinding(raw: RawFinding, index: number): NormalizedFind
     inconclusive,
     totalOccurrences: Math.max(1, toFiniteInt(raw.total_occurrences, Math.max(1, coordinates.length)) || 1),
   };
+}
+
+function findingCoordinateKey(finding: NormalizedFinding): string {
+  if (finding.coordinates.length === 0) return "";
+  return finding.coordinates
+    .map((coord) => `${coord.x},${coord.y}`)
+    .sort()
+    .join(";");
+}
+
+function isConflictFinding(finding: NormalizedFinding): boolean {
+  return finding.category === "conflict" || finding.ruleId.includes("CON");
+}
+
+function isRelatedRuleFinding(finding: NormalizedFinding): boolean {
+  return finding.category === "symmetry" || finding.ruleId.includes("SYM");
+}
+
+function mergeRelatedFindings(findings: NormalizedFinding[]): {
+  findings: NormalizedFinding[];
+  mergedAway: number;
+} {
+  const merged: NormalizedFinding[] = [];
+  let mergedAway = 0;
+  for (const finding of findings) {
+    const key = findingCoordinateKey(finding);
+    const canMergeAsConflict = isConflictFinding(finding);
+    const canMergeAsRule = isRelatedRuleFinding(finding);
+    let matchIndex = -1;
+    if (key && (canMergeAsConflict || canMergeAsRule)) {
+      matchIndex = merged.findIndex((candidate) => {
+        if (findingCoordinateKey(candidate) !== key) return false;
+        if (canMergeAsConflict && isRelatedRuleFinding(candidate)) return true;
+        if (canMergeAsRule && isConflictFinding(candidate)) return true;
+        return false;
+      });
+    }
+    if (matchIndex < 0) {
+      merged.push(finding);
+      continue;
+    }
+    const existing = merged[matchIndex];
+    const primary = isConflictFinding(existing) ? existing : finding;
+    const secondary = primary === existing ? finding : existing;
+    const evidence: Record<string, unknown> = {
+      ...primary.evidence,
+      related_rule_id: secondary.ruleId,
+    };
+    if (Object.keys(secondary.evidence).length > 0) {
+      evidence.related_evidence = secondary.evidence;
+    }
+    merged[matchIndex] = {
+      ...primary,
+      message: [primary.message.trim(), secondary.message.trim()].filter(Boolean).join(" "),
+      ruleIds: [...new Set([...primary.ruleIds, ...secondary.ruleIds])],
+      expected: [...new Set([...primary.expected, ...secondary.expected])],
+      actual: primary.actual ?? secondary.actual,
+      evidence,
+      suggestion: primary.suggestion ?? secondary.suggestion,
+      boundaryCrossing: primary.boundaryCrossing || secondary.boundaryCrossing,
+      totalOccurrences: Math.max(primary.totalOccurrences, secondary.totalOccurrences),
+    };
+    mergedAway += 1;
+  }
+  return { findings: merged, mergedAway };
 }
 
 export interface NormalizedValidation {
@@ -188,7 +256,8 @@ export function normalizeValidation(validation: ValidationReport | null | undefi
     };
   }
   const rawFindings = Array.isArray(raw.findings) ? raw.findings : [];
-  const findings = rawFindings.map((finding, index) => normalizeFinding(finding, index));
+  const normalizedRaw = rawFindings.map((finding, index) => normalizeFinding(finding, index));
+  const { findings, mergedAway } = mergeRelatedFindings(normalizedRaw);
   const summary: ValidationSummary = isRecord(raw.summary) ? raw.summary : {};
   const counted = {
     errors: findings.filter((f) => f.severity === "error").length,
@@ -196,11 +265,15 @@ export function normalizeValidation(validation: ValidationReport | null | undefi
     info: findings.filter((f) => f.severity === "info").length,
     inconclusive: findings.filter((f) => f.severity === "inconclusive").length,
   };
-  const errors = Math.max(toFiniteInt(summary.errors, 0), counted.errors);
+  const errors = Math.max(counted.errors, Math.max(0, toFiniteInt(summary.errors, 0) - mergedAway));
   const warnings = Math.max(toFiniteInt(summary.warnings, 0), counted.warnings);
   const info = Math.max(toFiniteInt(summary.info ?? summary.infos, 0), counted.info);
   const inconclusive = Math.max(toFiniteInt(summary.inconclusive, 0), counted.inconclusive);
-  const total = Math.max(toFiniteInt(summary.total, 0), findings.length, errors + warnings + info + inconclusive);
+  const total = Math.max(
+    findings.length,
+    Math.max(0, toFiniteInt(summary.total, 0) - mergedAway),
+    errors + warnings + info + inconclusive,
+  );
 
   const statusRaw = typeof raw.status === "string" ? raw.status.toLowerCase() : null;
   const ok = typeof raw.ok === "boolean" ? raw.ok : null;
@@ -226,7 +299,7 @@ export function normalizeValidation(validation: ValidationReport | null | undefi
 
   const meta = VALIDATION_STATUS_META[statusKind];
   const directionOptions = [...new Set(findings.map((f) => f.direction).filter((d): d is string => Boolean(d)))].sort();
-  const ruleOptions = [...new Set(findings.map((f) => f.ruleId))].sort();
+  const ruleOptions = [...new Set(findings.flatMap((f) => f.ruleIds))].sort();
 
   return {
     present: true,
@@ -262,7 +335,7 @@ export function applyFindingFilters(
 
 export function formatCoord(coord: FindingCoordinate | Coord): string {
   const normalized = "pick" in coord || "end" in coord ? normalizeCoordinate(coord) : (coord as Coord);
-  if (!normalized) return "—";
+  if (!normalized) return "–";
   return `end ${normalized.x + 1}, pick ${normalized.y + 1}`;
 }
 

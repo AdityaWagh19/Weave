@@ -10,11 +10,10 @@ export function StartSpec() {
       <div className="container start-spec__inner">
         <header className="start-spec__head" data-reveal>
           <h2 id="start-spec-title" className="start-spec__title">
-            Start with a clear spec. Not a blank canvas.
+            Start with a clear design. Not a blank canvas.
           </h2>
           <p className="start-spec__lede">
-            WEAVE turns everyday design language into a specification you can inspect, question and
-            run.
+            WEAVE turns everyday words into a design spec you can inspect, question, and use.
           </p>
         </header>
 
@@ -24,7 +23,7 @@ export function StartSpec() {
               <a
                 className="orbit-link"
                 href={studioPromptHref(item.prompt)}
-                aria-label={`${item.label} — open a ${item.label.toLowerCase()} brief in the studio`}
+                aria-label={`${item.label}: start a design from this structure`}
               >
                 <span className={clsx("orbit-orb", item.orbClass)}>
                   <WeaveSwatch matrix={item.matrix} ink={item.palette.ink} light={item.palette.light} />
@@ -38,7 +37,7 @@ export function StartSpec() {
         </ul>
 
         <p className="start-spec__note" data-reveal>
-          Each one opens the studio with a verified prompt you can edit before weaving.
+          Each swatch starts a design from this structure.
         </p>
       </div>
 

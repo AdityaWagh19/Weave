@@ -1,5 +1,3 @@
-import { Info } from "lucide-react";
-
 import { resolveCssColour } from "../../lib/colour";
 import { clamp, type MatrixData } from "../../lib/matrix";
 import { fabricRowColour, sampleIndices, type LoomVisualModel } from "./loomModel";
@@ -46,7 +44,6 @@ export function LoomFallback({
   matrix,
   rows,
   columns,
-  reason = "WebGL unavailable",
 }: {
   model: LoomVisualModel;
   matrix: MatrixData | null;
@@ -78,7 +75,7 @@ export function LoomFallback({
           viewBox="0 0 640 310"
           className="loom-fallback__svg"
           role="img"
-          aria-label={`Schematic of a dobby loom: phase ${model.phaseLabel}, pick ${model.pickDisplay} of ${model.totalPicks}, raised shafts ${model.raisedShafts.join(", ") || "none"}, fabric ${model.fabricLabel}.`}
+          aria-label={`Schematic of a dobby loom: phase ${model.phaseLabel}, pick ${model.pickDisplay} of ${model.totalPicks}, raised shafts ${model.raisedShafts.join(", ") || "none"}, cloth ${model.fabricLabel}.`}
         >
           <defs>
             <linearGradient id="fallback-cloth" x1="0" y1="0" x2="1" y2="0">
@@ -214,46 +211,10 @@ export function LoomFallback({
         </svg>
       </div>
 
-      <div className="loom-fallback__note" role="note">
-        <span className="loom-fallback__badge" aria-hidden="true">
-          <Info size={15} />
-        </span>
-        <p>
-          <strong>{reason}.</strong> The 2D/text loom fallback is active — phase, pick, shaft positions
-          and committed fabric all come from the same server state as the 3D view. The matrix, draft,
-          validation and simulation log stay fully usable.
-        </p>
-      </div>
-
-      <div className="loom-fallback__details">
-        <div className="loom-fallback__detail">
-          <span className="loom-fallback__label">Fabric</span>
-          <p>
-            {model.fabricSymbol} {model.fabricLabel}
-          </p>
-        </div>
-        <div className="loom-fallback__detail">
-          <span className="loom-fallback__label">Shafts ({model.shaftCount})</span>
-          <p className="shaft-text">
-            {Array.from({ length: Math.max(1, model.shaftCount) }).map((_, index) => {
-              const up = Boolean(model.shaftPositions[index]);
-              return (
-                <span key={index} className={up ? "shaft-text__item is-up" : "shaft-text__item"}>
-                  S{index + 1} {up ? "▲ raised" : "▼ lowered"}
-                </span>
-              );
-            })}
-          </p>
-        </div>
-        <div className="loom-fallback__detail">
-          <span className="loom-fallback__label">Committed fabric strip</span>
-          <p>
-            {strip.length === 0
-              ? "No committed picks yet — raw warp only."
-              : `Showing ${strip.length} committed ${strip.length === 1 ? "pick" : "picks"} × ${colCount} sampled ${colCount === 1 ? "end" : "ends"}, oldest at the cloth beam.`}
-          </p>
-        </div>
-      </div>
+      <p className="loom-fallback__note" role="note">
+        <strong>Simplified 2D loom.</strong> The 3D view isn&apos;t available here. The pattern,
+        draft and checks still work.
+      </p>
     </div>
   );
 }

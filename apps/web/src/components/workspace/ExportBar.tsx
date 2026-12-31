@@ -1,6 +1,6 @@
 import clsx from "clsx";
-import { Download } from "lucide-react";
-import { memo, useMemo } from "react";
+import { ChevronDown, Download } from "lucide-react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 
 import { api, EXPORT_FORMATS } from "../../api";
 import type { DesignRun, ExportFormat } from "../../types";
@@ -9,23 +9,44 @@ import { downloadDataUrl, downloadTextFile } from "../../lib/hooks";
 import { normalizeFinalMatrix, type MatrixData } from "../../lib/matrix";
 
 const FORMAT_LABEL: Record<ExportFormat, string> = {
-  weave: ".weave",
-  json: "JSON",
-  svg: "SVG",
-  png: "PNG",
+  weave: ".weave source",
+  json: "JSON data",
+  svg: "SVG preview",
+  png: "PNG image",
+};
+
+const FORMAT_HINT: Record<ExportFormat, string> = {
+  weave: "Plain source file",
+  json: "Full result record",
+  svg: "Vector cloth preview",
+  png: "Raster cloth preview",
+};
+
+const FORMAT_TOAST: Record<ExportFormat, string> = {
+  weave: "Source file downloaded.",
+  json: "JSON downloaded.",
+  svg: "SVG downloaded.",
+  png: "PNG downloaded.",
+};
+
+const UNAVAILABLE_REASON: Record<ExportFormat, string> = {
+  weave: "No source file was made for this run.",
+  json: "No result data is available yet.",
+  svg: "No cloth preview was made for this run.",
+  png: "No cloth preview was made for this run.",
 };
 
 function safeName(value: string): string {
   return value.replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || "design";
 }
 
-function renderPreviewPng(run: DesignRun, matrix: MatrixData | null, designId: string): string | null {
+function renderPreviewPng(run: DesignRun, matrix: MatrixData | null): string | null {
   if (typeof document === "undefined") return null;
   const preview = run.preview;
   const width = preview?.width ?? matrix?.columns ?? 0;
   const height = preview?.height ?? matrix?.rows ?? 0;
   if (!width || !height || width > 512 || height > 512) return null;
-  const cell = Math.max(8, Math.min(32, Math.floor(640 / Math.max(width, height))));
+  const cell = Math.max(2, Math.min(32, Math.floor(640 / Math.max(width, height))));
   const canvas = document.createElement("canvas");
   const pad = 24;
   canvas.width = width * cell + pad * 2;
@@ -71,105 +92,226 @@ function ExportBarView({
   matrix: MatrixData | null;
   onToast: (message: string) => void;
 }) {
-  const sampleRun = useMemo(() => run, [run]);
-  const hasRun = Boolean(run);
+  const [open, setOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const pendingFocusRef = useRef<"first" | "last" | null>(null);
 
-  if (mode === "live") {
-    return (
-      <div className="export-bar" data-testid="export-bar" role="group" aria-label="Export design">
-        <span className="export-bar__label">
-          <Download size={14} aria-hidden="true" /> Export
-        </span>
-        {EXPORT_FORMATS.map((format) => {
-          const href = designId ? api.exportUrl(designId, format) : undefined;
-          return (
-            <a
-              key={format}
-              className={clsx("btn btn--ghost btn--sm export-bar__link", !href && "is-disabled")}
-              href={href}
-              download
-              aria-disabled={!href}
-              onClick={(event) => {
-                if (!href) {
-                  event.preventDefault();
-                  return;
-                }
-                onToast(`Requested the ${FORMAT_LABEL[format]} export from the server.`);
-              }}
-            >
-              {FORMAT_LABEL[format]}
-            </a>
-          );
-        })}
-      </div>
+  const availability = useMemo<Record<ExportFormat, boolean>>(
+    () => ({
+      weave: mode === "demo" ? Boolean(run?.dsl_source) : Boolean(designId),
+      json: Boolean(run),
+      svg: Boolean(run?.preview_svg),
+      png: Boolean(run?.preview || run?.preview_svg || matrix),
+    }),
+    [mode, designId, run, matrix],
+  );
+
+  const enabledRank = useMemo(() => {
+    const ranks = new Map<ExportFormat, number>();
+    let rank = 0;
+    for (const format of EXPORT_FORMATS) {
+      if (!availability[format]) continue;
+      ranks.set(format, rank);
+      rank += 1;
+    }
+    return ranks;
+  }, [availability]);
+
+  const menuItems = () =>
+    Array.from(
+      menuRef.current?.querySelectorAll<HTMLElement>(
+        '[role="menuitem"]:not([aria-disabled="true"])',
+      ) ?? [],
     );
-  }
 
-  const downloadSample = (format: ExportFormat) => {
-    if (!sampleRun) return;
-    const base = safeName(`${designId ?? "sample"}-sample`);
+  useEffect(() => {
+    if (!open) return undefined;
+    const onPointerDown = (event: PointerEvent) => {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
+      if (event.key === "Escape") {
+        setOpen(false);
+        toggleRef.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const pending = pendingFocusRef.current;
+    if (!pending) return;
+    pendingFocusRef.current = null;
+    const items = menuItems();
+    const index = pending === "first" ? 0 : items.length - 1;
+    if (items[index]) {
+      setActiveIndex(index);
+      items[index].focus();
+    }
+  }, [open]);
+
+  const downloadRunFormat = (format: ExportFormat) => {
+    if (!run) return;
+    const base = safeName(
+      mode === "demo" ? `${designId ?? "sample"}-sample` : designId ?? "design",
+    );
     if (format === "weave") {
-      if (!sampleRun.dsl_source) {
-        onToast("This sample has no DSL source — the pipeline stopped before DSL generation.");
+      if (!run.dsl_source) {
+        onToast(UNAVAILABLE_REASON.weave);
         return;
       }
-      downloadTextFile(`${base}.weave`, sampleRun.dsl_source, "text/plain;charset=utf-8");
-      onToast("Sample .weave file downloaded — built from the frozen fixture, not a server export.");
-      return;
-    }
-    if (format === "json") {
-      const { design: _design, ...payload } = sampleRun;
+      downloadTextFile(`${base}.weave`, run.dsl_source, "text/x-weave;charset=utf-8");
+    } else if (format === "json") {
+      const { design: _design, ...payload } = run;
       downloadTextFile(`${base}.json`, JSON.stringify(payload, null, 2), "application/json");
-      onToast("Sample JSON downloaded — frozen fixture data, not a server bundle.");
-      return;
-    }
-    if (format === "svg") {
-      if (!sampleRun.preview_svg) {
-        onToast("This sample has no preview SVG — the preview stage didn't run.");
+    } else if (format === "svg") {
+      if (!run.preview_svg) {
+        onToast(UNAVAILABLE_REASON.svg);
         return;
       }
-      downloadTextFile(`${base}.svg`, sampleRun.preview_svg, "image/svg+xml");
-      onToast("Sample SVG downloaded — deterministic preview rendered by the core.");
-      return;
-    }
-    if (format === "png") {
-      const dataUrl = renderPreviewPng(sampleRun, matrix, designId ?? "sample");
+      downloadTextFile(`${base}.svg`, run.preview_svg, "image/svg+xml");
+    } else {
+      const dataUrl = renderPreviewPng(run, matrix);
       if (!dataUrl) {
-        onToast("This sample has no preview raster — the preview stage didn't run.");
+        onToast(UNAVAILABLE_REASON.png);
         return;
       }
       downloadDataUrl(`${base}.png`, dataUrl);
-      onToast("Sample PNG downloaded — rasterised in your browser from the frozen preview cells.");
     }
-  };
-
-  const availability: Record<ExportFormat, boolean> = {
-    weave: Boolean(run?.dsl_source),
-    json: hasRun,
-    svg: Boolean(run?.preview_svg),
-    png: Boolean(run?.preview || matrix),
+    setOpen(false);
+    onToast(FORMAT_TOAST[format]);
   };
 
   return (
-    <div className="export-bar" data-testid="export-bar" role="group" aria-label="Export sample data">
-      <span className="export-bar__label">
-        <Download size={14} aria-hidden="true" /> Sample exports
-      </span>
-      {EXPORT_FORMATS.map((format) => (
-        <button
-          key={format}
-          type="button"
-          className={clsx("btn btn--ghost btn--sm", !availability[format] && "is-muted")}
-          onClick={() => downloadSample(format)}
-          title={
-            availability[format]
-              ? `Download ${FORMAT_LABEL[format]} built from this frozen fixture`
-              : `This sample has no ${FORMAT_LABEL[format]} output`
+    <div
+      className="export-bar"
+      data-testid="export-bar"
+      ref={rootRef}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && open) {
+          event.preventDefault();
+          event.stopPropagation();
+          setOpen(false);
+          toggleRef.current?.focus();
+          return;
+        }
+        const isArrow = event.key === "ArrowDown" || event.key === "ArrowUp";
+        const isJump = event.key === "Home" || event.key === "End";
+        if (!isArrow && !isJump) return;
+        if (!open) {
+          if (!isArrow) return;
+          event.preventDefault();
+          pendingFocusRef.current = event.key === "ArrowDown" ? "first" : "last";
+          setOpen(true);
+          return;
+        }
+        event.preventDefault();
+        const items = menuItems();
+        if (items.length === 0) return;
+        const current = items.indexOf(document.activeElement as HTMLElement);
+        let next = 0;
+        if (event.key === "ArrowDown") next = current < 0 ? 0 : (current + 1) % items.length;
+        else if (event.key === "ArrowUp")
+          next = current < 0 ? items.length - 1 : (current - 1 + items.length) % items.length;
+        else if (event.key === "End") next = items.length - 1;
+        setActiveIndex(next);
+        items[next]?.focus();
+      }}
+    >
+      <button
+        ref={toggleRef}
+        type="button"
+        className="btn btn--secondary btn--sm export-bar__toggle"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={(event) => {
+          const next = !open;
+          if (next) {
+            setActiveIndex(0);
+            if (event.detail === 0) pendingFocusRef.current = "first";
           }
-        >
-          {FORMAT_LABEL[format]}
-        </button>
-      ))}
+          setOpen(next);
+        }}
+        data-testid="export-toggle"
+      >
+        <Download size={14} aria-hidden="true" />
+        Export
+        <ChevronDown size={14} aria-hidden="true" className={clsx("export-bar__chevron", open && "is-open")} />
+      </button>
+      {open ? (
+        <div ref={menuRef} className="export-menu" role="menu" aria-label="Export design">
+          {EXPORT_FORMATS.map((format) => {
+            const available = availability[format];
+            const label = FORMAT_LABEL[format];
+            const hint = available ? FORMAT_HINT[format] : UNAVAILABLE_REASON[format];
+            const rank = enabledRank.get(format);
+            if (!available) {
+              return (
+                <button
+                  key={format}
+                  type="button"
+                  role="menuitem"
+                  className="export-menu__item is-disabled"
+                  aria-disabled="true"
+                  tabIndex={-1}
+                  onClick={() => onToast(hint)}
+                >
+                  <span className="export-menu__label">{label}</span>
+                  <span className="export-menu__hint">{hint}</span>
+                </button>
+              );
+            }
+            const handleMouseEnter = () => {
+              if (rank != null) setActiveIndex(rank);
+            };
+            if (format === "weave" && mode === "live") {
+              const href = designId ? api.exportUrl(designId, format) : undefined;
+              return (
+                <a
+                  key={format}
+                  role="menuitem"
+                  className="export-menu__item"
+                  href={href}
+                  download
+                  tabIndex={rank === activeIndex ? 0 : -1}
+                  onMouseEnter={handleMouseEnter}
+                  onClick={() => {
+                    setOpen(false);
+                    onToast(FORMAT_TOAST[format]);
+                  }}
+                >
+                  <span className="export-menu__label">{label}</span>
+                  <span className="export-menu__hint">{hint}</span>
+                </a>
+              );
+            }
+            return (
+              <button
+                key={format}
+                type="button"
+                role="menuitem"
+                className="export-menu__item"
+                tabIndex={rank === activeIndex ? 0 : -1}
+                onMouseEnter={handleMouseEnter}
+                onClick={() => downloadRunFormat(format)}
+              >
+                <span className="export-menu__label">{label}</span>
+                <span className="export-menu__hint">{hint}</span>
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
     </div>
   );
 }

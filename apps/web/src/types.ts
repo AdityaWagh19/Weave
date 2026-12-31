@@ -10,6 +10,8 @@
 export interface Design {
   id: string;
   name: string;
+  /** Human-friendly name derived from the latest run (falls back to name). */
+  display_name?: string;
   created_at?: string;
   updated_at?: string;
 }
@@ -227,6 +229,8 @@ export type DesignRunStatus = "ok" | "clarify" | "unsupported" | "failed" | "lim
 export interface DesignRun {
   design_id?: string;
   version_id?: string;
+  /** Friendly name derived from this run's spec, supplied by the live API. */
+  display_name?: string;
   prompt?: string;
   status?: DesignRunStatus;
   ok?: boolean;

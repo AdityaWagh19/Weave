@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { prefersReducedMotion, type RouteInfo } from "../lib/hooks";
 import { WrappedYarnBead, Wordmark } from "./Brand";
 
-type NavKey = "how" | "studio" | "demo" | "samples" | "about";
+type NavKey = "how" | "studio" | "samples" | "designs" | "about";
 
 interface NavItem {
   key: NavKey;
@@ -24,12 +24,12 @@ const NAV_ITEMS: NavItem[] = [
     active: (path) => path === "/studio" || path.startsWith("/studio/"),
   },
   {
-    key: "demo",
-    href: "#/demo",
-    label: "Demo",
-    active: (path) => path === "/demo" || path.startsWith("/demo/"),
+    key: "samples",
+    href: "#/samples",
+    label: "Samples",
+    active: (path) => path === "/samples" || path === "/demo" || path.startsWith("/demo/"),
   },
-  { key: "samples", href: "#/samples", label: "Samples", active: (path) => path === "/samples" },
+  { key: "designs", href: "#/designs", label: "Designs", active: (path) => path === "/designs" },
   { key: "about", href: "#/about", label: "About", active: (path) => path === "/about" },
 ];
 
@@ -43,10 +43,9 @@ const GUIDE_TILES: Array<{ tone: string; title: string; body: ReactNode }> = [
     title: "Writing a brief",
     body: (
       <>
-        Name the object you are making, then what you already know: structure and variant, repeat,
-        colours, yarn density and finish. Example: “Design a scarf in 2/2 twill 8x8, colours navy
-        and cream, 24 ends per cm, 22 picks per cm, 16 cm wide and 150 cm long, with a fringed
-        finish.”
+        Name the object you are making, then what you know: structure and variant, repeat, colors,
+        yarn density and finish. Example: “Design a scarf in 2/2 twill 8x8, colors navy and cream,
+        24 ends per cm, 22 picks per cm, 16 cm wide and 150 cm long, with a fringed finish.”
       </>
     ),
   },
@@ -66,8 +65,8 @@ const GUIDE_TILES: Array<{ tone: string; title: string; body: ReactNode }> = [
     title: "Checks and findings",
     body: (
       <>
-        Every finding carries a rule ID, a plain-language message and the exact end and pick
-        coordinates. An inconclusive check is shown as inconclusive — it never counts as a pass.
+        Every finding has a plain message and, when it applies, the exact end and pick coordinates.
+        A check that cannot be decided is shown as inconclusive and never counts as a pass.
       </>
     ),
   },
@@ -76,28 +75,18 @@ const GUIDE_TILES: Array<{ tone: string; title: string; body: ReactNode }> = [
     title: "Reading the loom",
     body: (
       <>
-        Drag to orbit, scroll to zoom, right-drag to pan. In samples, playback scrubs a recorded
-        simulation trace; in the live studio the same controls drive the local API.
+        Drag to orbit, scroll to zoom, right-drag to pan. Playback steps through the picks in
+        order.
       </>
     ),
   },
   {
     tone: "peach",
-    title: "Samples vs. live",
+    title: "Reading the draft",
     body: (
       <>
-        Samples are frozen outputs from the local deterministic core, bundled with the app and
-        always labelled as such. They are never presented as live backend state.
-      </>
-    ),
-  },
-  {
-    tone: "mist",
-    title: "Matrix keys",
-    body: (
-      <>
-        Click a cell or use arrow keys to select it. <kbd>+</kbd> / <kbd>−</kbd> zoom, <kbd>0</kbd>{" "}
-        fits, and <kbd>Shift</kbd> + arrows pan. <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + wheel zooms too.
+        Threading, tie-up, treadling and the lift plan show how the pattern is grouped into shafts
+        and treadles.
       </>
     ),
   },
@@ -112,8 +101,8 @@ function GuideDialog({ trigger }: { trigger: ReactNode }) {
         <Dialog.Content className="dialog-content guide-dialog" aria-describedby="guide-description">
           <div className="dialog-content__head">
             <div>
-              <p className="eyebrow">Studio guide</p>
-              <Dialog.Title className="dialog-title">Reading a WEAVE result</Dialog.Title>
+              <p className="eyebrow">Guide</p>
+              <Dialog.Title className="dialog-title">How to read a result</Dialog.Title>
             </div>
             <Dialog.Close asChild>
               <button type="button" className="icon-btn" aria-label="Close guide">
@@ -122,9 +111,8 @@ function GuideDialog({ trigger }: { trigger: ReactNode }) {
             </Dialog.Close>
           </div>
           <Dialog.Description id="guide-description" className="dialog-lead">
-            WEAVE shows its working. The core interprets, validates and drafts each brief; the
-            browser renders those results faithfully and never repairs or advances a design on its
-            own.
+            WEAVE shows every step. It reads each brief, checks it and drafts the pattern. The
+            browser shows those results as they are and never fixes a design on its own.
           </Dialog.Description>
           <div className="guide-grid">
             {GUIDE_TILES.map((tile) => (
@@ -137,8 +125,8 @@ function GuideDialog({ trigger }: { trigger: ReactNode }) {
           <div className="dialog-content__foot">
             <WrappedYarnBead width={40} palette="iris" />
             <p>
-              Interactive draft editing is not part of this release. Briefs are interpreted and
-              compiled by the deterministic core, and every sample run stays clearly labelled.
+              Briefs are read and checked automatically. Use Cloth, Draft and Details to see how a
+              result was made.
             </p>
           </div>
         </Dialog.Content>
@@ -325,7 +313,7 @@ export function AppShell({
                 trigger={
                   <button type="button" className="btn btn--quiet btn--sm">
                     <BookOpen size={15} aria-hidden="true" />
-                    Studio guide
+                    Guide
                   </button>
                 }
               />
@@ -343,11 +331,10 @@ export function AppShell({
           <div className="site-footer__top">
             <div className="site-footer__brand">
               <Wordmark />
-              <p>From a written brief to a checked cloth simulation — on your own machine.</p>
+              <p>From a written brief to a checked cloth simulation, on your own machine.</p>
             </div>
             <nav className="site-footer__nav" aria-label="Footer">
               <a href="#/studio">Studio</a>
-              <a href="#/demo">Demo</a>
               <a href="#/samples">Samples</a>
               <a href="#/about">About</a>
               <a href="#/designs">Designs</a>
@@ -356,17 +343,17 @@ export function AppShell({
           <div className="site-footer__bottom">
             <p className="site-footer__status">
               <span className="site-footer__dot" aria-hidden="true" />
-              Local release candidate 0.1.0
+              Local build 0.1.0
             </p>
             <p className="site-footer__note">
-              No accounts. Local-first: designs stay in your own database and files. MIT licensed.
+              No accounts. Designs stay on your machine. MIT licensed.
             </p>
             <div className="site-footer__meta">
               <GuideDialog
                 trigger={
                   <button type="button" className="site-footer__guide">
                     <BookOpen size={14} aria-hidden="true" />
-                    Studio guide
+                    Guide
                   </button>
                 }
               />

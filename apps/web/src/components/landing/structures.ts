@@ -3,11 +3,10 @@
  *
  * Interlacement matrices are computed with the same canonical rules as the
  * WEAVE pattern generators (rows = picks / weft, columns = ends / warp,
- * 1 = warp over weft). They are visual previews only; the backend remains the
- * authority for every real run.
+ * 1 = warp over weft). They are visual previews only.
  *
- * Every prompt below was checked against the local BaselineAdapter and
- * returns status=ok with the structure, repeat and variant shown here.
+ * Every prompt below was checked against the WEAVE brief reader and returns
+ * status=ok with the structure, repeat and variant shown here.
  */
 
 export type WeaveMatrix = number[][];
@@ -101,24 +100,24 @@ function satinMatrix(period: number, move: number): WeaveMatrix {
 }
 
 export const STRUCTURE_PROMPTS = {
-  plain: "Design a placemat in plain weave 8x8, colours beige and brown.",
-  basket: "Design a placemat in basket 2/2 8x8, colours cream and gold.",
+  plain: "Design a placemat in plain weave 8x8, colors beige and brown.",
+  basket: "Design a placemat in basket 2/2 8x8, colors cream and gold.",
   twill22:
-    "Design a scarf in 2/2 twill 8x8, colours navy and cream, 24 ends per cm, 22 picks per cm, 16 cm wide and 150 cm long, with a fringed finish.",
-  twill21: "Design a scarf in 2/1 twill 6x6, colours navy and cream.",
-  twill31: "Design a throw in 3/1 twill 8x8, colours brown and cream.",
-  satin5: "Design a scarf in 5-end warp satin, move 2, with a 5x5 repeat, colours navy and gold.",
-  satin8: "Design a scarf in 8-end warp satin, move 3, with an 8x8 repeat, colours navy and gold.",
-  diamond: "Design a cushion cover in diamond 2/2 8x8, colours cream and brown.",
+    "Design a scarf in 2/2 twill 8x8, colors navy and cream, 24 ends per cm, 22 picks per cm, 16 cm wide and 150 cm long, with a fringed finish.",
+  twill21: "Design a scarf in 2/1 twill 6x6, colors navy and cream.",
+  twill31: "Design a throw in 3/1 twill 8x8, colors brown and cream.",
+  satin5: "Design a scarf in 5-end warp satin, move 2, with a 5x5 repeat, colors navy and gold.",
+  satin8: "Design a scarf in 8-end warp satin, move 3, with an 8x8 repeat, colors navy and gold.",
+  diamond: "Design a cushion cover in diamond 2/2 8x8, colors cream and brown.",
   herringbone:
-    "Design a placemat in 2/2 herringbone 8x4, colours indigo and ecru, 30 cm x 45 cm.",
+    "Design a placemat in 2/2 herringbone 8x4, colors indigo and ecru, 30 cm x 45 cm.",
 } as const;
 
 export function studioPromptHref(prompt: string): string {
-  return `#/studio?prompt=${encodeURIComponent(prompt)}`;
+  return `#/studio?prompt=${encodeURIComponent(prompt)}&start=1`;
 }
 
-/** Href for the live studio pre-filled with a structure prompt. */
+/** Href for the studio pre-filled with a structure prompt, ready to start a design. */
 export function structureHref(structure: Pick<ShowcaseStructure, "prompt">): string {
   return studioPromptHref(structure.prompt);
 }
@@ -133,7 +132,7 @@ export const SHOWCASE_STRUCTURES: ShowcaseStructure[] = [
     variant: "plain",
     repeat: "8 × 8",
     hint: "8 × 8 repeat",
-    description: "The simplest over-under interlacement. Balanced, even and sturdy.",
+    description: "The simplest over-under pattern. Even, balanced, and sturdy.",
     prompt: STRUCTURE_PROMPTS.plain,
     palette: { frame: "#cce7ff", ink: "#1d4ed8", inkSoft: "#93b4f5", light: "#e9f2ff", orb: "linear-gradient(140deg,#eef7ff,#bcdcff 60%,#8dc2ff)" },
     matrix: plainBlock(8, 8),
@@ -159,7 +158,7 @@ export const SHOWCASE_STRUCTURES: ShowcaseStructure[] = [
     variant: "2/1",
     repeat: "6 × 6",
     hint: "6 × 6 repeat",
-    description: "A lighter twill — two ends up, one down — so more of the warp colour shows on the face.",
+    description: "A lighter twill: two ends up, one down, so more of the warp color shows on the face.",
     prompt: STRUCTURE_PROMPTS.twill21,
     palette: { frame: "#f1e6ff", ink: "#6d28d9", inkSoft: "#c4a6f5", light: "#f3ebff", orb: "linear-gradient(140deg,#faf5ff,#e2ccff 60%,#c3a1f5)" },
     matrix: twillMatrix(2, 1, 6, 6),
@@ -185,7 +184,7 @@ export const SHOWCASE_STRUCTURES: ShowcaseStructure[] = [
     variant: "2/2",
     repeat: "8 × 8",
     hint: "8 × 8 repeat",
-    description: "Even diagonal ribs, two up and two down. The balanced default for scarves, throws and cushions.",
+    description: "Even diagonal ribs, two up and two down. The balanced default for scarves, throws, and cushions.",
     prompt: STRUCTURE_PROMPTS.twill22,
     palette: { frame: "#d3f6e3", ink: "#0f766e", inkSoft: "#8bd8c7", light: "#e8fbf1", orb: "linear-gradient(140deg,#f2fff9,#c6f2df 60%,#8fe0c0)" },
     matrix: twillMatrix(2, 2, 8, 8),

@@ -2,7 +2,6 @@ import { ArrowUpRight } from "lucide-react";
 
 import type { DemoEntry } from "../../lib/demoMeta";
 import { DEMO_ENTRIES } from "../../lib/demoMeta";
-import { StatusChip } from "../ui";
 
 const ROW_A = ["scarf", "cushion", "throw", "apron"];
 const ROW_B = ["placemat", "invalid-symmetry", "unsupported-waffle", "clarify"];
@@ -18,37 +17,22 @@ const ROWS: Array<{ entries: DemoEntry[]; direction: "left" | "right" }> = [
   { entries: ROW_B.map(entryFor), direction: "right" },
 ];
 
-function statusLabel(entry: DemoEntry): string {
-  return entry.key === "invalid-symmetry" ? "Failed validation" : entry.badge;
-}
-
-function statusSymbol(entry: DemoEntry): string {
-  return entry.tone === "ok" ? "✓" : entry.tone === "error" ? "✕" : "!";
-}
-
 function BriefCard({ entry, duplicate = false }: { entry: DemoEntry; duplicate?: boolean }) {
-  const label = statusLabel(entry);
-  const symbol = statusSymbol(entry);
   return (
     <a
       className="brief-card"
       href={`#/demo/${entry.key}`}
       tabIndex={duplicate ? -1 : undefined}
-      aria-label={duplicate ? undefined : `${entry.name} — ${label}. Open the frozen sample run.`}
+      aria-label={duplicate ? undefined : `${entry.name}: open this sample`}
     >
-      <div className="brief-card__top">
-        <StatusChip tone={entry.tone} symbol={symbol} size="sm">
-          {label}
-        </StatusChip>
-        <span className="brief-card__kicker">{entry.kicker}</span>
-      </div>
-      <p className="brief-card__prompt">“{entry.prompt}”</p>
-      <div className="brief-card__foot">
+      <span className="brief-card__head">
         <span className="brief-card__name">{entry.name}</span>
-        <span className="brief-card__cta">
-          Open sample <ArrowUpRight size={14} aria-hidden="true" />
+        <span className="brief-card__arrow" aria-hidden="true">
+          <ArrowUpRight size={15} />
         </span>
-      </div>
+      </span>
+      <span className="brief-card__meta">{entry.meta}</span>
+      <span className="brief-card__summary">{entry.summary}</span>
     </a>
   );
 }
@@ -79,14 +63,11 @@ export function BriefMarquee() {
   return (
     <section className="briefs" aria-labelledby="briefs-title">
       <header className="container briefs__head" data-reveal>
-        <p className="eyebrow">Frozen sample runs</p>
+        <p className="eyebrow">Samples</p>
         <h2 id="briefs-title" className="briefs__title">
-          Real briefs, real deterministic outputs.
+          Real briefs, saved results you can inspect.
         </h2>
-        <p className="briefs__lede">
-          Frozen sample runs from the local core — not live backend state. Hover or focus to pause,
-          and open any card to inspect every artifact.
-        </p>
+        <p className="briefs__lede">Open any card to see the full run.</p>
       </header>
 
       <div className="briefs__rows" data-reveal>
@@ -97,7 +78,7 @@ export function BriefMarquee() {
 
       <div className="container briefs__foot">
         <a href="#/samples" className="briefs__more">
-          Browse the sample library <ArrowUpRight size={14} aria-hidden="true" />
+          Browse samples <ArrowUpRight size={14} aria-hidden="true" />
         </a>
       </div>
     </section>

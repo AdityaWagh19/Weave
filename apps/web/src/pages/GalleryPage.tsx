@@ -1,43 +1,56 @@
-import clsx from "clsx";
-import { ArrowUpRight, FlaskConical, Sparkles } from "lucide-react";
+import { ArrowDown, ArrowUpRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
-import { WovenPuff, ClayMascot, StitchMark, YarnSpool } from "../components/Brand";
-import { StatusChip } from "../components/ui";
+import {
+  WovenPuff,
+  ClayMascot,
+  StitchMark,
+  YarnSpool,
+  ThreadLoop,
+  WovenKnotBuddy,
+} from "../components/Brand";
+import { EndToEndDemo } from "../components/demo/EndToEndDemo";
 import { loadDemoData } from "../lib/demo";
 import { DEMO_ENTRIES, type DemoEntry } from "../lib/demoMeta";
+import { prefersReducedMotion } from "../lib/hooks";
 import type { DesignRun } from "../types";
 
-function PreviewSvg({ svg }: { svg: string }) {
-  const src = useMemo(() => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`, [svg]);
+function previewDataUrl(svg: string): string {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+function SampleClothTile({ run }: { run: DesignRun }) {
+  const svg = run.preview_svg ?? "";
+  const src = useMemo(() => (svg ? previewDataUrl(svg) : null), [svg]);
+  if (!src) return null;
+  const width = run.preview?.width ?? 8;
+  const height = run.preview?.height ?? 8;
+  const ratio = Math.min(2, Math.max(0.75, width / Math.max(1, height)));
   return (
-    <img
-      className="gallery-card__img"
-      src={src}
-      alt=""
-      width={148}
-      height={148}
-      loading="lazy"
-      decoding="async"
-    />
+    <span className="sample-card__tile" style={{ aspectRatio: `${ratio}` }}>
+      <img
+        className="sample-card__cloth"
+        src={src}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        draggable={false}
+      />
+    </span>
   );
 }
 
-function statusLabel(entry: DemoEntry): string {
-  return entry.key === "invalid-symmetry" ? "Failed validation" : entry.badge;
+function EdgeProp({ entry }: { entry: DemoEntry }) {
+  if (entry.art === "loop") {
+    return <ThreadLoop className="sample-card__prop" width={118} />;
+  }
+  if (entry.art === "knot") {
+    return <WovenKnotBuddy className="sample-card__prop" width={112} palette="iris" />;
+  }
+  return <YarnSpool className="sample-card__prop" width={108} palette="peach" />;
 }
 
-function statusSymbol(entry: DemoEntry): string {
-  return entry.tone === "ok" ? "✓" : entry.tone === "error" ? "✕" : "!";
-}
-
-function emptyReason(key: string): string {
-  if (key === "invalid-symmetry") return "Validation failed before any draft was made.";
-  if (key === "clarify") return "The run stopped to ask a concrete question.";
-  return "The requested structure is outside the R1 registry.";
-}
-
-function PreviewFrame({
+function SampleTray({
   entry,
   run,
   loading,
@@ -46,32 +59,34 @@ function PreviewFrame({
   run?: DesignRun;
   loading: boolean;
 }) {
-  const svg = run?.preview_svg ?? "";
   if (loading) {
     return (
-      <div className="gallery-card__preview gallery-card__preview--loading" aria-hidden="true">
-        <span className="gallery-card__skeleton" />
+      <div className="sample-card__tray sample-card__tray--loading" aria-hidden="true">
+        <span className="sample-card__skeleton" />
       </div>
     );
   }
-  if (svg) {
+  if (run?.preview_svg) {
     return (
-      <div className={clsx("gallery-card__preview", `wash-${entry.wash}`)}>
-        <PreviewSvg svg={svg} />
+      <div className="sample-card__tray">
+        <SampleClothTile run={run} />
       </div>
     );
   }
   return (
-    <div className={clsx("gallery-card__preview gallery-card__preview--empty", `wash-${entry.wash}`)}>
-      <div className="gallery-card__empty">
-        <span className="gallery-card__empty-mark" aria-hidden="true">
-          {entry.tone === "error" ? "✕" : "!"}
-        </span>
-        <span className="gallery-card__empty-title">No preview produced</span>
-        <span className="gallery-card__empty-sub">{emptyReason(entry.key)}</span>
-      </div>
+    <div className="sample-card__tray">
+      <EdgeProp entry={entry} />
     </div>
   );
+}
+
+function jumpToWalkthrough() {
+  const target = document.getElementById("guided-walkthrough");
+  if (!target) return;
+  target.scrollIntoView({
+    behavior: prefersReducedMotion() ? "auto" : "smooth",
+    block: "start",
+  });
 }
 
 export function GalleryPage() {
@@ -97,31 +112,28 @@ export function GalleryPage() {
       <header className="page-hero">
         <div className="container page-hero__inner">
           <div className="page-hero__copy">
-            <p className="eyebrow">Sample gallery</p>
-            <h1 className="page-hero__title">
-              Real briefs, frozen
-              <br />
-              for exploring.
-            </h1>
+            <p className="eyebrow">Samples</p>
+            <h1 className="page-hero__title">See how a brief becomes cloth.</h1>
             <p className="page-hero__lede">
-              Eight frozen fixtures produced by the local deterministic core — brief, spec, draft,
-              simulation and preview — bundled as JSON. They load with no backend and are always
-              labelled as sample data.
+              Open a finished sample to explore its pattern, draft, loom and checks.
             </p>
             <div className="page-hero__actions">
-              <a href="#/demo" className="btn btn--primary btn--lg">
-                <Sparkles size={16} aria-hidden="true" />
-                Open the guided demo
-              </a>
-              <a href="#/demo/scarf" className="btn btn--secondary btn--lg">
+              <a href="#/demo/scarf" className="btn btn--primary btn--lg">
                 Open the scarf sample
-                <ArrowUpRight size={15} aria-hidden="true" />
+                <ArrowUpRight size={16} aria-hidden="true" />
+              </a>
+              <a
+                href="#guided-walkthrough"
+                className="btn btn--secondary btn--lg"
+                onClick={(event) => {
+                  event.preventDefault();
+                  jumpToWalkthrough();
+                }}
+              >
+                <ArrowDown size={16} aria-hidden="true" />
+                Walk through the steps
               </a>
             </div>
-            <p className="page-hero__meta">
-              <FlaskConical size={14} aria-hidden="true" /> Deterministic fixtures · no live backend
-              needed
-            </p>
           </div>
           <div className="page-hero__art gallery-hero__art" aria-hidden="true">
             <WovenPuff className="gallery-hero__cloud float-a" width={136} />
@@ -133,87 +145,73 @@ export function GalleryPage() {
       </header>
 
       <div className="container gallery-view__body">
-        <div className="sample-banner" role="note">
-          <span className="sample-banner__mark" aria-hidden="true">
-            ✳
-          </span>
-          <p>
-            <strong>Sample data, not live backend state.</strong> Simulation playback uses a
-            recorded trace, and exports are generated from the frozen fixture in your browser. To
-            weave a new brief, run the local API and open the live studio.
-          </p>
-          <a href="#/studio" className="sample-banner__link">
-            Open the live studio <ArrowUpRight size={14} aria-hidden="true" />
-          </a>
-        </div>
-
         {failed ? (
           <p className="gallery-view__notice" role="status">
-            Preview images could not be loaded from the bundled fixture. The sample cards below
-            still open the frozen runs.
+            Previews could not be loaded. The cards below still open each sample.
           </p>
         ) : null}
 
         <div className="gallery-grid">
-          {DEMO_ENTRIES.map((entry, index) => (
+          {DEMO_ENTRIES.map((entry) => (
             <a
               key={entry.key}
               href={`#/demo/${entry.key}`}
-              className="gallery-card"
+              className="gallery-card sample-card"
               data-testid={`gallery-card-${entry.key}`}
             >
-              <PreviewFrame
+              <SampleTray
                 entry={entry}
                 run={runs?.[entry.designId]}
                 loading={runs === null && !failed}
               />
-              <div className="gallery-card__body">
-                <div className="gallery-card__top">
-                  <span className="gallery-card__index">{String(index + 1).padStart(2, "0")}</span>
-                  <span className="gallery-card__kicker">{entry.kicker}</span>
-                  <StatusChip tone={entry.tone} symbol={statusSymbol(entry)} size="sm">
-                    {statusLabel(entry)}
-                  </StatusChip>
+              <div className="sample-card__body">
+                <div className="sample-card__title-row">
+                  <h2 className="sample-card__name">{entry.name}</h2>
+                  <ArrowUpRight className="sample-card__arrow" size={18} aria-hidden="true" />
                 </div>
-                <h2 className="gallery-card__name">{entry.name}</h2>
-                <p className="gallery-card__prompt">“{entry.prompt}”</p>
-                <p className="gallery-card__blurb">{entry.blurb}</p>
-                <span className="gallery-card__cta">
-                  Inspect artifacts <ArrowUpRight size={16} aria-hidden="true" />
-                </span>
+                <p className="sample-card__meta">{entry.meta}</p>
+                <p className="sample-card__summary">{entry.summary}</p>
               </div>
             </a>
           ))}
         </div>
+      </div>
 
-        <section className="gallery-notes" aria-labelledby="gallery-notes-title">
-          <h2 id="gallery-notes-title" className="gallery-notes__title">
-            What the set covers
-          </h2>
-          <div className="gallery-notes__grid">
-            <div className="gallery-note wash-mint">
-              <h3>Complete runs</h3>
-              <p>
-                Scarf, cushion, throw, apron and placemat each carry a DesignSpec, canonical DSL,
-                IR, matrix, validation report, draft, completed simulation, preview SVG and artifact
-                hashes.
-              </p>
-            </div>
-            <div className="gallery-note wash-peach">
-              <h3>Checks with coordinates</h3>
-              <p>
-                The invalid-symmetry sample fails pattern validation with exact end and pick
-                coordinates. No draft, simulation or preview is produced for it — and nothing is
-                repaired silently.
-              </p>
-            </div>
-            <div className="gallery-note wash-lavender">
-              <h3>Refusals without invention</h3>
-              <p>
-                The waffle request is reported as unsupported with the supported family list, and
-                the vague request stops for clarification. Neither fabricates a structure.
-              </p>
-            </div>
+      <section
+        id="guided-walkthrough"
+        className="gallery-walkthrough"
+        data-testid="guided-demo-page"
+        aria-labelledby="guided-walkthrough-title"
+      >
+        <div className="container">
+          <header className="gallery-walkthrough__head">
+            <p className="eyebrow">Guided walkthrough</p>
+            <h2 id="guided-walkthrough-title" className="gallery-walkthrough__title">
+              One brief, start to finish.
+            </h2>
+            <p className="gallery-walkthrough__lede">
+              Follow the navy scarf from one sentence to checked cloth.
+            </p>
+          </header>
+          <EndToEndDemo variant="full" />
+        </div>
+      </section>
+
+      <div className="container gallery-view__tail">
+        <section className="gallery-studio-cta" aria-labelledby="gallery-studio-title">
+          <div className="gallery-studio-cta__copy">
+            <h2 id="gallery-studio-title" className="gallery-studio-cta__title">
+              Ready to weave your own?
+            </h2>
+            <p className="gallery-studio-cta__lede">
+              Write a brief in the studio and watch it become checked cloth.
+            </p>
+          </div>
+          <div className="gallery-studio-cta__actions">
+            <a href="#/studio" className="btn btn--primary btn--lg">
+              Open the studio
+              <ArrowUpRight size={16} aria-hidden="true" />
+            </a>
           </div>
         </section>
       </div>
