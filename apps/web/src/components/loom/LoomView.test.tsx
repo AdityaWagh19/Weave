@@ -48,3 +48,46 @@ describe("loom view without WebGL", () => {
     expect(html).toContain("Pick");
   });
 });
+
+describe("loom model pick display", () => {
+  it("counts committed picks during active phases so Step advances by one", () => {
+    const run = demoRun();
+    const matrix = buildMatrixData(run);
+    const draft = normalizeDraft(run, matrix);
+    const state = {
+      ...(run.simulation?.state ?? {}),
+      phase: "shedding",
+      current_pick: 2,
+      committed_row_count: 2,
+      total_picks: 12,
+    };
+    const model = buildLoomModel({
+      matrix,
+      draft,
+      state,
+      events: run.simulation?.events ?? [],
+      runStatus: "running",
+      finalMatrix: null,
+      matches: null,
+    });
+    expect(model.pickDisplay).toBe(2);
+    expect(model.committedCount).toBe(2);
+  });
+
+  it("shows full progress when the run is completed", () => {
+    const run = demoRun();
+    const matrix = buildMatrixData(run);
+    const draft = normalizeDraft(run, matrix);
+    const model = buildLoomModel({
+      matrix,
+      draft,
+      state: run.simulation?.state ?? null,
+      events: run.simulation?.events ?? [],
+      runStatus: run.simulation?.status ?? null,
+      finalMatrix: normalizeFinalMatrix(run.simulation?.final_matrix),
+      matches: run.simulation?.matches ?? null,
+      ok: run.simulation?.ok ?? null,
+    });
+    expect(model.pickDisplay).toBe(model.totalPicks);
+  });
+});

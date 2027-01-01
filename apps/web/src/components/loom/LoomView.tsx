@@ -1,12 +1,14 @@
 import clsx from "clsx";
-import { Box, Minus, Plus, RotateCcw, VideoOff } from "lucide-react";
+import { Box, Minus, Plus, RefreshCw, RotateCcw, VideoOff } from "lucide-react";
 import {
   Component,
   Suspense,
   lazy,
   useCallback,
+  useEffect,
   useMemo,
   useState,
+  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from "react";
 
@@ -75,11 +77,39 @@ export function LoomView({
   const webglAvailable = useMemo(() => (forceFallback ? false : detectWebGL()), [forceFallback]);
   const [sceneFailure, setSceneFailure] = useState<string | null>(null);
   const [viewRequest, setViewRequest] = useState<LoomViewRequest>({ id: 0, preset: "default" });
+  const [autoRotate, setAutoRotate] = useState(false);
   const use3d = webglAvailable && sceneFailure === null;
+
+  useEffect(() => {
+    if (reducedMotion) setAutoRotate(false);
+  }, [reducedMotion]);
 
   const requestView = useCallback((preset: CameraPreset) => {
     setViewRequest((previous) => ({ id: previous.id + 1, preset }));
   }, []);
+
+  const handleCanvasKeyDown = useCallback(
+    (event: ReactKeyboardEvent<HTMLDivElement>) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const key = event.key;
+      let preset: CameraPreset | null = null;
+      if (key === "ArrowLeft") preset = "orbit-left";
+      else if (key === "ArrowRight") preset = "orbit-right";
+      else if (key === "ArrowUp") preset = "orbit-up";
+      else if (key === "ArrowDown") preset = "orbit-down";
+      else if (key === "+" || key === "=") preset = "zoom-in";
+      else if (key === "-" || key === "_") preset = "zoom-out";
+      else if (key === "r" || key === "R") preset = "default";
+      else if (key === "f" || key === "F") preset = "front";
+      else if (key === "t" || key === "T") preset = "top";
+      else if (key === "s" || key === "S") preset = "side";
+      else if (key === "c" || key === "C") preset = "cloth";
+      if (!preset) return;
+      event.preventDefault();
+      requestView(preset);
+    },
+    [requestView],
+  );
 
   const handleSceneError = useCallback((error: unknown) => {
     const message = error instanceof Error ? error.message : "The 3D loom could not start.";
@@ -124,8 +154,8 @@ export function LoomView({
             aria-label="Pick progress"
             aria-valuemin={0}
             aria-valuemax={model.totalPicks || 1}
-            aria-valuenow={Math.round(model.progress * (model.totalPicks || 1))}
-            aria-valuetext={`${Math.round(model.progress * 100)}%, ${model.committedCount} of ${model.totalPicks || 0} picks committed`}
+            aria-valuenow={model.pickDisplay}
+            aria-valuetext={`${model.pickDisplay} of ${model.totalPicks || 0} picks committed`}
           >
             <span className="loom-progress__fill" style={{ width: `${Math.round(model.progress * 100)}%` }} />
           </div>
@@ -133,7 +163,21 @@ export function LoomView({
 
         <div className="loom-canvas-area">
           {use3d ? (
-            <div className="loom-canvas-host" data-testid="loom-canvas-host">
+            <div
+              className="loom-canvas-host"
+              data-testid="loom-canvas-host"
+              tabIndex={0}
+              role="group"
+              aria-label="Interactive 3D loom. Drag to orbit, scroll to zoom, right-drag to pan. Arrow keys orbit, plus and minus zoom, F front, T top, S side, C cloth, R reset, double-click to reset."
+              title="Drag to orbit · scroll to zoom · right-drag to pan · arrow keys orbit"
+              onKeyDown={handleCanvasKeyDown}
+              onDoubleClick={() => requestView("default")}
+              onPointerDown={(event) => {
+                if (event.currentTarget === event.target || event.target instanceof HTMLCanvasElement) {
+                  event.currentTarget.focus({ preventScroll: true });
+                }
+              }}
+            >
               <SceneBoundary onError={handleSceneError}>
                 <Suspense
                   fallback={
@@ -150,12 +194,13 @@ export function LoomView({
                     columns={columns}
                     reducedMotion={reducedMotion}
                     viewRequest={viewRequest}
+                    autoRotate={autoRotate && !reducedMotion}
                     onContextLost={handleContextLost}
                   />
                 </Suspense>
               </SceneBoundary>
               <p className="loom-canvas-hint" aria-hidden="true">
-                Drag to orbit · scroll to zoom · right-drag to pan
+                Drag to orbit · scroll to zoom · double-click to reset
               </p>
             </div>
           ) : (
@@ -189,6 +234,31 @@ export function LoomView({
             </button>
             <button type="button" className="loom-tool" onClick={() => requestView("side")}>
               Side
+            </button>
+            <button
+              type="button"
+              className="loom-tool"
+              aria-label="Cloth close-up view"
+              onClick={() => requestView("cloth")}
+            >
+              Cloth
+            </button>
+            <span className="loom-toolbar__divider" aria-hidden="true" />
+            <button
+              type="button"
+              className={clsx("loom-tool", autoRotate && "is-active")}
+              aria-label="Auto-rotate 3D view"
+              aria-pressed={autoRotate}
+              disabled={reducedMotion}
+              title={
+                reducedMotion
+                  ? "Auto-rotate is off while reduced motion is enabled"
+                  : "Turn the loom slowly like a turntable"
+              }
+              onClick={() => setAutoRotate((value) => !value)}
+            >
+              <RefreshCw size={13} aria-hidden="true" />
+              Spin
             </button>
             <span className="loom-toolbar__divider" aria-hidden="true" />
             <Hint label="Zoom out">

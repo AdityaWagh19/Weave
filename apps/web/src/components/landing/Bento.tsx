@@ -54,11 +54,11 @@ export function Bento() {
         <header className="bento__head" data-reveal>
           <p className="eyebrow">What happens in between</p>
           <h2 id="bento-title" className="bento__title">
-            From a written brief to cloth you can check.
+            From plain words to cloth you can check.
           </h2>
           <p className="bento__lede">
-            Four steps from a written brief to files you can open and check. Nothing hidden in
-            between.
+            Four parts of one run: the spec, the checks, the loom and the files you keep. Nothing
+            hidden in between.
           </p>
         </header>
 
@@ -71,8 +71,8 @@ export function Bento() {
               </p>
               <h3 className="bento-tile__title">Turn a brief into a real spec</h3>
               <p className="bento-tile__text">
-                Write the object, structure, yarns, repeat, and finish in everyday words. WEAVE
-                lays out the design field by field and marks what you stated, what it inferred, and
+                Write the object, structure, yarns, repeat and finish in everyday words. WEAVE
+                lays out the design field by field and marks what you stated, what it inferred and
                 what it filled in by default.
               </p>
             </div>
@@ -148,8 +148,9 @@ export function Bento() {
               </p>
               <h3 className="bento-tile__title">Watch each pick run on the loom</h3>
               <p className="bento-tile__text">
-                The draft and 3D loom show what each pick does before any cloth exists. The loom is
-                a simplified view of the simulated picks, not a claim of physical accuracy.
+                The draft and interactive 3D loom show what each pick does before any cloth exists.
+                Orbit the loom, try a close-up, or play back the picks. It is a simplified view,
+                not a claim of physical accuracy.
               </p>
             </div>
             <div className="bento-draft" aria-label="Draft panels and simulation summary from the sample scarf run">
@@ -195,8 +196,8 @@ export function Bento() {
               </p>
               <h3 className="bento-tile__title">Keep files you can inspect</h3>
               <p className="bento-tile__text">
-                Save the design as .weave source, a JSON bundle, SVG, or PNG. Designs stay on your
-                machine in local files.
+                Save the design as .weave source, JSON data, an SVG preview or a PNG image. Your
+                files stay on your computer.
               </p>
             </div>
             <ul className="bento-exports" aria-label="Export formats">

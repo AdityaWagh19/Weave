@@ -57,9 +57,14 @@
   cursor: grabbing;
 }
 
-.loom-canvas-host canvas:focus-visible {
+.loom-canvas-host canvas:focus-visible,
+.loom-canvas-host:focus-visible {
   outline: 2px solid var(--color-iris-blue);
   outline-offset: -3px;
+}
+
+.loom-canvas-host:focus-visible {
+  border-radius: inherit;
 }
 
 .loom-canvas-hint {
@@ -414,9 +419,24 @@
   cursor: pointer;
 }
 
-.loom-tool:hover {
+.loom-tool:hover:not(:disabled) {
   color: var(--color-ink);
   background: var(--color-sky-soft);
+}
+
+.loom-tool:focus-visible {
+  outline: 2px solid var(--color-iris-blue);
+  outline-offset: 1px;
+}
+
+.loom-tool.is-active {
+  color: var(--color-iris-blue);
+  background: var(--color-sky-soft);
+}
+
+.loom-tool:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .loom-tool--icon {

@@ -41,7 +41,7 @@ import {
 } from "../../lib/findings";
 import { loadDemoRunByDesignId, loadDemoRunByKey } from "../../lib/demo";
 import {
-  DEMO_ENTRIES,
+  SHOWCASE_DEMO_ENTRIES,
   demoEntryByDesignId,
   demoEntryByKey,
   type DemoEntry,
@@ -222,7 +222,10 @@ function StudioStart({
         <h1 id="composer-title" className="studio-start__title">
           What shall we weave?
         </h1>
-        <p className="studio-start__lede">Describe what you want to weave in plain words.</p>
+        <p className="studio-start__lede">
+          Describe what you want to weave in plain words. Add the details you know and WEAVE will
+          ask about the rest.
+        </p>
       </header>
       <div className="studio-start__form">
         {existingDesignName ? (
@@ -383,6 +386,11 @@ function LiveSimControls({
     if (primary === "replay") {
       const ok = await onCommand("reset");
       if (ok !== false) await onCommand("run");
+    } else if (primary === "resume") {
+      // The backend has no background worker: resuming must also run the
+      // remaining picks, otherwise the session would sit mid-run forever.
+      const ok = await onCommand("resume");
+      if (ok !== false) await onCommand("run");
     } else {
       void onCommand(primary);
     }
@@ -499,6 +507,22 @@ function LiveSimControls({
                   Forward
                 </button>
               </div>
+              {caps.running ? (
+                <button
+                  type="button"
+                  className="sim-mini__btn"
+                  disabled={baseDisabled || !caps.canRun}
+                  onClick={() => fire("run")}
+                  aria-label="Run simulation to end"
+                >
+                  {busy === "run" ? (
+                    <span className="spinner" aria-hidden="true" />
+                  ) : (
+                    <Play size={13} aria-hidden="true" />
+                  )}
+                  Run to end
+                </button>
+              ) : null}
               <button
                 type="button"
                 className="sim-mini__btn"
@@ -1162,6 +1186,12 @@ export function StudioPage({
   const loadFailure = isDemo ? demoError : loadError;
   const errorInfo: ErrorInfo | null = loadError;
   const demoModeKey = demoEntry?.key ?? null;
+  const pickerEntries = useMemo(() => {
+    if (!demoEntry || SHOWCASE_DEMO_ENTRIES.some((entry) => entry.key === demoEntry.key)) {
+      return SHOWCASE_DEMO_ENTRIES;
+    }
+    return [...SHOWCASE_DEMO_ENTRIES, demoEntry];
+  }, [demoEntry]);
 
   const displayName = activeRun
     ? isDemo
@@ -1233,6 +1263,39 @@ export function StudioPage({
     activeRun?.prompt?.trim()
       ? `#/studio?prompt=${encodeURIComponent(activeRun.prompt.trim())}`
       : "#/studio";
+  const runHeader = activeRun ? (
+    <header className="studio-run-header">
+      <div className="studio-run-heading">
+        <h1 className="studio-run-title">{displayName}</h1>
+        {checkStatus}
+      </div>
+      <div className="studio-run-actions">
+        {!outcomeInfo.isOutcomePanel ? (
+          <button
+            type="button"
+            className="btn btn--secondary btn--sm"
+            onClick={() => setDrawerOpen(true)}
+            data-testid="brief-toggle"
+          >
+            {isDemo ? "Brief" : "Edit brief"}
+          </button>
+        ) : null}
+        {showExport ? (
+          <ExportBar
+            designId={design?.id ?? activeRun.design_id ?? null}
+            mode={mode}
+            run={activeRun}
+            matrix={matrixData}
+            onToast={showToast}
+          />
+        ) : null}
+      </div>
+    </header>
+  ) : null;
+  const runAlertsNode =
+    activeRun && !outcomeInfo.isOutcomePanel ? (
+      <RunAlerts run={activeRun} onRetry={retryRun} />
+    ) : null;
 
   return (
     <div
@@ -1331,12 +1394,12 @@ export function StudioPage({
                     <select
                       id="studio-sample-picker"
                       className="select select--sm studio-topbar__picker"
-                      value={demoModeKey ?? DEMO_ENTRIES[0].key}
+                      value={demoModeKey ?? SHOWCASE_DEMO_ENTRIES[0].key}
                       onChange={(event) => {
                         window.location.hash = `#/demo/${event.target.value}`;
                       }}
                     >
-                      {DEMO_ENTRIES.map((entry) => (
+                      {pickerEntries.map((entry) => (
                         <option key={entry.key} value={entry.key}>
                           {entry.name}
                         </option>
@@ -1368,51 +1431,37 @@ export function StudioPage({
               )}
             </header>
 
-            <section
-              className="studio-stage"
-              ref={stageRef}
-              aria-label="Cloth workbench"
-              data-tab={resolvedTab}
-              data-view={clothView}
-            >
-              <header className="studio-run-header">
-                <div className="studio-run-heading">
-                  <h1 className="studio-run-title">{displayName}</h1>
-                  {checkStatus}
-                </div>
-                <div className="studio-run-actions">
-                  {!outcomeInfo.isOutcomePanel ? (
-                    <button
-                      type="button"
-                      className="btn btn--secondary btn--sm"
-                      onClick={() => setDrawerOpen(true)}
-                      data-testid="brief-toggle"
-                    >
-                      {isDemo ? "Brief" : "Edit brief"}
-                    </button>
-                  ) : null}
-                  {showExport ? (
-                    <ExportBar
-                      designId={design?.id ?? activeRun.design_id ?? null}
-                      mode={mode}
+            {outcomeInfo.isOutcomePanel || !showTabs ? (
+              <div className="studio-layout studio-layout--solo">
+                <aside className="studio-sidebar" aria-label="Studio controls">
+                  {runHeader}
+                  {runAlertsNode}
+                </aside>
+                <section
+                  className="studio-stage"
+                  ref={stageRef}
+                  aria-label="Cloth workbench"
+                  data-tab={resolvedTab}
+                  data-view={clothView}
+                >
+                  {outcomeInfo.isOutcomePanel ? (
+                    <OutcomePanel
                       run={activeRun}
-                      matrix={matrixData}
-                      onToast={showToast}
+                      mode={mode}
+                      onRevise={() => setDrawerOpen(true)}
                     />
                   ) : null}
-                </div>
-              </header>
-
-              {!outcomeInfo.isOutcomePanel ? <RunAlerts run={activeRun} onRetry={retryRun} /> : null}
-
-              {outcomeInfo.isOutcomePanel ? (
-                <OutcomePanel run={activeRun} mode={mode} onRevise={() => setDrawerOpen(true)} />
-              ) : showTabs ? (
-                <Tabs.Root
-                  value={resolvedTab}
-                  onValueChange={handleTabChange}
-                  className="tabs studio-tabs"
-                >
+                </section>
+              </div>
+            ) : (
+              <Tabs.Root
+                value={resolvedTab}
+                onValueChange={handleTabChange}
+                className="tabs studio-tabs studio-layout"
+              >
+                <aside className="studio-sidebar" aria-label="Studio controls">
+                  {runHeader}
+                  {runAlertsNode}
                   <Tabs.List className="tabs__list studio-tablist" aria-label="Result views">
                     {tabs.map((tab) => (
                       <Tabs.Trigger key={tab} value={tab} className="tabs__trigger studio-tab">
@@ -1428,26 +1477,39 @@ export function StudioPage({
                       </Tabs.Trigger>
                     ))}
                   </Tabs.List>
+                  <div className="studio-view-switch">
+                    <span className="studio-sidebar__label" aria-hidden="true">
+                      Cloth view
+                    </span>
+                    <div className="view-switch" role="group" aria-label="Cloth view">
+                      {(Object.keys(CLOTH_VIEW_LABELS) as ClothView[]).map((view) => (
+                        <button
+                          key={view}
+                          type="button"
+                          className={`view-switch__btn${clothView === view ? " is-active" : ""}`}
+                          aria-pressed={clothView === view}
+                          onClick={() => {
+                            setClothView(view);
+                            if (resolvedTab !== "cloth") handleTabChange("cloth");
+                          }}
+                        >
+                          {CLOTH_VIEW_LABELS[view]}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </aside>
 
+                <section
+                  className="studio-stage"
+                  ref={stageRef}
+                  aria-label="Cloth workbench"
+                  data-tab={resolvedTab}
+                  data-view={clothView}
+                >
                   {/* Cloth */}
                   <Tabs.Content value="cloth" className="tabs__content studio-tabpanel">
                     <div className="studio-cloth">
-                      <header className="studio-cloth__head">
-                        <div className="view-switch" role="group" aria-label="Cloth view">
-                          {(Object.keys(CLOTH_VIEW_LABELS) as ClothView[]).map((view) => (
-                            <button
-                              key={view}
-                              type="button"
-                              className={`view-switch__btn${clothView === view ? " is-active" : ""}`}
-                              aria-pressed={clothView === view}
-                              onClick={() => setClothView(view)}
-                            >
-                              {CLOTH_VIEW_LABELS[view]}
-                            </button>
-                          ))}
-                        </div>
-                      </header>
-
                       <section
                         id="loom"
                         className="ws-panel cloth-stage"
@@ -1616,9 +1678,9 @@ export function StudioPage({
                       </section>
                     </div>
                   </Tabs.Content>
-                </Tabs.Root>
-              ) : null}
-            </section>
+                </section>
+              </Tabs.Root>
+            )}
 
             <BriefDrawer
               open={drawerOpen}

@@ -16,6 +16,9 @@ const ARC_POSITIONS = SHOWCASE_STRUCTURES.map((_, index) => {
     x: ARC_RADIUS * Math.sin(angle),
     y: ARC_TOP + ARC_RADIUS * (1 - Math.cos(angle)),
     rot: angleDeg * 0.52,
+    // Unit tangent along the arch, used for the slow endless glide.
+    gx: Math.cos(angle) * 9,
+    gy: Math.sin(angle) * 9,
   };
 });
 
@@ -51,6 +54,9 @@ export function StructureArc() {
                 top: `${pos.y.toFixed(1)}px`,
                 "--rot": `${pos.rot.toFixed(2)}deg`,
                 "--frame": item.palette.frame,
+                "--i": index,
+                "--gx": `${pos.gx.toFixed(2)}px`,
+                "--gy": `${pos.gy.toFixed(2)}px`,
               } as CSSProperties;
               return (
                 <li key={item.id} className="arc-slot" style={style}>

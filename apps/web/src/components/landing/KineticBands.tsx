@@ -23,7 +23,7 @@ const BANDS = [
   },
   {
     word: "Structure.",
-    caption: "02 · See the design, the checks, and where each value came from.",
+    caption: "02 · See the design, the checks and where each value came from.",
     tone: "sky",
     align: "right",
     mascot: "lavender",

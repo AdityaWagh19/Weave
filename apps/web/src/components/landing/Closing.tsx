@@ -69,8 +69,8 @@ export function LavenderBand() {
         </h2>
         <p className="lav-band__lede">
           Say what you want to make and the details you already know. WEAVE reads the structure,
-          yarns, repeat, size, and finish, then shows you the design it understood and where each
-          value came from.
+          yarns, repeat, size and finish, then shows you what came from your words and what it
+          filled in by rule.
         </p>
       </div>
     </section>
@@ -88,11 +88,11 @@ const LOCAL_POINTS = [
   },
   {
     strong: "Nothing leaves your computer.",
-    rest: " Designs, runs, and exports stay on your own machine.",
+    rest: " Designs, runs and exports stay on your own machine.",
   },
   {
     strong: "Fixed rules, not guesswork.",
-    rest: " The interpreter follows fixed rules: same brief, same design, same draft, every time.",
+    rest: " Same brief, same design, same draft, every time.",
   },
 ];
 
@@ -101,7 +101,7 @@ export function BuiltLocal() {
     <section className="local" aria-labelledby="local-title">
       <div className="container local__inner">
         <div className="local__copy" data-reveal>
-          <p className="eyebrow">Runs on your machine</p>
+          <p className="eyebrow">Runs on your computer</p>
           <h2 id="local-title" className="local__title">
             No account.
             <br />
@@ -111,7 +111,7 @@ export function BuiltLocal() {
           </h2>
           <p className="local__lede">
             WEAVE is a small studio you can inspect, not a hosted black box. Bring a brief, watch
-            the design take shape, question any field, and keep the files.
+            the design take shape, question any value, and keep the files.
           </p>
           <ul className="local__list">
             {LOCAL_POINTS.map((point) => (
@@ -183,8 +183,8 @@ export function FinalCta() {
           WEAVE checks the rest.
         </h2>
         <p className="finale__lede">
-          Write it in plain words. Inspect the design, the checks, and every pick. Then export the
-          files and weave it.
+          Write it in plain words. Inspect the design, the checks and every pick on the loom. Then
+          export the files and weave it.
         </p>
         <div className="finale__actions">
           <a href="#/studio" className="btn btn--primary btn--lg">

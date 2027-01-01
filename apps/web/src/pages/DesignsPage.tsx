@@ -1,10 +1,11 @@
-﻿import { ArrowUpRight, RefreshCw } from "lucide-react";
+import { ArrowUpRight, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { api, toErrorInfo, type ErrorInfo } from "../api";
 import { ClayMascot, ClayWeaveTile, WovenPuff, WrappedYarnBead } from "../components/Brand";
 import { EmptyState, ErrorCard, LoadingPanel } from "../components/ui";
 import { designDisplayName } from "../lib/designDisplayName";
+import { curateDesigns } from "../lib/designShelf";
 import { formatTimestamp } from "../lib/hooks";
 import type { Design } from "../types";
 
@@ -46,6 +47,8 @@ export function DesignsPage() {
     };
   }, [reload]);
 
+  const shelfDesigns = curateDesigns(designs);
+
   return (
     <div className="designs-view" data-testid="designs-page">
       <header className="page-hero">
@@ -54,7 +57,8 @@ export function DesignsPage() {
             <p className="eyebrow">Saved designs</p>
             <h1 className="page-hero__title">Your studio shelf.</h1>
             <p className="page-hero__lede">
-              Your designs stay on this computer. Open one to see its latest result.
+              Every finished design stays on this computer. Open one to see its latest result, or
+              start a new brief in the studio.
             </p>
             <div className="page-hero__actions">
               <a href="#/studio" className="btn btn--primary btn--lg">
@@ -103,21 +107,21 @@ export function DesignsPage() {
               </a>
             </div>
           </div>
-        ) : designs.length === 0 ? (
+        ) : shelfDesigns.length === 0 ? (
           <EmptyState
             tone="powder"
-            title="No saved designs yet"
+            title="No finished designs yet"
             action={
               <a href="#/studio" className="btn btn--primary btn--sm">
                 Write your first brief <ArrowUpRight size={14} aria-hidden="true" />
               </a>
             }
           >
-            Designs you make in the studio will appear here.
+            Finish a brief in the studio and it will be saved here for next time.
           </EmptyState>
         ) : (
           <ul className="shelf-list" aria-label="Saved designs">
-            {designs.map((design) => (
+            {shelfDesigns.map((design) => (
               <li key={design.id}>
                 <a href={`#/studio/${encodeURIComponent(design.id)}`} className="shelf-row">
                   <div className="shelf-row__main">

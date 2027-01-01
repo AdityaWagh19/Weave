@@ -43,9 +43,9 @@ const GUIDE_TILES: Array<{ tone: string; title: string; body: ReactNode }> = [
     title: "Writing a brief",
     body: (
       <>
-        Name the object you are making, then what you know: structure and variant, repeat, colors,
-        yarn density and finish. Example: “Design a scarf in 2/2 twill 8x8, colors navy and cream,
-        24 ends per cm, 22 picks per cm, 16 cm wide and 150 cm long, with a fringed finish.”
+        Say what you are making, then add what you know: structure, repeat, colors, yarn density
+        and finish. Example: “Design a scarf in 2/2 twill 8x8, colors navy and cream, 24 ends per
+        cm, 22 picks per cm, 16 cm wide and 150 cm long, with a fringed finish.”
       </>
     ),
   },
@@ -55,7 +55,7 @@ const GUIDE_TILES: Array<{ tone: string; title: string; body: ReactNode }> = [
     body: (
       <>
         Rows are picks (weft) and columns are ends (warp). <strong>1</strong> means the warp passes
-        over the weft; <strong>0</strong> means the weft passes over. Nothing is transposed for
+        over the weft; <strong>0</strong> means the weft passes over. Nothing is flipped for
         display.
       </>
     ),
@@ -72,11 +72,12 @@ const GUIDE_TILES: Array<{ tone: string; title: string; body: ReactNode }> = [
   },
   {
     tone: "solar",
-    title: "Reading the loom",
+    title: "Moving the 3D loom",
     body: (
       <>
-        Drag to orbit, scroll to zoom, right-drag to pan. Playback steps through the picks in
-        order.
+        Drag to orbit, scroll to zoom, right-drag to pan, or double-click to reset. Use the view
+        buttons for front, top, side or a cloth close-up, and Spin for a slow turntable. With the
+        loom focused, arrow keys orbit and plus or minus zoom.
       </>
     ),
   },
@@ -111,8 +112,8 @@ function GuideDialog({ trigger }: { trigger: ReactNode }) {
             </Dialog.Close>
           </div>
           <Dialog.Description id="guide-description" className="dialog-lead">
-            WEAVE shows every step. It reads each brief, checks it and drafts the pattern. The
-            browser shows those results as they are and never fixes a design on its own.
+            WEAVE shows its work. It reads your brief, checks the pattern and drafts the picks. The
+            workspace shows those results as they are and never quietly fixes a design for you.
           </Dialog.Description>
           <div className="guide-grid">
             {GUIDE_TILES.map((tile) => (
@@ -125,8 +126,8 @@ function GuideDialog({ trigger }: { trigger: ReactNode }) {
           <div className="dialog-content__foot">
             <WrappedYarnBead width={40} palette="iris" />
             <p>
-              Briefs are read and checked automatically. Use Cloth, Draft and Details to see how a
-              result was made.
+              Briefs are read and checked automatically. Use Cloth, Draft and Details to see how
+              your result was made.
             </p>
           </div>
         </Dialog.Content>
@@ -331,7 +332,7 @@ export function AppShell({
           <div className="site-footer__top">
             <div className="site-footer__brand">
               <Wordmark />
-              <p>From a written brief to a checked cloth simulation, on your own machine.</p>
+              <p>From a plain-language brief to a checked weave draft, on your own computer.</p>
             </div>
             <nav className="site-footer__nav" aria-label="Footer">
               <a href="#/studio">Studio</a>
@@ -346,7 +347,7 @@ export function AppShell({
               Local build 0.1.0
             </p>
             <p className="site-footer__note">
-              No accounts. Designs stay on your machine. MIT licensed.
+              No accounts. Your designs stay on your computer. MIT licensed.
             </p>
             <div className="site-footer__meta">
               <GuideDialog

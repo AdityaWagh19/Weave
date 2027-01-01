@@ -1,17 +1,10 @@
 import { ArrowDown, ArrowUpRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
-import {
-  WovenPuff,
-  ClayMascot,
-  StitchMark,
-  YarnSpool,
-  ThreadLoop,
-  WovenKnotBuddy,
-} from "../components/Brand";
+import { WovenPuff, ClayMascot, StitchMark, YarnSpool } from "../components/Brand";
 import { EndToEndDemo } from "../components/demo/EndToEndDemo";
 import { loadDemoData } from "../lib/demo";
-import { DEMO_ENTRIES, type DemoEntry } from "../lib/demoMeta";
+import { SHOWCASE_DEMO_ENTRIES, type DemoEntry } from "../lib/demoMeta";
 import { prefersReducedMotion } from "../lib/hooks";
 import type { DesignRun } from "../types";
 
@@ -40,25 +33,7 @@ function SampleClothTile({ run }: { run: DesignRun }) {
   );
 }
 
-function EdgeProp({ entry }: { entry: DemoEntry }) {
-  if (entry.art === "loop") {
-    return <ThreadLoop className="sample-card__prop" width={118} />;
-  }
-  if (entry.art === "knot") {
-    return <WovenKnotBuddy className="sample-card__prop" width={112} palette="iris" />;
-  }
-  return <YarnSpool className="sample-card__prop" width={108} palette="peach" />;
-}
-
-function SampleTray({
-  entry,
-  run,
-  loading,
-}: {
-  entry: DemoEntry;
-  run?: DesignRun;
-  loading: boolean;
-}) {
+function SampleTray({ run, loading }: { run?: DesignRun; loading: boolean }) {
   if (loading) {
     return (
       <div className="sample-card__tray sample-card__tray--loading" aria-hidden="true">
@@ -75,7 +50,7 @@ function SampleTray({
   }
   return (
     <div className="sample-card__tray">
-      <EdgeProp entry={entry} />
+      <span className="sample-card__prop" aria-hidden="true" />
     </div>
   );
 }
@@ -115,7 +90,8 @@ export function GalleryPage() {
             <p className="eyebrow">Samples</p>
             <h1 className="page-hero__title">See how a brief becomes cloth.</h1>
             <p className="page-hero__lede">
-              Open a finished sample to explore its pattern, draft, loom and checks.
+              Four finished samples, each made from one plain brief. Open any card to see the
+              pattern, draft, 3D loom and checks behind the cloth.
             </p>
             <div className="page-hero__actions">
               <a href="#/demo/scarf" className="btn btn--primary btn--lg">
@@ -131,7 +107,7 @@ export function GalleryPage() {
                 }}
               >
                 <ArrowDown size={16} aria-hidden="true" />
-                Walk through the steps
+                Walk through one brief
               </a>
             </div>
           </div>
@@ -147,23 +123,19 @@ export function GalleryPage() {
       <div className="container gallery-view__body">
         {failed ? (
           <p className="gallery-view__notice" role="status">
-            Previews could not be loaded. The cards below still open each sample.
+            Cloth previews could not be loaded. The cards below still open each sample.
           </p>
         ) : null}
 
         <div className="gallery-grid">
-          {DEMO_ENTRIES.map((entry) => (
+          {SHOWCASE_DEMO_ENTRIES.map((entry: DemoEntry) => (
             <a
               key={entry.key}
               href={`#/demo/${entry.key}`}
               className="gallery-card sample-card"
               data-testid={`gallery-card-${entry.key}`}
             >
-              <SampleTray
-                entry={entry}
-                run={runs?.[entry.designId]}
-                loading={runs === null && !failed}
-              />
+              <SampleTray run={runs?.[entry.designId]} loading={runs === null && !failed} />
               <div className="sample-card__body">
                 <div className="sample-card__title-row">
                   <h2 className="sample-card__name">{entry.name}</h2>
@@ -190,7 +162,8 @@ export function GalleryPage() {
               One brief, start to finish.
             </h2>
             <p className="gallery-walkthrough__lede">
-              Follow the navy scarf from one sentence to checked cloth.
+              Follow the navy scarf from one sentence to checked cloth. Open any step to see what
+              changed and why.
             </p>
           </header>
           <EndToEndDemo variant="full" />
@@ -204,7 +177,8 @@ export function GalleryPage() {
               Ready to weave your own?
             </h2>
             <p className="gallery-studio-cta__lede">
-              Write a brief in the studio and watch it become checked cloth.
+              Write one plain sentence in the studio and watch it become a checked design, a draft
+              and a piece of cloth.
             </p>
           </div>
           <div className="gallery-studio-cta__actions">

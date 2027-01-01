@@ -12,6 +12,8 @@ export interface Design {
   name: string;
   /** Human-friendly name derived from the latest run (falls back to name). */
   display_name?: string;
+  /** Outcome of the latest run, when the API includes it in a list row. */
+  latest_status?: string | null;
   created_at?: string;
   updated_at?: string;
 }

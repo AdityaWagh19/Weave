@@ -10,10 +10,11 @@ export function StartSpec() {
       <div className="container start-spec__inner">
         <header className="start-spec__head" data-reveal>
           <h2 id="start-spec-title" className="start-spec__title">
-            Start with a clear design. Not a blank canvas.
+            Start with a real structure, not a blank page.
           </h2>
           <p className="start-spec__lede">
-            WEAVE turns everyday words into a design spec you can inspect, question, and use.
+            Pick plain weave, 2/2 twill, satin, diamond or herringbone. One click fills the studio
+            with a ready-to-run brief and starts your design.
           </p>
         </header>
 
@@ -37,7 +38,7 @@ export function StartSpec() {
         </ul>
 
         <p className="start-spec__note" data-reveal>
-          Each swatch starts a design from this structure.
+          Pick a swatch to start a design from that structure in the studio.
         </p>
       </div>
 

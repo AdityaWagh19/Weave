@@ -113,28 +113,20 @@ test("samples page shows cloth preview cards, a clean walkthrough, and unified /
     "#/demo/scarf",
   );
 
-  const keys = [
-    "scarf",
-    "cushion",
-    "throw",
-    "apron",
-    "placemat",
-    "invalid-symmetry",
-    "unsupported-waffle",
-    "clarify",
-  ];
+  const keys = ["scarf", "cushion", "throw", "placemat"];
   for (const key of keys) {
     await expect(page.getByTestId(`gallery-card-${key}`)).toBeVisible();
   }
   await expect(page.getByTestId("gallery-card-scarf")).toHaveAttribute("href", "#/demo/scarf");
-  await expect(page.getByTestId("gallery-card-invalid-symmetry")).toHaveAttribute(
-    "href",
-    "#/demo/invalid-symmetry",
-  );
 
-  // Five complete samples show real cloth previews; edge cases show clay props.
-  await expect(page.locator(".gallery-grid .sample-card__cloth")).toHaveCount(5);
-  await expect(page.locator(".gallery-grid .sample-card__prop")).toHaveCount(3);
+  // Edge cases stay directly linkable but are kept off the shelf.
+  for (const key of ["apron", "invalid-symmetry", "unsupported-waffle", "clarify"]) {
+    await expect(page.getByTestId(`gallery-card-${key}`)).toHaveCount(0);
+  }
+
+  // Four complete samples show real cloth previews; no edge-case props remain.
+  await expect(page.locator(".gallery-grid .sample-card__cloth")).toHaveCount(4);
+  await expect(page.locator(".gallery-grid .sample-card__prop")).toHaveCount(0);
   const firstPreview = page
     .getByTestId("gallery-card-scarf")
     .locator("img.sample-card__cloth");

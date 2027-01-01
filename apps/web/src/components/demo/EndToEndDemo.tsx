@@ -40,14 +40,14 @@ const STEPS = [
     label: "Brief",
     eyebrow: "The brief",
     title: "Start with a plain sentence.",
-    lede: "This brief names an object, a structure, a repeat, colors, densities, a size, and a finish, enough for WEAVE to check every detail.",
+    lede: "This brief names the object, structure, repeat, colors, densities, size and finish, so WEAVE has enough detail to check.",
   },
   {
     key: "interpretation",
     label: "Interpretation",
     eyebrow: "Interpretation",
     title: "Your sentence becomes a design spec.",
-    lede: "A rule-based reader turns the brief into a design spec. Every value shows where it came from. Nothing is invented and nothing is hidden.",
+    lede: "WEAVE reads the brief with fixed rules and lays out the design spec. Every value shows where it came from, so nothing is hidden.",
   },
   {
     key: "clarify",
@@ -61,7 +61,7 @@ const STEPS = [
     label: "Source",
     eyebrow: "Structured source",
     title: "A plain source file you can read and check.",
-    lede: "The design is written as a .weave source file, then compiled into a linked record. Here is the source from this sample, line for line.",
+    lede: "The design is written as a .weave source file you can read, then checked for consistency. Here is the source from this sample, line for line.",
   },
   {
     key: "validation",

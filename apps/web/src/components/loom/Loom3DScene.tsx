@@ -8,7 +8,18 @@ import { inkFor, resolveCssColour } from "../../lib/colour";
 import { clamp, isShaftRaised, type MatrixData } from "../../lib/matrix";
 import type { LoomVisualModel } from "./loomModel";
 
-export type CameraPreset = "default" | "front" | "top" | "side" | "zoom-in" | "zoom-out";
+export type CameraPreset =
+  | "default"
+  | "front"
+  | "top"
+  | "side"
+  | "cloth"
+  | "orbit-left"
+  | "orbit-right"
+  | "orbit-up"
+  | "orbit-down"
+  | "zoom-in"
+  | "zoom-out";
 
 export interface LoomViewRequest {
   id: number;
@@ -22,6 +33,7 @@ export interface LoomSceneProps {
   columns: number;
   reducedMotion: boolean;
   viewRequest: LoomViewRequest;
+  autoRotate?: boolean;
   onContextLost?: () => void;
 }
 
@@ -1048,14 +1060,32 @@ const FRAMING_POINTS: THREE.Vector3[] = (() => {
   return points;
 })();
 
-const PRESET_DIRECTIONS: Record<Exclude<CameraPreset, "zoom-in" | "zoom-out">, THREE.Vector3> = {
+const PRESET_DIRECTIONS: Record<
+  Exclude<CameraPreset, "zoom-in" | "zoom-out" | "orbit-left" | "orbit-right" | "orbit-up" | "orbit-down">,
+  THREE.Vector3
+> = {
   // Slight three-quarter front view: shows the cloth and shuttle clearly while
   // the near post stays clear of the woven panel.
   default: new THREE.Vector3(0.38, 0.3, 0.87).normalize(),
   front: new THREE.Vector3(0, 0.15, 1).normalize(),
   top: new THREE.Vector3(0.001, 1, 0.18).normalize(),
   side: new THREE.Vector3(1, 0.19, 0.02).normalize(),
+  cloth: new THREE.Vector3(0.24, 0.34, 0.9).normalize(),
 };
+
+/** Close-up framing around the woven cloth, fell line and shuttle race. */
+const CLOTH_TARGET = new THREE.Vector3(0, 1.28, 1.42);
+const CLOTH_POINTS: THREE.Vector3[] = (() => {
+  const points: THREE.Vector3[] = [];
+  const add = (x: number, y: number, z: number) => points.push(new THREE.Vector3(x, y, z));
+  for (const x of [-1.62, 1.62]) {
+    for (const y of [0.66, 1.72]) {
+      for (const z of [0.86, 2.5]) add(x, y, z);
+    }
+  }
+  for (const x of [-1.7, 1.7]) add(x, 1.58, 0.45);
+  return points;
+})();
 
 const _fitCamera = new THREE.PerspectiveCamera(VIEW_FOV, 1, 0.1, 100);
 const _fitPoint = new THREE.Vector3();
@@ -1072,8 +1102,10 @@ function fitPreset(
   direction: THREE.Vector3,
   aspect: number,
   fovDeg: number,
+  framingPoints: THREE.Vector3[] = FRAMING_POINTS,
+  baseTarget: THREE.Vector3 = DEFAULT_TARGET,
 ): { position: THREE.Vector3; target: THREE.Vector3 } {
-  const target = DEFAULT_TARGET.clone();
+  const target = baseTarget.clone();
   _fitCamera.fov = fovDeg;
   _fitCamera.aspect = aspect;
   let distance = 12;
@@ -1088,7 +1120,7 @@ function fitPreset(
       _fitCamera.updateMatrixWorld();
       _fitCamera.updateProjectionMatrix();
       let fits = true;
-      for (const point of FRAMING_POINTS) {
+      for (const point of framingPoints) {
         _fitPoint.copy(point).project(_fitCamera);
         if (
           Math.abs(_fitPoint.x) > VIEW_MARGIN_X ||
@@ -1111,7 +1143,7 @@ function fitPreset(
     let maxX = -Infinity;
     let minY = Infinity;
     let maxY = -Infinity;
-    for (const point of FRAMING_POINTS) {
+    for (const point of framingPoints) {
       _fitPoint.copy(point).project(_fitCamera);
       if (_fitPoint.x < minX) minX = _fitPoint.x;
       if (_fitPoint.x > maxX) maxX = _fitPoint.x;
@@ -1134,6 +1166,8 @@ function fitPreset(
   };
 }
 
+const _orbitSpherical = new THREE.Spherical();
+
 function resolveView(
   preset: CameraPreset,
   aspect: number,
@@ -1141,18 +1175,41 @@ function resolveView(
   currentTarget: THREE.Vector3,
   fovDeg: number,
 ): { position: THREE.Vector3; target: THREE.Vector3 } {
+  if (
+    preset === "orbit-left" ||
+    preset === "orbit-right" ||
+    preset === "orbit-up" ||
+    preset === "orbit-down"
+  ) {
+    const offset = currentPosition.clone().sub(currentTarget);
+    if (offset.lengthSq() < 0.0001) offset.set(4.6, 3.6, 10.5);
+    _orbitSpherical.setFromVector3(offset);
+    if (preset === "orbit-left") _orbitSpherical.theta -= 0.22;
+    if (preset === "orbit-right") _orbitSpherical.theta += 0.22;
+    if (preset === "orbit-up") _orbitSpherical.phi = clamp(_orbitSpherical.phi - 0.16, 0.1, 1.5);
+    if (preset === "orbit-down") _orbitSpherical.phi = clamp(_orbitSpherical.phi + 0.16, 0.1, 1.5);
+    _orbitSpherical.radius = clamp(_orbitSpherical.radius, 3.5, 30);
+    offset.setFromSpherical(_orbitSpherical);
+    return {
+      position: currentTarget.clone().add(offset),
+      target: currentTarget.clone(),
+    };
+  }
   if (preset === "zoom-in" || preset === "zoom-out") {
     const offset = currentPosition.clone().sub(currentTarget);
     if (offset.lengthSq() < 0.0001) offset.set(4.6, 3.6, 10.5);
     const nextLength = clamp(
       offset.length() * (preset === "zoom-in" ? 0.82 : 1.22),
-      4,
-      32,
+      3.6,
+      30,
     );
     return {
       position: currentTarget.clone().add(offset.setLength(nextLength)),
       target: currentTarget.clone(),
     };
+  }
+  if (preset === "cloth") {
+    return fitPreset(PRESET_DIRECTIONS.cloth, aspect, fovDeg, CLOTH_POINTS, CLOTH_TARGET);
   }
   return fitPreset(PRESET_DIRECTIONS[preset], aspect, fovDeg);
 }
@@ -1160,9 +1217,11 @@ function resolveView(
 function CameraRig({
   viewRequest,
   reducedMotion,
+  autoRotate,
 }: {
   viewRequest: LoomViewRequest;
   reducedMotion: boolean;
+  autoRotate: boolean;
 }) {
   const camera = useThree((state) => state.camera) as THREE.PerspectiveCamera;
   const size = useThree((state) => state.size);
@@ -1170,6 +1229,11 @@ function CameraRig({
   const controlsRef = useRef<ComponentRef<typeof OrbitControls>>(null);
   const appliedRef = useRef<{ id: number; key: string } | null>(null);
   const userMovedRef = useRef(false);
+  const spin = autoRotate && !reducedMotion;
+
+  useFrame(() => {
+    if (spin) invalidate();
+  });
 
   useEffect(() => {
     const controls = controlsRef.current;
@@ -1178,14 +1242,20 @@ function CameraRig({
     const sizeKey = `${size.width}x${size.height}`;
     const applied = appliedRef.current;
     const requestChanged = applied === null || applied.id !== viewRequest.id;
-    const namedPreset = viewRequest.preset !== "zoom-in" && viewRequest.preset !== "zoom-out";
+    const incremental =
+      viewRequest.preset === "zoom-in" ||
+      viewRequest.preset === "zoom-out" ||
+      viewRequest.preset === "orbit-left" ||
+      viewRequest.preset === "orbit-right" ||
+      viewRequest.preset === "orbit-up" ||
+      viewRequest.preset === "orbit-down";
     const resizeOnPreset =
       applied !== null &&
       applied.key !== sizeKey &&
-      namedPreset &&
+      !incremental &&
       !userMovedRef.current;
     if (!requestChanged && !resizeOnPreset) return;
-    if (requestChanged) userMovedRef.current = false;
+    if (requestChanged && !incremental) userMovedRef.current = false;
 
     const currentTarget = controls.target
       ? controls.target.clone()
@@ -1218,6 +1288,8 @@ function CameraRig({
       maxDistance={30}
       minPolarAngle={0.08}
       maxPolarAngle={Math.PI * 0.495}
+      autoRotate={spin}
+      autoRotateSpeed={1.35}
       target={[0, 1.95, 0.05]}
       onStart={() => {
         userMovedRef.current = true;
@@ -2172,7 +2244,11 @@ export default function Loom3DScene(props: LoomSceneProps) {
       <SceneVisibility onChange={handleVisibility} />
       <VisibilityInvalidator visible={sceneVisible} />
       <SceneContent {...props} active={sceneVisible} />
-      <CameraRig viewRequest={viewRequest} reducedMotion={reducedMotion} />
+      <CameraRig
+        viewRequest={viewRequest}
+        reducedMotion={reducedMotion}
+        autoRotate={Boolean(props.autoRotate)}
+      />
     </Canvas>
   );
 }

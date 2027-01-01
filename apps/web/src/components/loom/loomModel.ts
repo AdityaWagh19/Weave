@@ -241,18 +241,16 @@ export function buildLoomModel(options: {
   }
 
   const activePhase = ACTIVE_PHASES.has(phase);
+  // Show picks completed/committed so one Step advances the label, progress
+  // bar and fabric by exactly one.
+  const pickDisplay =
+    phase === "completed" ? totalPicks : Math.min(totalPicks, currentPick);
   const progress =
     totalPicks > 0
       ? phase === "completed"
         ? 1
-        : clamp((currentPick + (activePhase ? 0.5 : 0)) / totalPicks, 0, 1)
+        : clamp(Math.max(pickDisplay, committedCount) / totalPicks, 0, 1)
       : 0;
-  const pickDisplay =
-    phase === "completed"
-      ? totalPicks
-      : activePhase
-        ? Math.min(totalPicks || currentPick + 1, currentPick + 1)
-        : Math.min(totalPicks, currentPick);
 
   return {
     phase,

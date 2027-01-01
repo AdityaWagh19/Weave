@@ -26,13 +26,14 @@ export interface DemoEntry {
   art?: "spool" | "loop" | "knot";
 }
 
+/** Every sample, including edge cases reachable by direct link. */
 export const DEMO_ENTRIES: DemoEntry[] = [
   {
     key: "scarf",
     designId: "dsg_demo_scarf",
     name: "Navy & cream twill scarf",
     meta: "Scarf · 2/2 twill",
-    summary: "A checked navy and cream scarf with a fringed finish.",
+    summary: "A navy and cream scarf in 2/2 twill, 16 cm wide and 150 cm long, with a fringed finish.",
     prompt:
       "Design a scarf in 2/2 twill 8x8, colors navy and cream, 24 ends per cm, 22 picks per cm, 16 cm wide and 150 cm long, with a fringed finish.",
     kind: "complete",
@@ -42,7 +43,7 @@ export const DEMO_ENTRIES: DemoEntry[] = [
     designId: "dsg_demo_cushion",
     name: "Sage & oat cushion cover",
     meta: "Cushion · twill + checker motif",
-    summary: "A twill ground with a checker panel called Front.",
+    summary: "A sage and oat cushion cover with a twill ground and a checker motif panel called Front.",
     prompt:
       "Design a cushion cover in 2/2 twill 8x8, colors sage and oat, 45 cm square, with a checker motif panel called Front.",
     kind: "complete",
@@ -52,7 +53,7 @@ export const DEMO_ENTRIES: DemoEntry[] = [
     designId: "dsg_demo_throw",
     name: "Rust throw",
     meta: "Throw · 2/2 twill · 16 × 16",
-    summary: "A soft rust throw in a 16 by 16 twill repeat.",
+    summary: "A soft rust and cream throw in a 16 by 16 twill repeat.",
     prompt:
       "Design a throw in 2/2 twill 16x16, colors rust and cream, 24 ends per cm, 20 picks per cm, with a fringed finish.",
     kind: "complete",
@@ -62,7 +63,7 @@ export const DEMO_ENTRIES: DemoEntry[] = [
     designId: "dsg_demo_apron",
     name: "Stone & charcoal apron",
     meta: "Apron · twill + stripes",
-    summary: "An apron brief that pairs product details with a striped motif.",
+    summary: "A stone and charcoal apron in 2/2 twill with a striped motif.",
     prompt: "Design an apron in 2/2 twill 8x8, colors stone and charcoal, with stripes.",
     kind: "complete",
   },
@@ -71,7 +72,7 @@ export const DEMO_ENTRIES: DemoEntry[] = [
     designId: "dsg_demo_placemat",
     name: "Indigo herringbone placemat",
     meta: "Placemat · herringbone · 8 × 4",
-    summary: "An indigo and ecru herringbone placemat in a 4 by 8 repeat.",
+    summary: "An indigo and ecru herringbone placemat, 30 cm by 45 cm.",
     prompt:
       "Design a placemat in 2/2 herringbone 8x4, colors indigo and ecru, 30 cm x 45 cm.",
     kind: "complete",
@@ -81,7 +82,7 @@ export const DEMO_ENTRIES: DemoEntry[] = [
     designId: "dsg_demo_invalid_symmetry",
     name: "A twill that fails symmetry",
     meta: "Twill · failing checks",
-    summary: "Symmetry checks fail at exact coordinates, so no draft or cloth is made.",
+    summary: "A symmetry check fails at exact coordinates, so no draft or cloth is made.",
     prompt:
       "A cotton 2/2 twill, 8 by 8, with max float warp 2 crossings and symmetry vertical.",
     kind: "invalid",
@@ -92,7 +93,7 @@ export const DEMO_ENTRIES: DemoEntry[] = [
     designId: "dsg_demo_unsupported_waffle",
     name: "Waffle weave, not supported yet",
     meta: "Waffle · outside the library",
-    summary: "Waffle is outside the supported structures, so WEAVE says so plainly.",
+    summary: "Waffle is not supported yet, so WEAVE says so and lists what you can weave.",
     prompt: "Weave a waffle weave bath towel in cream cotton.",
     kind: "unsupported",
     art: "spool",
@@ -102,12 +103,24 @@ export const DEMO_ENTRIES: DemoEntry[] = [
     designId: "dsg_demo_clarify",
     name: "A vague brief asks for more",
     meta: "Vague brief · clarification",
-    summary: "The brief is too vague, so WEAVE stops and asks which structure to weave.",
+    summary: "The brief is too vague to weave, so WEAVE asks which structure you want.",
     prompt: "Make me something nice.",
     kind: "needs-detail",
     art: "knot",
   },
 ];
+
+/**
+ * The four complete samples shown on the Samples page, landing marquee and
+ * studio picker. Edge cases stay in DEMO_ENTRIES so deep links keep working.
+ */
+const SHOWCASE_KEYS: DemoKey[] = ["scarf", "cushion", "throw", "placemat"];
+
+export const SHOWCASE_DEMO_ENTRIES: DemoEntry[] = SHOWCASE_KEYS.map((key) => {
+  const entry = DEMO_ENTRIES.find((item) => item.key === key);
+  if (!entry) throw new Error(`Missing showcase sample: ${key}`);
+  return entry;
+});
 
 export function demoEntryByKey(key: string | null | undefined): DemoEntry | undefined {
   return DEMO_ENTRIES.find((entry) => entry.key === key);

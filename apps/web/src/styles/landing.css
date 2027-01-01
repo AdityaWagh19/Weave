@@ -53,69 +53,147 @@
 
 .hero__obj {
   position: absolute;
+  --tilt: 0deg;
+  --dx: 8px;
+  --dy: -12px;
+  --rock: 4deg;
+  --dur: 9s;
+  --delay: 0s;
+  transform-origin: 50% 50%;
+  animation: hero-drift var(--dur) ease-in-out var(--delay) infinite;
+  will-change: translate, rotate;
+}
+
+@keyframes hero-drift {
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: var(--tilt);
+    scale: 1;
+  }
+  28% {
+    translate: var(--dx) var(--dy);
+    rotate: calc(var(--tilt) + var(--rock));
+    scale: 1.035;
+  }
+  64% {
+    translate: calc(var(--dx) * -0.45) calc(var(--dy) * 0.35);
+    rotate: calc(var(--tilt) - var(--rock));
+    scale: 0.975;
+  }
 }
 
 .hero__obj--cloud {
   top: 13%;
   right: 6.5%;
   width: 128px;
+  --dx: 10px;
+  --dy: -14px;
+  --rock: 4deg;
+  --dur: 10.5s;
 }
 
 .hero__obj--spool {
   top: 30%;
   left: 7%;
   width: 92px;
-  rotate: -7deg;
+  --tilt: -7deg;
+  --dx: 9px;
+  --dy: -12px;
+  --rock: 5deg;
+  --dur: 8.6s;
+  --delay: -1.4s;
 }
 
 .hero__obj--plane {
   top: 18%;
   left: 11%;
   width: 86px;
-  rotate: -8deg;
+  --tilt: -8deg;
+  --dx: 14px;
+  --dy: -9px;
+  --rock: 6deg;
+  --dur: 7.8s;
+  --delay: -2.6s;
 }
 
 .hero__obj--envelope {
   top: 32%;
   right: 8%;
   width: 112px;
-  rotate: 6deg;
+  --tilt: 6deg;
+  --dx: -9px;
+  --dy: -13px;
+  --rock: 4deg;
+  --dur: 11.4s;
+  --delay: -3.2s;
 }
 
 .hero__obj--loop {
   top: 51%;
   left: 18.5%;
   width: 72px;
+  --tilt: 4deg;
+  --dx: -7px;
+  --dy: 11px;
+  --rock: 7deg;
+  --dur: 8.9s;
+  --delay: -4.1s;
 }
 
 .hero__obj--star-a {
   top: 6.5%;
   left: 22%;
   width: 28px;
+  --dx: 6px;
+  --dy: -9px;
+  --rock: 12deg;
+  --dur: 7.2s;
+  --delay: -0.8s;
 }
 
 .hero__obj--star-b {
   top: 47%;
   left: 7.5%;
   width: 20px;
+  --dx: -6px;
+  --dy: 8px;
+  --rock: 14deg;
+  --dur: 6.6s;
+  --delay: -2.2s;
 }
 
 .hero__obj--star-c {
   top: 22%;
   right: 19%;
   width: 18px;
+  --dx: 5px;
+  --dy: -8px;
+  --rock: 16deg;
+  --dur: 6.9s;
+  --delay: -3.5s;
 }
 
 .hero__obj--star-d {
   top: 51%;
   right: 7%;
   width: 16px;
+  --dx: 7px;
+  --dy: 7px;
+  --rock: 12deg;
+  --dur: 7.6s;
+  --delay: -1.7s;
 }
 
 .hero__obj--star-e {
   top: 6%;
   right: 21%;
   width: 22px;
+  --dx: -5px;
+  --dy: -10px;
+  --rock: 15deg;
+  --dur: 6.4s;
+  --delay: -4.4s;
 }
 
 .hero__copy {
@@ -186,6 +264,13 @@
   justify-content: center;
   gap: 8px 22px;
   margin-top: 26px;
+}
+
+.hero__note {
+  margin-top: 14px;
+  color: #667080;
+  font-size: 12.5px;
+  letter-spacing: -0.005em;
 }
 
 .hero__text-link,
@@ -332,6 +417,48 @@
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.65),
     0 12px 22px rgba(10, 13, 18, 0.12);
+}
+
+/* Swatches scroll in a slow endless circle inside each round orb. */
+.orbit-row__item:nth-child(1) .orbit-orb .weave-swatch {
+  --orb-spin: 18s;
+  --orb-delay: -2s;
+}
+.orbit-row__item:nth-child(2) .orbit-orb .weave-swatch {
+  --orb-spin: 21s;
+  --orb-delay: -7s;
+}
+.orbit-row__item:nth-child(3) .orbit-orb .weave-swatch {
+  --orb-spin: 19s;
+  --orb-delay: -4s;
+}
+.orbit-row__item:nth-child(4) .orbit-orb .weave-swatch {
+  --orb-spin: 23s;
+  --orb-delay: -11s;
+}
+.orbit-row__item:nth-child(5) .orbit-orb .weave-swatch {
+  --orb-spin: 20s;
+  --orb-delay: -5s;
+}
+
+.orbit-orb .weave-swatch {
+  inset: 0;
+  transform-origin: 50% 50%;
+  animation: weave-turn var(--orb-spin, 20s) linear var(--orb-delay, 0s) infinite;
+}
+
+.orbit-link:hover .orbit-orb .weave-swatch,
+.orbit-link:focus-visible .orbit-orb .weave-swatch {
+  animation-duration: 8s;
+}
+
+@keyframes weave-turn {
+  from {
+    transform: rotate(0deg) scale(1.55);
+  }
+  to {
+    transform: rotate(360deg) scale(1.55);
+  }
 }
 
 .orbit-link__label {
@@ -697,11 +824,25 @@
   margin: -68px 0 0 -68px;
   transform: rotate(var(--rot, 0deg));
   transition: z-index 0s;
+  animation: arc-glide 11s ease-in-out calc(var(--i, 0) * -1.4s) infinite;
+  will-change: translate;
+}
+
+/* Each swatch drifts slowly back and forth along the curve of the arch. */
+@keyframes arc-glide {
+  0%,
+  100% {
+    translate: calc(var(--gx, 8px) * -1) calc(var(--gy, 0px) * -1);
+  }
+  50% {
+    translate: var(--gx, 8px) var(--gy, 0px);
+  }
 }
 
 .arc-slot:hover,
 .arc-slot:focus-within {
   z-index: 5;
+  animation-play-state: paused;
 }
 
 .arc-card {
@@ -2317,6 +2458,20 @@
   }
 
   .kinetic__word {
+    transform: none !important;
+  }
+
+  .hero__obj,
+  .arc-slot,
+  .orbit-orb .weave-swatch {
+    animation: none !important;
+  }
+
+  .hero__obj {
+    rotate: var(--tilt, 0deg);
+  }
+
+  .orbit-orb .weave-swatch {
     transform: none !important;
   }
 }

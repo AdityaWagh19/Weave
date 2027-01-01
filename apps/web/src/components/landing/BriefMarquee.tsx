@@ -1,20 +1,11 @@
 import { ArrowUpRight } from "lucide-react";
 
 import type { DemoEntry } from "../../lib/demoMeta";
-import { DEMO_ENTRIES } from "../../lib/demoMeta";
-
-const ROW_A = ["scarf", "cushion", "throw", "apron"];
-const ROW_B = ["placemat", "invalid-symmetry", "unsupported-waffle", "clarify"];
-
-function entryFor(key: string): DemoEntry {
-  const found = DEMO_ENTRIES.find((entry) => entry.key === key);
-  if (!found) throw new Error(`Unknown demo entry: ${key}`);
-  return found;
-}
+import { SHOWCASE_DEMO_ENTRIES } from "../../lib/demoMeta";
 
 const ROWS: Array<{ entries: DemoEntry[]; direction: "left" | "right" }> = [
-  { entries: ROW_A.map(entryFor), direction: "left" },
-  { entries: ROW_B.map(entryFor), direction: "right" },
+  { entries: SHOWCASE_DEMO_ENTRIES, direction: "left" },
+  { entries: [...SHOWCASE_DEMO_ENTRIES].reverse(), direction: "right" },
 ];
 
 function BriefCard({ entry, duplicate = false }: { entry: DemoEntry; duplicate?: boolean }) {
@@ -65,9 +56,12 @@ export function BriefMarquee() {
       <header className="container briefs__head" data-reveal>
         <p className="eyebrow">Samples</p>
         <h2 id="briefs-title" className="briefs__title">
-          Real briefs, saved results you can inspect.
+          Real briefs, finished runs you can open.
         </h2>
-        <p className="briefs__lede">Open any card to see the full run.</p>
+        <p className="briefs__lede">
+          Four plain sentences, each with a full design, draft and loom replay behind it. Open any
+          card to look inside.
+        </p>
       </header>
 
       <div className="briefs__rows" data-reveal>

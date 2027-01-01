@@ -56,8 +56,9 @@ function DraftPanelsView({ draft, rows, columns, selection, onSelect, state }: D
   const livePick = state?.current_pick ?? null;
 
   const verification = (draft.verificationStatus ?? "").toLowerCase();
+  const liveTotal = Math.max(1, state?.total_picks ?? rows);
   const liveStateText = state
-    ? `Live state: pick ${Math.min(state.total_picks ?? rows, (state.current_pick ?? 0) + 1)} · ${
+    ? `Live state: pick ${Math.min(liveTotal, state.current_pick ?? 0)} of ${liveTotal} · ${
         liveShafts.length > 0
           ? liveShafts.map((up, index) => `S${index + 1} ${up ? "raised" : "lowered"}`).join(", ")
           : "shaft positions not reported"

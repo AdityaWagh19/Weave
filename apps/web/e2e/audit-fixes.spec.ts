@@ -88,7 +88,9 @@ test("completed transport replays reset then run, disables invalid controls, and
   // from Completed.
   const runButton = page.getByRole("button", { name: "Run simulation" });
   if ((await runButton.count()) > 0) {
-    await runButton.click();
+    // The first REST snapshot can briefly show Run before the socket snapshot
+    // confirms the run is already Completed; only click if it stays available.
+    await runButton.click({ timeout: 2000 }).catch(() => {});
   }
   await expect(replay).toBeVisible({ timeout: 15_000 });
   await expect(step).toBeDisabled();

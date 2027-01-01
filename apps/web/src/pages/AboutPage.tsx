@@ -19,53 +19,53 @@ interface PipelineStep {
 const PIPELINE: PipelineStep[] = [
   {
     n: "01",
-    title: "Read the brief",
-    body: "Pull the details out of the brief. Anything that comes from a rule rather than your words is marked as inferred or defaulted, with the reason why.",
+    title: "Read your brief",
+    body: "WEAVE picks out the details you gave it: object, structure, colors, size and finish. Anything filled in from a rule is labelled inferred or defaulted, with the reason why.",
   },
   {
     n: "02",
     title: "Ask when something is missing",
-    body: "If a key detail such as the structure is missing, WEAVE stops and asks a specific question with choices. If you ask for a structure it does not support, it says so and lists what it does support.",
+    body: "If a key detail such as the weave structure is missing, WEAVE stops and asks a clear question with choices. If you ask for a structure it cannot make, it says so and shows what it can make instead.",
   },
   {
     n: "03",
     title: "Write the design",
-    body: "Write the design as a .weave source file. WEAVE reads the file, runs basic consistency checks, and compiles it into a linked record with a hash you can verify.",
+    body: "Your brief becomes a .weave design file. WEAVE reads it back, runs simple consistency checks, and links every value to where it came from, so you can trace any choice.",
   },
   {
     n: "04",
     title: "Check the pattern",
-    body: "Build the 2D pattern grid (ends across, picks down) and check its shape, repeat, floats, and your constraints. Every finding carries a rule ID, a plain message, and exact end and pick coordinates.",
+    body: "WEAVE draws the 2D pattern grid and checks its shape, repeat, floats and your constraints. Every finding gives a plain message and, where it applies, exact end and pick coordinates.",
   },
   {
     n: "05",
-    title: "Draft the loom plan",
-    body: "Group the checked pattern into shafts and treadles: threading, tie-up, treadling, and a lift plan that fits the loom profile.",
+    title: "Plan the loom",
+    body: "The checked pattern is grouped into shafts and treadles: threading, tie-up, treadling and a lift plan that fits the loom profile.",
   },
   {
     n: "06",
-    title: "Simulate the picks",
-    body: "Step through each pick in order: open the shed, pass the weft, beat it in, and advance the warp. The recorded events can be replayed or scrubbed.",
+    title: "Simulate every pick",
+    body: "WEAVE steps through the weave in order: open the shed, pass the weft, beat it in, advance the warp. You can replay the run or scrub through it event by event.",
   },
   {
     n: "07",
     title: "Inspect and export",
-    body: "Look at the 2D pattern, draft, cloth preview, and simplified 3D loom. Then save the work as .weave, JSON, SVG, or PNG.",
+    body: "Review the 2D pattern, draft, cloth preview and 3D loom, then keep the files: .weave source, JSON data, SVG preview or PNG image.",
   },
 ];
 
 const REFUSALS = [
   {
-    title: "No silent assumptions.",
-    body: "Missing details become questions. Anything inferred or filled in by default is marked that way, with the rule used to fill it.",
+    title: "No silent guesses.",
+    body: "Missing details become questions. Anything filled in by a rule is marked as inferred or defaulted, so you always know what came from you and what came from WEAVE.",
   },
   {
     title: "No made-up structures.",
-    body: "If you ask for a structure outside the supported list, such as waffle weave, WEAVE says so and lists what it does support. It never quietly swaps in something else.",
+    body: "Ask for something outside the supported list, like waffle weave, and WEAVE says so and shows what it can make instead. It never quietly swaps in a different structure.",
   },
   {
-    title: "No physical loom control.",
-    body: "WEAVE drafts and simulates in software. It does not drive loom hardware, and the 3D loom is a simplified view, not a claim of physical accuracy.",
+    title: "No loom hardware.",
+    body: "WEAVE drafts and simulates cloth in software. It does not drive a physical loom, and the 3D loom is a simplified view, not a claim of physical accuracy.",
   },
 ];
 
@@ -73,22 +73,22 @@ const PRINCIPLES = [
   {
     tone: "powder",
     title: "Repeatable",
-    body: "Same brief, same inputs, same result. No randomness and no hidden model on the main path.",
+    body: "Same brief, same result. WEAVE follows fixed rules, so you can run the same words again and get the same design, draft and checks.",
   },
   {
     tone: "lavender",
     title: "Inspectable",
-    body: "Every step leaves something you can open and check: the design spec, source file, 2D pattern, findings, draft, simulation log, and cloth preview.",
+    body: "Every step leaves something you can open: the design spec, source file, 2D pattern, findings, draft, simulation log, cloth preview and exports.",
   },
   {
     tone: "mint",
     title: "Honest",
-    body: "Labels mean what they say. Inconclusive is never treated as a pass, and limits are stated up front, not buried.",
+    body: "Labels mean what they say. Inconclusive is never shown as a pass, and limits are stated up front instead of buried.",
   },
   {
     tone: "solar",
     title: "Local-first",
-    body: "Runs on your machine. Your designs and files stay there. No account, no uploads, no external AI service.",
+    body: "Runs on your computer. Your designs and files stay there. No account, no uploads, no external AI service.",
   },
 ];
 
@@ -98,8 +98,8 @@ const STATUS_ROWS: Array<{ tag: string; tone: "ok" | "warn" | "neutral"; text: R
     tone: "ok",
     text: (
       <>
-        <strong>Local release candidate 0.1.0</strong>: rule-based brief reading, checked designs,
-        2D pattern, draft, 3D loom simulation, cloth preview, and exports in the browser workspace.
+        <strong>Local release candidate 0.1.0</strong>: plain-language briefs, checked designs,
+        2D pattern, draft, 3D loom simulation, cloth preview and exports in your browser.
       </>
     ),
   },
@@ -108,8 +108,8 @@ const STATUS_ROWS: Array<{ tag: string; tone: "ok" | "warn" | "neutral"; text: R
     tone: "ok",
     text: (
       <>
-        <strong>The rule-based brief reader</strong> handles briefs. It follows fixed rules and
-        records where every value came from.
+        <strong>The rule-based brief reader</strong> handles every brief. It follows fixed rules
+        and records where each value came from.
       </>
     ),
   },
@@ -118,8 +118,8 @@ const STATUS_ROWS: Array<{ tag: string; tone: "ok" | "warn" | "neutral"; text: R
     tone: "neutral",
     text: (
       <>
-        <strong>The small language model path</strong> is kept for testing and comparison only.
-        Briefs do not use it.
+        <strong>An experimental alternative reader</strong> is kept for testing and comparison
+        only. Your briefs never use it.
       </>
     ),
   },
@@ -128,9 +128,9 @@ const STATUS_ROWS: Array<{ tag: string; tone: "ok" | "warn" | "neutral"; text: R
     tone: "warn",
     text: (
       <>
-        <strong>Formal human acceptance testing</strong> has not been done, and{" "}
-        <strong>expert weaving review</strong> is still provisional. Treat the output as an
-        inspectable draft, not a certified production pattern.
+        <strong>Expert weaving review and formal user testing</strong> are still in progress.
+        Treat the output as an inspectable draft to check yourself, not a certified production
+        pattern.
       </>
     ),
   },
@@ -149,20 +149,20 @@ const STATUS_ROWS: Array<{ tag: string; tone: "ok" | "warn" | "neutral"; text: R
     tone: "warn",
     text: (
       <>
-        <strong>Interactive draft editing</strong>, loom hardware control, and physical-accuracy
-        claims for the 3D loom are not part of this release.
+        <strong>Editing the draft by hand, driving loom hardware, and physical-accuracy claims
+        for the 3D loom</strong> are not in this release.
       </>
     ),
   },
 ];
 
 const TECH_ROWS = [
-  { label: "Brief reader", value: "BaselineAdapter: fixed rules, with the source recorded for every value." },
-  { label: "Compiler", value: ".weave source goes through a parser, consistency checks, and a hash-linked compiled record." },
-  { label: "Pattern engine", value: "Six structure families, fixed variants, and a 2D pattern grid for each." },
-  { label: "Checks", value: "Rule IDs, severities, expected vs actual values, and end and pick coordinates." },
-  { label: "Draft & simulation", value: "Threading, tie-up, treadling, lift plan, and a recorded pick-by-pick simulation." },
-  { label: "Stack", value: "React and Vite workspace, a local Python engine, and files stored on your machine." },
+  { label: "Brief reader", value: "Fixed rules read your words and record the source of every value." },
+  { label: "Design file", value: ".weave source is checked for consistency and linked to a fingerprint you can verify." },
+  { label: "Pattern engine", value: "Six structure families with fixed variants and a 2D pattern grid for each." },
+  { label: "Checks", value: "Rule IDs, severities, expected and actual values, and exact end and pick coordinates." },
+  { label: "Draft and simulation", value: "Threading, tie-up, treadling, lift plan and a recorded pick-by-pick run." },
+  { label: "Built with", value: "A React and Vite workspace, a local Python engine, and files stored on your computer." },
 ];
 
 export function AboutPage() {
@@ -181,9 +181,10 @@ export function AboutPage() {
               a specification.
             </h1>
             <p className="about-hero__lede">
-              “A navy 2/2 twill scarf, 16 cm by 150 cm, with a fringed finish” is a good start. But a
-              loom, a checking tool, or a colleague cannot verify it yet. WEAVE exists to close that
-              gap, and to be open about what it can and cannot check.
+              “A navy 2/2 twill scarf, 16 cm by 150 cm, with a fringed finish” is a clear idea. But
+              a loom, a colleague or a checking tool cannot use it yet. WEAVE closes that gap: it
+              turns your plain words into a checked weave draft you can inspect, replay and weave,
+              and it is honest about what it can and cannot check.
             </p>
           </div>
           <div className="about-hero__art" aria-hidden="true">
@@ -203,25 +204,23 @@ export function AboutPage() {
           <div className="about-why__lead">
             <p className="eyebrow">Why WEAVE exists</p>
             <h2 id="about-why-title" className="about-why__title">
-              A brief is a wish. A specification is something you can check.
+              A brief is a wish. A checked draft is something you can weave.
             </h2>
           </div>
           <div className="about-why__body">
             <p>
-              Most weaving tools ask you to think like a loom before you can think like a designer.
-              Or they hide how they read your words: you type a sentence, something comes out, and
-              you have to guess what was understood, what was assumed, and what was quietly
-              ignored.
+              Most weaving tools make you think like a loom before you can think like a designer.
+              Or they hide how they read your words: you type a sentence, something appears, and
+              you are left guessing what was understood, what was assumed and what was ignored.
             </p>
             <p>
-              WEAVE takes the opposite route. It reads the brief in the open, lays out the design
-              field by field, asks when something essential is missing, says no when it cannot
-              support a request, and leaves something inspectable at every step. The result is
-              still yours to judge, but you can see exactly what you are judging.
+              WEAVE takes the opposite path. It reads your brief in the open, lays the design out
+              field by field, asks when something essential is missing, and says no when a request
+              is outside what it supports. Every step leaves something you can check.
             </p>
             <blockquote className="about-pullquote">
-              &ldquo;Bring the intent. WEAVE makes it structured, checkable, and visible, and tells
-              you where the limits are.&rdquo;
+              &ldquo;Bring the idea. WEAVE turns it into a clear, checked draft and shows you where
+              the limits are.&rdquo;
             </blockquote>
           </div>
         </div>
@@ -233,11 +232,11 @@ export function AboutPage() {
           <header className="about-section-head">
             <p className="eyebrow">What it does</p>
             <h2 id="about-pipeline-title" className="about-section-head__title">
-              Seven steps, each with something to show for it.
+              Seven steps from sentence to cloth.
             </h2>
             <p className="about-section-head__lede">
-              Nothing is checked or fixed in the browser. Each step takes the checked result of the
-              step before and returns clear evidence.
+              Every step builds on the checked result before it and gives you something concrete to
+              inspect. Nothing is quietly corrected behind your back.
             </p>
           </header>
           <ol className="about-steps">
@@ -289,7 +288,7 @@ export function AboutPage() {
             <ul className="about-audience__list">
               <li>
                 <strong>Designers and textile students</strong>
-                <span>who know the object, the mood, and the colors before they know the draft.</span>
+                <span>who can picture the object, the mood and the colors before they know the draft.</span>
               </li>
               <li>
                 <strong>Weavers</strong>
@@ -297,7 +296,7 @@ export function AboutPage() {
               </li>
               <li>
                 <strong>Engineers and researchers</strong>
-                <span>who want a repeatable pipeline they can inspect, test, and extend.</span>
+                <span>who want a repeatable process they can inspect, test and extend.</span>
               </li>
             </ul>
           </div>
@@ -327,7 +326,7 @@ export function AboutPage() {
             <p className="about-status__lede">
               WEAVE is a local release candidate. An honest answer to &ldquo;what works&rdquo;
               includes what has not been proven yet, so it is written down here instead of left
-              for you to discover.
+              for you to find out the hard way.
             </p>
             <a href="#/samples" className="about-status__link">
               Browse samples <ArrowUpRight size={14} aria-hidden="true" />
@@ -351,9 +350,9 @@ export function AboutPage() {
       <section className="about-section about-tech" aria-labelledby="about-tech-title">
         <div className="container">
           <header className="about-section-head about-section-head--left">
-            <p className="eyebrow">Under the hood, briefly</p>
+            <p className="eyebrow">How it is put together</p>
             <h2 id="about-tech-title" className="about-section-head__title">
-              Small pieces, each doing one visible job.
+              Small pieces, each with one clear job.
             </h2>
           </header>
           <dl className="about-tech__grid">
@@ -373,11 +372,11 @@ export function AboutPage() {
           <div className="about-cta__copy">
             <p className="eyebrow">Try it with a real brief</p>
             <h2 id="about-cta-title" className="about-cta__title">
-              Bring a brief. See what WEAVE does with it.
+              Bring a brief. See what WEAVE makes of it.
             </h2>
             <p className="about-cta__lede">
-              Open the studio to try a real brief, or browse the samples first. No account or setup
-              is needed.
+              Open the studio and write your own brief, or start with a sample first. No account
+              or setup is needed.
             </p>
             <div className="about-cta__actions">
               <a href="#/studio" className="btn btn--primary btn--lg">

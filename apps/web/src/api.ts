@@ -147,10 +147,17 @@ export function extractDesign(payload: unknown): Design {
         : isRecord(data) && typeof data.display_name === "string"
           ? data.display_name
           : undefined;
+    const latestStatus =
+      typeof candidate.latest_status === "string"
+        ? candidate.latest_status
+        : isRecord(data) && typeof data.latest_status === "string"
+          ? data.latest_status
+          : undefined;
     return {
       id: candidate.id,
       name: candidate.name,
       display_name: displayName,
+      latest_status: latestStatus ?? null,
       created_at: typeof candidate.created_at === "string" ? candidate.created_at : undefined,
       updated_at: typeof candidate.updated_at === "string" ? candidate.updated_at : undefined,
     };
@@ -182,6 +189,15 @@ export function extractDesignList(payload: unknown): Design[] {
   const designs: Design[] = [];
   for (const item of list) {
     if (isRecord(item) && typeof item.id === "string") {
+      const summary = isRecord(item.latest_run_summary) ? item.latest_run_summary : null;
+      const latestStatus =
+        typeof item.latest_status === "string"
+          ? item.latest_status
+          : summary && typeof summary.status === "string"
+            ? summary.status
+            : isRecord(item.design) && typeof item.design.latest_status === "string"
+              ? item.design.latest_status
+              : undefined;
       designs.push({
         id: item.id,
         name: typeof item.name === "string" ? item.name : item.id,
@@ -191,6 +207,7 @@ export function extractDesignList(payload: unknown): Design[] {
             : isRecord(item.design) && typeof item.design.display_name === "string"
               ? item.design.display_name
               : undefined,
+        latest_status: latestStatus ?? null,
         created_at: typeof item.created_at === "string" ? item.created_at : undefined,
         updated_at: typeof item.updated_at === "string" ? item.updated_at : undefined,
       });

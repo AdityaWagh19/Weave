@@ -20,17 +20,17 @@ export function Hero() {
         <ClayPuff className="hero__puff hero__puff--left" width={620} />
         <ClayPuff className="hero__puff hero__puff--right" width={680} />
 
-        <WovenPuff className="hero__obj hero__obj--cloud float-a" width={128} />
-        <YarnSpool className="hero__obj hero__obj--spool float-b" width={92} palette="peach" />
-        <FlyingShuttle className="hero__obj hero__obj--plane float-c" width={86} />
-        <PatternSwatchCard className="hero__obj hero__obj--envelope float-d" width={114} />
-        <ThreadLoop className="hero__obj hero__obj--loop float-c" width={72} />
+        <WovenPuff className="hero__obj hero__obj--cloud" width={128} />
+        <YarnSpool className="hero__obj hero__obj--spool" width={92} palette="peach" />
+        <FlyingShuttle className="hero__obj hero__obj--plane" width={86} />
+        <PatternSwatchCard className="hero__obj hero__obj--envelope" width={114} />
+        <ThreadLoop className="hero__obj hero__obj--loop" width={72} />
 
-        <StitchMark className="hero__obj hero__obj--star-a float-b" width={28} tone="iris" />
-        <StitchMark className="hero__obj hero__obj--star-b float-a" width={20} tone="peach" />
-        <StitchMark className="hero__obj hero__obj--star-c float-d" width={18} tone="solar" />
-        <StitchMark className="hero__obj hero__obj--star-d float-b" width={16} tone="lavender" />
-        <StitchMark className="hero__obj hero__obj--star-e float-c" width={22} tone="mint" />
+        <StitchMark className="hero__obj hero__obj--star-a" width={28} tone="iris" />
+        <StitchMark className="hero__obj hero__obj--star-b" width={20} tone="peach" />
+        <StitchMark className="hero__obj hero__obj--star-c" width={18} tone="solar" />
+        <StitchMark className="hero__obj hero__obj--star-d" width={16} tone="lavender" />
+        <StitchMark className="hero__obj hero__obj--star-e" width={22} tone="mint" />
       </div>
 
       <div className="hero__copy">
@@ -48,9 +48,8 @@ export function Hero() {
           <span className="hero__line">you can check.</span>
         </h1>
         <p className="hero__lede" data-hero="lede">
-          Write what you want to weave in plain words. WEAVE turns it into a checked design, runs
-          the rules, and drafts the picks for the loom, so you can see exactly why the cloth comes
-          out the way it does.
+          Tell WEAVE what you want to make, in your own words. It turns that into a checked weave
+          draft, walks every pick on a 3D loom, and shows you the cloth before you thread a real one.
         </p>
         <div className="hero__actions" data-hero="actions">
           <a href="#/studio" className="btn btn--primary btn--lg">
@@ -62,6 +61,9 @@ export function Hero() {
             <ArrowRight size={15} aria-hidden="true" />
           </a>
         </div>
+        <p className="hero__note" data-hero="note">
+          No account · Nothing leaves your computer
+        </p>
       </div>
 
       <div className="hero__mascot" data-hero="mascot">

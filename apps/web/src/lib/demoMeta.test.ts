@@ -1,16 +1,32 @@
 import { describe, expect, it } from "vitest";
 
-import { DEMO_ENTRIES, STUDIO_EXAMPLES, demoEntryByDesignId, demoEntryByKey } from "./demoMeta";
+import {
+  DEMO_ENTRIES,
+  SHOWCASE_DEMO_ENTRIES,
+  STUDIO_EXAMPLES,
+  demoEntryByDesignId,
+  demoEntryByKey,
+} from "./demoMeta";
 import { SHOWCASE_STRUCTURES, STRUCTURE_PROMPTS, studioPromptHref } from "../components/landing/structures";
 
 describe("demo metadata", () => {
-  it("has 8 complete samples with unique keys and design ids", () => {
+  it("keeps 8 samples for direct routes with unique keys and design ids", () => {
     expect(DEMO_ENTRIES).toHaveLength(8);
     expect(new Set(DEMO_ENTRIES.map((entry) => entry.key)).size).toBe(8);
     expect(new Set(DEMO_ENTRIES.map((entry) => entry.designId)).size).toBe(8);
     expect(new Set(DEMO_ENTRIES.map((entry) => entry.kind))).toEqual(
       new Set(["complete", "needs-detail", "unsupported", "invalid"]),
     );
+  });
+
+  it("shows only the four complete showcase samples in the curated picker and gallery", () => {
+    expect(SHOWCASE_DEMO_ENTRIES.map((entry) => entry.key)).toEqual([
+      "scarf",
+      "cushion",
+      "throw",
+      "placemat",
+    ]);
+    expect(SHOWCASE_DEMO_ENTRIES.every((entry) => entry.kind === "complete")).toBe(true);
   });
 
   it("gives every sample a name, meta line, summary and US-spelled prompt", () => {

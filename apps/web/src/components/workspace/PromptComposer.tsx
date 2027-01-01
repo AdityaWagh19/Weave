@@ -128,8 +128,8 @@ function BriefForm({
           spellCheck
         />
         <p id={hintId} className="composer__hint">
-          Name the object, weave, repeat, colors, density and size. Missing details come back as a
-          question.
+          Name the object, weave, repeat, colors, density, size and finish. If a key detail is
+          missing, WEAVE asks for it.
         </p>
 
         {error ? (
